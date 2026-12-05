@@ -1,12 +1,11 @@
 package committee.nova.mods.avaritia.common.item.tools.infinity;
 
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 
 import committee.nova.mods.avaritia.api.iface.item.ISwitchable;
 import committee.nova.mods.avaritia.api.iface.item.IUndamageable;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
-import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModToolTiers;
 import committee.nova.mods.avaritia.util.ToolUtils;
@@ -18,7 +17,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
@@ -40,7 +38,7 @@ import org.jspecify.annotations.NonNull;
  * Date: 2022/5/15 16:47
  * Version: 1.0
  */
-public class InfinityHoeItem extends Item implements IUndamageable, ISwitchable {
+public class InfinityHoeItem extends Item implements IUndamageable, ISwitchable, ImmortalDropItem {
 
     public InfinityHoeItem() {
         super(ModItems.properties()
@@ -77,17 +75,7 @@ public class InfinityHoeItem extends Item implements IUndamageable, ISwitchable 
         return Math.max(super.getDestroySpeed(stack, state), 6.0f);
     }
 
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(), level, location, stack);
-    }
-
     @Override
     public @NotNull InteractionResult use(@NotNull Level pLevel, @NotNull Player player, @NotNull InteractionHand hand) {
         var stack = player.getItemInHand(hand);

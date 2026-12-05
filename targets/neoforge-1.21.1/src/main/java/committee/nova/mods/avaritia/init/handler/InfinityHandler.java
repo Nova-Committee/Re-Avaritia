@@ -10,6 +10,7 @@ import committee.nova.mods.avaritia.common.item.tools.infinity.InfinitySwordItem
 import committee.nova.mods.avaritia.common.net.S2CTotemPack;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.*;
+import committee.nova.mods.avaritia.util.ImmortalDropTransfer;
 import committee.nova.mods.avaritia.util.ToolUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
@@ -40,7 +41,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -49,6 +49,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.*;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static net.minecraft.world.entity.LivingEntity.getSlotForHand;
@@ -336,36 +337,19 @@ public class InfinityHandler {
         event.getDrops().add(entity);
     }
 
-
-    //endless物品侦听
     @SubscribeEvent
-    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof ItemEntity itemEntity) {
-            ItemStack stack = itemEntity.getItem();
-            if (stack.is(ModTags.IMMORTAL_ITEM) && !(itemEntity instanceof ImmortalItemEntity)) {
-                Level level = event.getLevel();
+    public static void onImmortalDropTick(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof ItemEntity item) || item instanceof ImmortalItemEntity
+                || !(item.level() instanceof ServerLevel level) || !ImmortalDropTransfer.appliesTo(item, ModTags.IMMORTAL_ITEM)) {
+            return;
+        }
 
-                if (!level.isClientSide()) {
-
-                    ImmortalItemEntity immortalEntity = ImmortalItemEntity.create(
-                            ModEntities.IMMORTAL.get(),
-                            level,
-                            itemEntity.getX(),
-                            itemEntity.getY(),
-                            itemEntity.getZ(),
-                            stack
-                    );
-
-                    if (immortalEntity != null) {
-
-                        immortalEntity.setDeltaMovement(itemEntity.getDeltaMovement());
-                        immortalEntity.setPickUpDelay(0);
-
-                        event.setCanceled(true);
-                        itemEntity.discard();
-                        level.addFreshEntity(immortalEntity);
-                    }
-                }
+        ImmortalItemEntity replacement = ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level,
+                item.getX(), item.getY(), item.getZ(), item.getItem().copy());
+        if (replacement != null) {
+            replacement.setDeltaMovement(item.getDeltaMovement());
+            if (ImmortalDropTransfer.replace(item, replacement)) {
+                event.setCanceled(true);
             }
         }
     }

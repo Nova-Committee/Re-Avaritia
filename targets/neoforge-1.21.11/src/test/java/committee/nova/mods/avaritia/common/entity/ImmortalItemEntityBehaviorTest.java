@@ -76,8 +76,8 @@ class ImmortalItemEntityBehaviorTest {
         String tag = Files.readString(ENDLESS_TAG);
 
         assertAll(
-                () -> assertTrue(horseArmor.contains("booleanhasCustomEntity(@NotNullItemStackstack){returntrue;}")),
-                () -> assertTrue(horseArmor.contains("ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(),level,location,stack)")),
+                () -> assertTrue(horseArmor.contains("ImmortalDropItem{")),
+                () -> assertFalse(horseArmor.contains("booleanhasCustomEntity(")),
                 () -> assertTrue(tag.contains("\"avaritia:singularity\"")),
                 () -> assertTrue(tag.contains("\"avaritia:matter_cluster\"")),
                 () -> assertTrue(tag.contains("\"avaritia:full_matter_cluster\""))

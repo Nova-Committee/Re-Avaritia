@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.item.tools.infinity;
 
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 
 import committee.nova.mods.avaritia.api.common.enchant.InitEnchantment;
@@ -7,10 +8,8 @@ import committee.nova.mods.avaritia.api.iface.item.ISwitchable;
 import committee.nova.mods.avaritia.api.iface.item.IUndamageable;
 import committee.nova.mods.avaritia.api.iface.item.InitEnchantItem;
 import committee.nova.mods.avaritia.api.iface.transform.IToolTransform;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.ModDamageTypes;
-import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModToolTiers;
 import committee.nova.mods.avaritia.util.InfinityDamageUtils;
@@ -49,7 +48,7 @@ import java.util.function.Consumer;
  * Date: 2022/4/2 19:41
  * Version: 1.0
  */
-public class InfinitySwordItem extends Item implements InitEnchantItem, ISwitchable, IUndamageable, IToolTransform {
+public class InfinitySwordItem extends Item implements InitEnchantItem, ISwitchable, IUndamageable, IToolTransform, ImmortalDropItem {
     private final InitEnchantment initEnchantment = new InitEnchantment(Enchantments.LOOTING, 10);
     public InfinitySwordItem() {
         super(ModItems.properties()
@@ -146,17 +145,7 @@ public class InfinitySwordItem extends Item implements InitEnchantItem, ISwitcha
         return false;
     }
 
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(), level, location, stack);
-    }
-
     @Override
     public int getInitEnchantLevel(ItemStack stack, Holder<Enchantment> enchantmentHolder) {
         if (enchantmentHolder.is(Enchantments.LOOTING)) {

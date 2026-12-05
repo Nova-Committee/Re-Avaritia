@@ -7,6 +7,7 @@
     "EnderEyeItemMixin",
     "EnchantmentHelperMixin",
     "FrostWalkerEnchantmentMixin",
+    "ImmortalDropMixin",
     "ItemMixin",
     "ItemStackMixin",
     "LivingEntityShieldMixin",

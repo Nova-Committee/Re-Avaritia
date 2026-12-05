@@ -2,8 +2,7 @@ package committee.nova.mods.avaritia.common.item.tools.infinity;
 
 import committee.nova.mods.avaritia.api.iface.item.ISwitchable;
 import committee.nova.mods.avaritia.api.iface.item.IUndamageable;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
-import committee.nova.mods.avaritia.init.registry.ModEntities;
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModToolTiers;
@@ -37,7 +36,7 @@ import static committee.nova.mods.avaritia.util.ToolUtils.destroyTree;
  * Date: 2022/5/15 17:11
  * Version: 1.0
  */
-public class InfinityAxeItem extends AxeItem implements ISwitchable, IUndamageable {
+public class InfinityAxeItem extends AxeItem implements ISwitchable, IUndamageable, ImmortalDropItem {
 
     public InfinityAxeItem() {
         super(ModToolTiers.INFINITY,
@@ -61,21 +60,11 @@ public class InfinityAxeItem extends AxeItem implements ISwitchable, IUndamageab
     }
 
     @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
-    @Override
     public boolean isBarVisible(@NotNull ItemStack stack) {
         return false;
     }
 
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level, location.getX(), location.getY(), location.getZ(), stack);
-    }
-
     @Override
     public int getEnchantmentValue(ItemStack stack) {
         return 0;

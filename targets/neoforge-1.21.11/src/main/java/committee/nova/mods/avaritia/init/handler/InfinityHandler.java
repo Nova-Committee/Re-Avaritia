@@ -35,7 +35,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -435,33 +434,5 @@ public class InfinityHandler {
         event.getDrops().add(entity);
     }
 
-
-    //endless鐗╁搧渚﹀惉
-    @SubscribeEvent
-    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof ItemEntity itemEntity) {
-            ItemStack stack = itemEntity.getItem();
-            if (stack.is(ModTags.IMMORTAL_ITEM) && !(itemEntity instanceof ImmortalItemEntity)) {
-                Level level = event.getLevel();
-
-                if (!level.isClientSide()) {
-
-                    ImmortalItemEntity immortalEntity = ImmortalItemEntity.create(
-                            ModEntityTypes.IMMORTAL.get(),
-                            level,
-                            itemEntity,
-                            stack
-                    );
-
-                    if (immortalEntity != null) {
-
-                        event.setCanceled(true);
-                        itemEntity.discard();
-                        level.addFreshEntity(immortalEntity);
-                    }
-                }
-            }
-        }
-    }
 
 }
