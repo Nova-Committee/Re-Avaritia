@@ -114,10 +114,15 @@ public final class InfinityDamageUtils {
                         }
                         player.getCombatTracker().recordDamage(source, player.getHealth());
                         player.setHealth(0.0F);
+                        if (player.getHealth() > 0.0F) {
+                            return false;
+                        }
                         player.die(source);
                     }
                     // Native ServerPlayer.die does not set LivingEntity.dead.
-                    player.dead = true;
+                    if (player.getHealth() <= 0.0F) {
+                        player.dead = true;
+                    }
                 }
                 return player.isRemoved() || player.isDeadOrDying();
             }
@@ -128,6 +133,9 @@ public final class InfinityDamageUtils {
                 }
                 victim.getCombatTracker().recordDamage(source, victim.getHealth());
                 victim.setHealth(0.0F);
+                if (victim.getHealth() > 0.0F) {
+                    return false;
+                }
                 // A canceled native death has already notified observers. Do not fire it twice.
                 if (!attempt.notified) {
                     CommonHooks.onLivingDeath(victim, source);
@@ -146,7 +154,7 @@ public final class InfinityDamageUtils {
     }
 
     private static void forceDie(LivingEntity victim, DamageSource source) {
-        if (victim.isRemoved() || victim.dead) {
+        if (victim.isRemoved() || victim.dead || victim.getHealth() > 0.0F) {
             return;
         }
 

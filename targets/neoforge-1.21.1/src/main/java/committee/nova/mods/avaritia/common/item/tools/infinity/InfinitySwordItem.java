@@ -203,6 +203,10 @@ public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISw
     }
 
     public void die(LivingEntity victim, DamageSource pDamageSource) {
+        // A custom health setter can refuse the terminal health change.
+        if (victim.getHealth() > 0.0F) {
+            return;
+        }
         if (victim instanceof ServerPlayer player) {
             if (!player.isRemoved() && !player.dead) {
                 ((IInfinitySwordDeath) player).avaritia$dieFromInfinitySword(pDamageSource);
@@ -218,6 +222,9 @@ public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISw
                 return;
             }
             victim.setHealth(0.0F);
+            if (victim.getHealth() > 0.0F) {
+                return;
+            }
             Entity entity = pDamageSource.getEntity();
             LivingEntity livingentity = victim.getKillCredit();
             if (victim.deathScore >= 0 && livingentity != null) {

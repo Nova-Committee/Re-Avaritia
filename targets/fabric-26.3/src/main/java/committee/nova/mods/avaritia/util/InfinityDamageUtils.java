@@ -55,7 +55,9 @@ public final class InfinityDamageUtils {
                 victim.setLastHurtByPlayer(player, 100);
             }
             victim.setHealth(0.0F);
-            victim.die(source);
+            if (victim.getHealth() <= 0.0F) {
+                victim.die(source);
+            }
         }
         return victim.isRemoved() || victim.isDeadOrDying();
     }
