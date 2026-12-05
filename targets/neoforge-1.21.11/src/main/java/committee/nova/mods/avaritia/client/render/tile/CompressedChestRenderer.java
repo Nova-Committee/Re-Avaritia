@@ -155,9 +155,9 @@ public class CompressedChestRenderer<T extends BlockEntity & LidBlockEntity> imp
         pLockPart.xRot = pLidPart.xRot;
         var texture = this.sprites.get(sprite);
         var renderType = sprite.renderType(RenderTypes::entityCutout);
-        output.submitModelPart(pLidPart, pPoseStack, renderType, pPackedLight, OverlayTexture.NO_OVERLAY, texture, 0, breakProgress);
-        output.submitModelPart(pLockPart, pPoseStack, renderType, pPackedLight, OverlayTexture.NO_OVERLAY, texture, 0, breakProgress);
-        output.submitModelPart(pBottomPart, pPoseStack, renderType, pPackedLight, OverlayTexture.NO_OVERLAY, texture, 0, breakProgress);
+        output.submitModelPart(pLidPart, pPoseStack, renderType, pPackedLight, OverlayTexture.NO_OVERLAY, texture, -1, breakProgress);
+        output.submitModelPart(pLockPart, pPoseStack, renderType, pPackedLight, OverlayTexture.NO_OVERLAY, texture, -1, breakProgress);
+        output.submitModelPart(pBottomPart, pPoseStack, renderType, pPackedLight, OverlayTexture.NO_OVERLAY, texture, -1, breakProgress);
     }
 
     protected Material getSprite(T blockEntity, ChestType chestType) {

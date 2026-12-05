@@ -10,6 +10,7 @@ import committee.nova.mods.avaritia.client.model.loader.*;
 import committee.nova.mods.avaritia.client.particle.ChargeParticle;
 import committee.nova.mods.avaritia.client.particle.ShockwaveParticle;
 import committee.nova.mods.avaritia.client.render.entity.InfinityArmorRender;
+import committee.nova.mods.avaritia.client.render.item.CompressedChestItemRender;
 import committee.nova.mods.avaritia.client.render.item.InfinityChestItemRender;
 import committee.nova.mods.avaritia.client.render.item.InfinityShieldRender;
 import committee.nova.mods.avaritia.client.render.tile.CompressedChestRenderer;
@@ -149,6 +150,17 @@ public class AvaritiaModClient {
                 return renderer;
             }
         }, ModBlocks.infinity_chest.asItem());
+        event.registerItem(new IClientItemExtensions() {
+            private CompressedChestItemRender renderer;
+
+            @Override
+            public @NotNull BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new CompressedChestItemRender(Minecraft.getInstance());
+                }
+                return renderer;
+            }
+        }, ModBlocks.compressed_chest.asItem());
         event.registerItem(new IClientItemExtensions() {
             private InfinityShieldRender renderer;
             @Override

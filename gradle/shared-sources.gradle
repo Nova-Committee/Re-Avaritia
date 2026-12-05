@@ -12,6 +12,10 @@ def sharedSources = [
         resources: [[root: shared.dir('src/main/resources').asFile,
                      required: 'assets/avaritia/textures/block/chest/compressed_chest.png']]
 ]
+if ('legacy-chest' in target[4].split(',')) {
+    sharedSources.resources.add([root: shared.dir('legacy-chest/src/main/resources').asFile,
+                                 required: 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh'])
+}
 
 def checks = sharedSources.collectMany { kind, sources ->
     sourceSets.main[kind].srcDirs(sources.collect { it.root })

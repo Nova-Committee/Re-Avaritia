@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.init.registry;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.item.BaseItem;
+import committee.nova.mods.avaritia.common.item.block.CompressedChestItem;
 import committee.nova.mods.avaritia.common.item.block.InfinityChestItem;
 import committee.nova.mods.avaritia.common.item.misc.*;
 import committee.nova.mods.avaritia.common.item.resources.*;
@@ -39,6 +40,8 @@ public class ModItems {
     public static RegistryObject<Item> infinity_ring = item("infinity_ring", InfinityRingItem::new);
     public static RegistryObject<Item> infinity_umbrella = item("infinity_umbrella", InfinityUmbrellaItem::new);
     public static RegistryObject<Item> infinity_clock = item("infinity_clock", InfinityClockItem::new);
+    public static RegistryObject<Item> compressed_chest = item("compressed_chest",
+            () -> new CompressedChestItem(ModBlocks.compressed_chest.get()));
     public static RegistryObject<Item> infinity_chest = item("infinity_chest",
             () -> new InfinityChestItem(ModBlocks.infinity_chest.get()));
     public static RegistryObject<Item> side_config_card = item("side_config_card", SideConfigurationCardItem::new);
