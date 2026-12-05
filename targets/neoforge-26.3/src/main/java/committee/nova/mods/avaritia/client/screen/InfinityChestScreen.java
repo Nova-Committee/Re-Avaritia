@@ -125,6 +125,17 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (searchBox != null && searchBox.isMouseOver(event.x(), event.y())) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+                searchBox.setValue("");
+                setFocused(searchBox);
+                return true;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+        if (searchBox != null && getFocused() == searchBox) {
+            setFocused(null);
+        }
         if (isVirtual(hoveredSlot) && (event.button() == InputConstants.MOUSE_BUTTON_LEFT
                 || event.button() == InputConstants.MOUSE_BUTTON_RIGHT
                 || event.button() == InputConstants.MOUSE_BUTTON_MIDDLE)) {
@@ -143,11 +154,6 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
                 && menu.getChestContainer().canScroll()) {
             draggingScrollbar = true;
             updateScrollFromMouse(event.y());
-            return true;
-        }
-        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && searchBox.isMouseOver(event.x(), event.y())) {
-            searchBox.setValue("");
-            searchBox.setFocused(true);
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -198,6 +204,12 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (searchBox != null && searchBox.isFocused() && !event.isEscape()
+                && minecraft.options.keyInventory.matches(event)) {
+            // Printable input still arrives through charTyped.
+            searchBox.keyPressed(event);
+            return true;
+        }
         if (isVirtual(hoveredSlot) && minecraft.options.keyDrop.matches(event)) {
             sendAction(isControlDown() ? ChannelAction.THROW_STACK : ChannelAction.THROW_ONE, hoveredSlot);
             return true;
