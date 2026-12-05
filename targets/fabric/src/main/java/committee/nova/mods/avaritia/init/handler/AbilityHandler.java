@@ -1,7 +1,5 @@
 package committee.nova.mods.avaritia.init.handler;
 
-import com.google.common.collect.Collections2;
-import com.google.common.collect.Lists;
 import committee.nova.mods.avaritia.api.util.PlayerUtils;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingDimensions;
 import committee.nova.mods.avaritia.common.item.tools.InfinityArmorItem;
@@ -84,10 +82,14 @@ public class AbilityHandler {
             flightInfo.wasFlyingGameMode = isFlyingGameMode;
             flightInfo.wasFlying = player.getAbilities().flying;
             flightInfo.wasFlyingAllowed = player.getAbilities().mayfly;
-            if (hasChest) {
-                List<MobEffectInstance> effects = Lists.newArrayList(player.getActiveEffects());
-                for (MobEffectInstance potion : Collections2.filter(effects, potion -> !potion.getEffect().isBeneficial())) {
-                    player.removeEffect(potion.getEffect());
+            if (hasChest && !player.level().isClientSide) {
+                boolean clearOmens = ModConfig.infinityChestplateClearsOmens.get();
+                for (MobEffectInstance potion : List.copyOf(player.getActiveEffects())) {
+                    var effect = potion.getEffect();
+                    boolean isOmen = effect == MobEffects.BAD_OMEN;
+                    if (!effect.isBeneficial() && (clearOmens || !isOmen)) {
+                        player.removeEffect(effect);
+                    }
                 }
             }
         } else {

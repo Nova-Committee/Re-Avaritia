@@ -47,6 +47,7 @@ public class ModConfig {
     public static final ModConfigSpec.DoubleValue infinityElytraFlyingSpeed;
     public static final ModConfigSpec.DoubleValue infinityElytraFlyingRangeDamage;
     public static final ModConfigSpec.BooleanValue InfinityArmorNightVision;
+    public static final ModConfigSpec.BooleanValue infinityChestplateClearsOmens;
     public static final ModConfigSpec.DoubleValue bootSpeedBase;
     public static final ModConfigSpec.DoubleValue bootSpeedFlyingMultiplier;
     public static final ModConfigSpec.DoubleValue bootSpeedSwimmingMultiplier;
@@ -120,6 +121,8 @@ public class ModConfig {
         infinityElytraFlyingSpeed = buildDouble(common, "infinity_elytra_flying_speed", 1.5, 0, 100, "Flight speed of the Infinity Elytra");
         infinityElytraFlyingRangeDamage = buildDouble(common, "infinity_elytra_flying_damage_range", 100, 0, 10000, "Damage radius of Infinity Elytra flight collisions");
         InfinityArmorNightVision = buildBoolean(common, "infinity_helmet_night_vision", true, "Whether the Infinity Helmet grants night vision");
+        infinityChestplateClearsOmens = buildBoolean(common, "infinity_chestplate_clears_omens", false,
+                "Whether the Infinity Chestplate also clears vanilla Omen effects");
         bootSpeedBase = buildDouble(common, "boot_speed_base", 0.1, 0.01, 1.0, "Base movement speed of the Infinity Boots");
         bootSpeedFlyingMultiplier = buildDouble(common, "boot_speed_flying_multiplier", 1.1, 0.1, 5.0, "Infinity Boots speed multiplier while flying");
         bootSpeedSwimmingMultiplier = buildDouble(common, "boot_speed_swimming_multiplier", 1.2, 0.1, 5.0, "Infinity Boots speed multiplier while swimming");

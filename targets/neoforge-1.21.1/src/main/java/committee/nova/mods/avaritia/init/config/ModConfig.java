@@ -53,6 +53,7 @@ public class ModConfig {
     public static final ModConfigSpec.DoubleValue infinityElytraFlyingSpeed;
     public static final ModConfigSpec.DoubleValue infinityElytraFlyingRangeDamage;
     public static final ModConfigSpec.BooleanValue InfinityArmorNightVision;
+    public static final ModConfigSpec.BooleanValue infinityChestplateClearsOmens;
     public static final ModConfigSpec.DoubleValue bootSpeedBase;
     public static final ModConfigSpec.DoubleValue bootSpeedFlyingMultiplier;
     public static final ModConfigSpec.DoubleValue bootSpeedSwimmingMultiplier;
@@ -122,6 +123,8 @@ public class ModConfig {
         infinityElytraFlyingSpeed = buildDouble(common, "Infinity Elytra Flying Speed", 1.5, 1, 10, "Infinity Elytra Flying Speed");
         infinityElytraFlyingRangeDamage = buildDouble(common, "Infinity Elytra Flying Range Damage", 100, 0, 10000, "Infinity Elytra Flying Range Damage");
         InfinityArmorNightVision = buildBoolean(common, "Infinity Open or Off Night Vision", true, "Infinity Armor Night Vision");
+        infinityChestplateClearsOmens = buildBoolean(common, "config.avaritia.infinity_chestplate_clears_omens", false,
+                "Whether the Infinity Chestplate also clears vanilla Omen effects");
         bootSpeedBase = buildDouble(common, "config.avaritia.boot_speed_base", 0.1, 0.01, 1.0, "config.avaritia.boot_speed_base.tooltip");
         bootSpeedFlyingMultiplier = buildDouble(common, "config.avaritia.boot_speed_flying_multiplier", 1.1, 0.1, 5.0, "config.avaritia.boot_speed_flying_multiplier.tooltip");
         bootSpeedSwimmingMultiplier = buildDouble(common, "config.avaritia.boot_speed_swimming_multiplier", 1.2, 0.1, 5.0, "config.avaritia.boot_speed_swimming_multiplier.tooltip");
