@@ -51,6 +51,7 @@
     "ApplyExhaustionMixin"
   ],
   "client": [
+    "InfinityChestClickSnapshotMixin",
     "LocalPlayerMixin",
     "DimensionClientGameModeMixin",
     "StorageClientConnectionMixin",

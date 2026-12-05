@@ -19,6 +19,7 @@
     "ServerPlayerGameModeAccessor"
   ],
   "client": [
+    "InfinityChestClickSnapshotMixin",
     "ClientHorseArmorAccessor",
     "ClientHorseArmorValueMixin",
     "ItemRendererMixin",
