@@ -8,6 +8,7 @@ import committee.nova.mods.avaritia.api.util.ItemUtils;
 import committee.nova.mods.avaritia.api.util.lang.Localizable;
 import committee.nova.mods.avaritia.common.block.compressor.NeutronCompressorBlock;
 import committee.nova.mods.avaritia.common.menu.NeutronCompressorMenu;
+import committee.nova.mods.avaritia.core.io.CompressorSidedItemHandler;
 import committee.nova.mods.avaritia.core.io.SideConfiguration;
 import committee.nova.mods.avaritia.core.io.TileIOHandler;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
@@ -35,7 +36,9 @@ import committee.nova.mods.avaritia.api.common.wrapper.ItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Description:
@@ -52,6 +55,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
     // IO处理器
     private final TileIOHandler ioHandler = new TileIOHandler(this, NeutronCompressorBlock.FACING);
 
+    private final Map<Direction, ItemHandler> sidedInventory = new EnumMap<>(Direction.class);
     private final ItemStackWrapper inventory;
     private final ItemStackWrapper recipeInventory;
     private final ContainerData data = new ContainerData() {
@@ -247,7 +251,40 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
 
     @Override
     public ItemHandler getItemHandler(@Nullable Direction side) {
-        return isRemoved() ? null : ioHandler.getItemHandler(getInventory(), side);
+        if (isRemoved()) return null;
+        if (side == null) return inventory;
+        if (modeFor(side) == SideConfiguration.SideMode.OFF) return null;
+        return sidedInventory.computeIfAbsent(side,
+                direction -> new CompressorSidedItemHandler(inventory, () -> modeFor(direction)));
+    }
+
+    private SideConfiguration.SideMode modeFor(Direction side) {
+        if (isRemoved()) return SideConfiguration.SideMode.OFF;
+        if (side == null) return SideConfiguration.SideMode.PASSIVE_MIXIN;
+        Direction relativeSide = ioHandler.getRelativeDirectionFromAbsolute(
+                side, getBlockState().getValue(NeutronCompressorBlock.FACING));
+        return sideConfig.getSideMode(relativeSide);
+    }
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return side == null ? super.getSlotsForFace(null) : CompressorSidedItemHandler.inventorySlots(modeFor(side));
+    }
+
+    @Override
+    public int toHandlerSlot(int containerSlot, Direction side) {
+        return side == null ? containerSlot : CompressorSidedItemHandler.handlerSlot(modeFor(side), containerSlot);
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot == 1 && modeFor(side).canInput()
+                && inventory.insertItem(slot, stack, true).getCount() < stack.getCount();
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot == 0 && modeFor(side).canOutput() && !stack.isEmpty();
     }
 
 
@@ -422,6 +459,10 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
         for (int i = 0; i < externalHandler.getSlots(); i++) {
             ItemStack stack = externalHandler.getStackInSlot(i);
             if (stack.isEmpty()) continue;
+
+            if (!inputSlot.isEmpty() && !ItemUtils.areStacksSameType(stack, inputSlot)) {
+                continue;
+            }
 
             // 检查输入物品是否在配方中
             //if (!canInsertItem(stack)) continue;
