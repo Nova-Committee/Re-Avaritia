@@ -137,14 +137,11 @@ public class InfinityUmbrellaItem extends ResourceItem implements ISwitchable, I
     @Override
     public void inventoryTick(@NotNull ItemStack pStack, @NotNull ServerLevel pLevel, @NotNull Entity pEntity, @Nullable EquipmentSlot slot) {
         super.inventoryTick(pStack, pLevel, pEntity, slot);
-        if (!pLevel.isClientSide() && pEntity instanceof Player player) {
-            boolean isInEitherHand = slot!=null || player.getOffhandItem() == pStack;
-            var effect = new MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0, false, false);
-            if (isInEitherHand) {
-                player.addEffect(effect);
-            } else {
-                player.removeEffect(effect.getEffect());
-            }
+        if (pEntity instanceof Player player
+                && (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND)
+                && !player.hasEffect(MobEffects.SLOW_FALLING)) {
+            // Let the umbrella's effect expire without changing an existing effect from another source.
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0, false, false));
         }
     }
 }
