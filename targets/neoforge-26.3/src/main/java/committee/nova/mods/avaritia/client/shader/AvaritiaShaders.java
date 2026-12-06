@@ -22,8 +22,9 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 public class AvaritiaShaders {
     private static final DepthStencilState TRANSLUCENT_EFFECT_DEPTH =
             new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false);
+    // RenderPearl clears the hand pass to the far plane (0) under reversed Z.
     static final DepthStencilState ITEM_EFFECT_OVERLAY_DEPTH =
-            new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false);
+            new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false);
 
     public static final float[] COSMIC_UVS = new float[40];
     public static TextureAtlasSprite[] COSMIC_SPRITES = new TextureAtlasSprite[10];

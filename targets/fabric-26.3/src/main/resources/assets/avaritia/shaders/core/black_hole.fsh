@@ -61,6 +61,10 @@ float avaritiaValueNoise(vec3 p) {
     return mix(nxy0, nxy1, u.z);
 }
 
+float gaussian(float distance) {
+    return exp(-distance * distance);
+}
+
 void main(void) {
     vec2 uv = texCoord0 * 2.0 - 1.0;
     uv.x *= 1.08;
@@ -78,8 +82,8 @@ void main(void) {
     float horizonRadius = 0.175 + mass * 0.07;
     float horizon = 1.0 - smoothstep(horizonRadius, horizonRadius + edgeFeather, r);
     float photonWidth = max(0.026, edgeFeather * 1.25);
-    float photonRing = exp(-pow((r - horizonRadius * 1.32) / photonWidth, 2.0));
-    float outerLens = exp(-pow((r - horizonRadius * 2.35) / 0.13, 2.0));
+    float photonRing = gaussian((r - horizonRadius * 1.32) / photonWidth);
+    float outerLens = gaussian((r - horizonRadius * 2.35) / 0.13);
 
     float diskWarp = 0.062 * sin(angle * 2.0 + spin * 1.35) + 0.022 * sin(angle * 4.0 - spin * 0.8);
     float diskY = uv.y + diskWarp * (1.0 - smoothstep(0.2, 1.0, r));
@@ -109,7 +113,7 @@ void main(void) {
     float evaporationFlash = sin(evap * M_PI);
     float jet = jetColumn * evaporationFlash * (0.72 + jetSpark * 0.38);
     color += vec3(0.45, 0.78, 1.0) * jet * 2.4;
-    color += vec3(1.0, 0.95, 0.82) * evaporationFlash * exp(-pow((r - horizonRadius * 1.6) / 0.19, 2.0));
+    color += vec3(1.0, 0.95, 0.82) * evaporationFlash * gaussian((r - horizonRadius * 1.6) / 0.19);
 
     float alpha = max(disk * 0.9, photonRing * 0.95);
     alpha = max(alpha, outerLens * 0.36);
