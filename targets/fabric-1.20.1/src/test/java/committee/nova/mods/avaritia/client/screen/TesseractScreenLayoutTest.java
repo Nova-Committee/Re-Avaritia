@@ -51,6 +51,29 @@ class TesseractScreenLayoutTest {
         }
     }
 
+    @Test
+    @DisplayName("五个右栏按钮在普通及合成模式中都对齐各自的背景槽")
+    void controlsUseTheFiveAtlasFramesBelowTheScrollbar() throws IOException {
+        BufferedImage atlas = atlas();
+        int[] buttonRows = {CRAFTING_TOGGLE_Y, LOCK_Y, CHANNEL_Y, SORT_Y, VIEW_Y};
+        for (boolean crafting : new boolean[]{false, true}) {
+            BufferedImage panel = compose(atlas, crafting);
+            assertEquals(0xFFC6C6C6, panel.getRGB(CONTROL_X + 7, buttonRows[0] - 1));
+            for (int index = 0; index < buttonRows.length; index++) {
+                int sourceY = 128 + 16 * index;
+                for (int y = 0; y < CONTROL_SIZE; y++) {
+                    for (int x = CONTROL_X; x < CONTROL_X + CONTROL_SIZE; x++) {
+                        assertEquals(atlas.getRGB(x, sourceY + y), panel.getRGB(x, buttonRows[index] + y),
+                                "Control " + index + " does not fit its frame, crafting=" + crafting);
+                    }
+                }
+            }
+            int lastButtonRow = VIEW_Y + CONTROL_SIZE - 1;
+            assertEquals(0xFFFFFFFF, panel.getRGB(24, lastButtonRow));
+            assertEquals(0xFFC6C6C6, panel.getRGB(24, lastButtonRow + 1));
+        }
+    }
+
     private static BufferedImage atlas() throws IOException {
         try (InputStream input = TesseractScreenLayoutTest.class.getResourceAsStream(
                 "/assets/avaritia/textures/gui/chest/channel_panel.png")) {
