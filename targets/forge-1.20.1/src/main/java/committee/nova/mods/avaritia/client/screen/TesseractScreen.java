@@ -193,6 +193,9 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
             graphics.blit(GUI_IMG, leftPos, topPos + slice.destinationY(), 0, slice.sourceY(),
                     imageWidth, slice.height(), TEXTURE_SIZE, TEXTURE_SIZE);
         }
+        // The inventory slices compress the button frames with the rest of the panel.
+        graphics.blit(GUI_IMG, leftPos + CONTROL_X, topPos + CRAFTING_TOGGLE_Y,
+                CONTROL_X, CONTROL_COLUMN_TEXTURE_Y, CONTROL_SIZE, CONTROL_COLUMN_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
         UiInspector.region("tesseract.storage", storageBounds(), null, true);
     }
 

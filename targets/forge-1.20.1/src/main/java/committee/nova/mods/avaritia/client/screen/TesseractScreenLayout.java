@@ -12,11 +12,14 @@ final class TesseractScreenLayout {
 
     static final int CONTROL_X = 198;
     static final int CONTROL_SIZE = 16;
-    static final int CRAFTING_TOGGLE_Y = 160;
-    static final int LOCK_Y = 176;
-    static final int CHANNEL_Y = 192;
-    static final int SORT_Y = 208;
-    static final int VIEW_Y = 224;
+    static final int CONTROL_COLUMN_HEIGHT = 5 * CONTROL_SIZE;
+    // Keep the last control level with the hotbar frame and eight pixels above the panel bottom.
+    static final int CRAFTING_TOGGLE_Y = HEIGHT - 8 - CONTROL_COLUMN_HEIGHT;
+    static final int LOCK_Y = CRAFTING_TOGGLE_Y + CONTROL_SIZE;
+    static final int CHANNEL_Y = LOCK_Y + CONTROL_SIZE;
+    static final int SORT_Y = CHANNEL_Y + CONTROL_SIZE;
+    static final int VIEW_Y = SORT_Y + CONTROL_SIZE;
+    static final int CONTROL_COLUMN_TEXTURE_Y = 128;
 
     static final int ICON_TEXTURE_X = 219;
     static final int ACTIVE_ICON_TEXTURE_X = 235;
