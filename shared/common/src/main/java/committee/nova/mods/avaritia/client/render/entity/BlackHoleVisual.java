@@ -10,9 +10,10 @@ final class BlackHoleVisual {
     }
 
     static float size(float age, float evaporation) {
-        float growth = Math.min(age / 14.0F, 1.0F);
-        float collapse = 1.0F - 0.88F * evaporation * evaporation;
-        return (0.19F + 1.44F * growth) * collapse;
+        float growth = Math.max(0.0F, Math.min(age / 14.0F, 1.0F));
+        growth = growth * growth * (3.0F - 2.0F * growth);
+        float collapse = evaporation * evaporation * (3.0F - 2.0F * evaporation);
+        return (0.05F + 1.58F * growth) * (1.0F - 0.94F * collapse);
     }
 
     static AABB bounds(Vec3 center, double size) {

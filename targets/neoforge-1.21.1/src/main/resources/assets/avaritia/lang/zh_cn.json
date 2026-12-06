@@ -118,6 +118,8 @@
   "config.avaritia.blade_slash_radius": "剑气斩击半径",
   "config.avaritia.blade_slash_radius.tooltip": "水晶剑剑气斩击的半径",
   "config.avaritia.endest_pearl_absorption_limit": "终望珍珠吞噬上限",
+  "config.avaritia.endest_pearl_suction_speed": "黑洞吸入速度（%）",
+  "config.avaritia.endest_pearl_suction_speed.tooltip": "调节牵引加速度与碎块吸入速度，默认 160。",
   "config.avaritia.endest_pearl_absorption_limit.tooltip": "黑洞蒸发前可吞噬的总量。每个方块、每件掉落物或每只生物各计 1。",
   "config.avaritia.endest_pearl_entity_radius": "终望珍珠实体吸入半径",
   "config.avaritia.endest_pearl_entity_radius.tooltip": "黑洞牵引生物和掉落物的球形半径，单位为格。",

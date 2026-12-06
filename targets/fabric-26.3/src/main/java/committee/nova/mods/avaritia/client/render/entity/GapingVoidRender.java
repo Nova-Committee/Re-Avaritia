@@ -38,13 +38,13 @@ public class GapingVoidRender extends EntityRenderer<GapingVoidEntity, GapingVoi
     @Override
     public void extractRenderState(@NotNull GapingVoidEntity entity, @NotNull State state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
-        state.voidAge = entity.getAge() + partialTicks;
+        state.voidAge = entity.renderAge(partialTicks);
         state.evaporation = entity.evaporationProgress(partialTicks);
     }
 
     @Override
     protected @NotNull AABB getBoundingBoxForCulling(GapingVoidEntity entity, float partialTicks) {
-        double size = BlackHoleVisual.size(entity.getAge(), entity.evaporationProgress(0.0F));
+        double size = BlackHoleVisual.size(entity.renderAge(0.0F), entity.evaporationProgress(0.0F));
         return BlackHoleVisual.bounds(entity.suctionCenter(), size);
     }
 

@@ -11,7 +11,7 @@ final class BlackHoleEffects {
     private BlackHoleEffects() {
     }
 
-    static void tickClient(GapingVoidEntity hole) {
+    static void tickClient(GapingVoidEntity hole, BlackHoleAnimation animation) {
         int activity = hole.activity();
         int evaporation = hole.evaporationTick();
         Vec3 center = hole.suctionCenter();
@@ -19,9 +19,8 @@ final class BlackHoleEffects {
             evaporation(hole, center);
         } else if (activity > 0) {
             int count = 2 + activity / 3;
-            double age = hole.tickCount;
             for (int i = 0; i < count; i++) {
-                double angle = age * (0.16 + activity * 0.009) + i * 2.399963;
+                double angle = animation.particleAngle() + i * 2.399963;
                 double radius = 1.10 + hole.level().getRandom().nextDouble() * 1.25;
                 double x = Math.cos(angle) * radius;
                 double z = Math.sin(angle) * radius;

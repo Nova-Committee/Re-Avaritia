@@ -128,6 +128,10 @@ public class AvaritiaConfigScreen extends Screen {
         addIntEntry("endest_pearl_block_radius", ModConfig.endestPearlBlockRadius, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS,
                 Component.translatable("config.avaritia.endest_pearl_block_radius.tooltip"),
                 ModConfig.endestPearlBlockRadius::set, ModConfig.endestPearlBlockRadius);
+        addIntEntry("endest_pearl_suction_speed", ModConfig.endestPearlSuctionSpeed,
+                BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT,
+                Component.translatable("config.avaritia.endest_pearl_suction_speed.tooltip"),
+                ModConfig.endestPearlSuctionSpeed::set, ModConfig.endestPearlSuctionSpeed);
 
 
         addCategoryHeader("config.avaritia.category.emc");
@@ -243,6 +247,7 @@ public class AvaritiaConfigScreen extends Screen {
         ModConfig.endestPearlAbsorptionLimit.set(ModConfig.endestPearlAbsorptionLimit.getDefault());
         ModConfig.endestPearlEntityRadius.set(ModConfig.endestPearlEntityRadius.getDefault());
         ModConfig.endestPearlBlockRadius.set(ModConfig.endestPearlBlockRadius.getDefault());
+        ModConfig.endestPearlSuctionSpeed.set(ModConfig.endestPearlSuctionSpeed.getDefault());
 
         // EMC 配置项
         ModConfig.enableProjectESingularityCountBoost.set(ModConfig.enableProjectESingularityCountBoost.getDefault());

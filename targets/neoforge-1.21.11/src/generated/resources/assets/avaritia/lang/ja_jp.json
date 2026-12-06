@@ -154,6 +154,8 @@
   "config.avaritia.enable_projecte_singularity_count_boost": "ProjectE / Equivox 特異点数ブーストを有効化",
   "config.avaritia.enable_projecte_singularity_count_boost.tooltip": "ProjectE または Equivox 導入時、特異点レシピの必要数を最低 10,000 個にします。レシピ再読み込み後に反映されます",
   "config.avaritia.endest_pearl_absorption_limit": "エンドエストパール吸収上限",
+  "config.avaritia.endest_pearl_suction_speed": "ブラックホールの吸引速度（%）",
+  "config.avaritia.endest_pearl_suction_speed.tooltip": "吸引加速度と破片の移動速度を調整します。既定値は 160 です。",
   "config.avaritia.endest_pearl_absorption_limit.tooltip": "エンドエストパールのブラックホールが消滅するまでに吸収できる物質量",
   "config.avaritia.endless_item_entity_range": "インフィニティアイテム範囲",
   "config.avaritia.endless_item_entity_range.tooltip": "インフィニティアイテム：アイテム範囲を追跡",

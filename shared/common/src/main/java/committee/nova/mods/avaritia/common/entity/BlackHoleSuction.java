@@ -1,10 +1,10 @@
 package committee.nova.mods.avaritia.common.entity;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.entity.BlackHoleLifecycle.NearbyBlock;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.util.ToolUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -22,7 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /** Server-owned positioning, block removal and consumption for the black hole. */
 final class BlackHoleSuction {
@@ -31,8 +33,12 @@ final class BlackHoleSuction {
     private static final int BLOCK_SEARCH_BUDGET = 768;
     private static final int MAX_ACTIVITY = 20;
 
+    private Vec3 blockSearchCenter;
     private int blockRadius;
-    private Iterator<BlockPos> blockCursor;
+    private List<NearbyBlock> blockPositions = List.of();
+    private int blockIndex;
+    private int blockSearchBudget;
+    private double blockCredit;
     private int visibleDebrisTicks;
 
     void tickGameplay(ServerLevel level, GapingVoidEntity hole) {
@@ -61,29 +67,55 @@ final class BlackHoleSuction {
     private void pullNearby(ServerLevel level, GapingVoidEntity hole, int limit) {
         Vec3 center = hole.suctionCenter();
         double range = ModConfig.endestPearlEntityRadius.get();
+        double speed = ModConfig.endestPearlSuctionSpeed.get() / 100.0;
         AABB search = AABB.ofSize(center, range * 2, range * 2, range * 2);
-        int activity = 0;
-        for (Entity target : level.getEntitiesOfClass(Entity.class, search, BlackHoleSuction::canPull)) {
-            Vec3 toward = center.subtract(target.getBoundingBox().getCenter());
+        List<NearbyEntity> entities = new ArrayList<>();
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, search, BlackHoleSuction::canPull)) {
+            Vec3 toward = center.subtract(entity.getBoundingBox().getCenter());
             double distanceSquared = toward.lengthSqr();
-            if (!BlackHoleLifecycle.inside(distanceSquared, range)) {
-                continue;
+            if (BlackHoleLifecycle.inside(distanceSquared, range)) {
+                entities.add(new NearbyEntity(entity, toward, distanceSquared));
             }
-            if (BlackHoleLifecycle.inside(distanceSquared, HORIZON) && consume(hole, target, limit)) {
-                activity += 3;
-                if (hole.absorbedMatter() >= limit) {
-                    break;
-                }
-            } else if (distanceSquared > 1.0E-6) {
-                pull(target, toward, Math.sqrt(distanceSquared), range);
-                activity++;
-            }
+        }
+        entities.sort(Comparator.comparingDouble(NearbyEntity::distanceSquared)
+                .thenComparingInt(target -> target.entity().getId()));
+
+        int blockRange = ModConfig.endestPearlBlockRadius.get();
+        boolean pullBlocks = blockRange > 0 && hole.blockSuctionAllowed(level);
+        if (pullBlocks) {
+            beginBlockScan(center, blockRange);
+            blockCredit = Math.min(4.0, blockCredit + 1.25 * speed);
+        } else {
+            blockCredit = 0;
         }
 
-        if (hole.absorbedMatter() < limit && hole.getAge() % 5 == 0 && detachBlock(level, hole, center)) {
-            hole.recordAbsorption(1);
-            visibleDebrisTicks = 24;
+        int activity = 0;
+        int entityIndex = 0;
+        while (hole.absorbedMatter() < limit) {
+            NearbyEntity entity = entityIndex < entities.size() ? entities.get(entityIndex) : null;
+            NearbyBlock block = pullBlocks && blockCredit >= 1.0 ? nextBlock(level, hole) : null;
+            if (block != null && (entity == null || block.distanceSquared() < entity.distanceSquared())) {
+                blockIndex++;
+                if (detachBlock(level, hole, block, speed)) {
+                    blockCredit -= 1.0;
+                    hole.recordAbsorption(1);
+                    visibleDebrisTicks = BlackHoleDebris.flightTicks(speed);
+                }
+            } else if (entity != null) {
+                entityIndex++;
+                double distanceSquared = entity.distanceSquared();
+                if (BlackHoleLifecycle.inside(distanceSquared, HORIZON) && consume(hole, entity.entity(), limit)) {
+                    activity += 3;
+                } else if (distanceSquared > 1.0E-6) {
+                    pull(entity.entity(), entity.toward(), Math.sqrt(distanceSquared), range, speed);
+                    activity++;
+                }
+            } else {
+                break;
+            }
         }
+        // Unused work does not accumulate into a burst after waiting for a target.
+        blockCredit -= Math.floor(blockCredit);
         if (visibleDebrisTicks > 0) {
             activity += 3;
             visibleDebrisTicks--;
@@ -131,14 +163,14 @@ final class BlackHoleSuction {
         return true;
     }
 
-    private static void pull(Entity target, Vec3 toward, double distance, double range) {
+    private static void pull(Entity target, Vec3 toward, double distance, double range, double speed) {
         double closeness = 1.0 - distance / range;
         Vec3 radial = toward.scale(1.0 / distance);
         Vec3 orbit = new Vec3(radial.z, 0.0, -radial.x);
         Vec3 current = target.getDeltaMovement();
-        Vec3 velocity = current.scale(0.76).add(radial.scale(0.13 + 0.27 * closeness * closeness))
-                .add(orbit.scale(0.095 + 0.08 * closeness));
-        double maxSpeed = 0.55 + 0.33 * closeness;
+        Vec3 velocity = current.scale(0.76).add(radial.scale((0.15 + 0.27 * closeness * closeness) * speed))
+                .add(orbit.scale((0.075 + 0.06 * closeness) * speed));
+        double maxSpeed = (0.55 + 0.33 * closeness) * speed;
         if (velocity.lengthSqr() > maxSpeed * maxSpeed) {
             velocity = velocity.normalize().scale(maxSpeed);
         }
@@ -152,54 +184,60 @@ final class BlackHoleSuction {
         }
     }
 
-    private boolean detachBlock(ServerLevel level, GapingVoidEntity hole, Vec3 center) {
-        int range = ModConfig.endestPearlBlockRadius.get();
-        if (range == 0 || !hole.blockSuctionAllowed(level)) {
-            return false;
-        }
-        if (range != blockRadius || blockCursor == null || !blockCursor.hasNext()) {
-            int diameter = range * 2;
-            BlockPos origin = BlockPos.containing(center.x - range, center.y - range, center.z - range);
-            blockCursor = BlockPos.betweenClosed(origin, origin.offset(diameter, diameter, diameter)).iterator();
+    private void beginBlockScan(Vec3 center, int range) {
+        if (range != blockRadius || !center.equals(blockSearchCenter)) {
+            blockPositions = BlackHoleLifecycle.blocksByDistance(center, range);
+            blockSearchCenter = center;
             blockRadius = range;
+            blockIndex = 0;
+        } else if (blockIndex == blockPositions.size()) {
+            blockIndex = 0;
         }
-        for (int i = 0; i < BLOCK_SEARCH_BUDGET && blockCursor.hasNext(); i++) {
-            BlockPos pos = blockCursor.next();
-            Vec3 position = Vec3.atCenterOf(pos);
-            if (!BlackHoleLifecycle.inside(position.distanceToSqr(center), range) || level.isOutsideBuildHeight(pos)
-                    || !level.hasChunkAt(pos) || !hole.isInWorldBorder(level, pos)) {
+        blockSearchBudget = BLOCK_SEARCH_BUDGET;
+    }
+
+    private NearbyBlock nextBlock(ServerLevel level, GapingVoidEntity hole) {
+        while (blockSearchBudget > 0 && blockIndex < blockPositions.size()) {
+            NearbyBlock candidate = blockPositions.get(blockIndex);
+            BlockPos pos = candidate.position();
+            if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos) || !hole.isInWorldBorder(level, pos)) {
+                blockSearchBudget--;
+                blockIndex++;
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()
-                    || state.is(BlockTags.DRAGON_IMMUNE) || state.is(BLOCK_IMMUNE)
-                    || state.getDestroySpeed(level, pos) < 0.0F || state.getBlock().getExplosionResistance() > 10.0F
-                    || !exposed(level, pos) || !hole.mayDetach(level, pos, state)) {
-                continue;
+            if (!state.isAir() && !state.hasBlockEntity() && state.getFluidState().isEmpty()
+                    && !state.is(BlockTags.DRAGON_IMMUNE) && !state.is(BLOCK_IMMUNE)
+                    && state.getDestroySpeed(level, pos) >= 0.0F && state.getBlock().getExplosionResistance() <= 10.0F) {
+                return candidate;
             }
-            BlackHoleDebris debris = hole.createDebris(level);
-            debris.launch(hole, state, position);
-            if (!level.addFreshEntity(debris)) {
-                return false;
-            }
-            if (!level.removeBlock(pos, false)) {
-                debris.discard();
-                return false;
-            }
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), position.x, position.y, position.z,
-                    7, 0.35, 0.35, 0.35, 0.025);
-            return true;
+            blockSearchBudget--;
+            blockIndex++;
         }
-        return false;
+        return null;
     }
 
-    private static boolean exposed(ServerLevel level, BlockPos pos) {
-        for (Direction side : Direction.values()) {
-            BlockPos adjacent = pos.relative(side);
-            if (level.hasChunkAt(adjacent) && level.isEmptyBlock(adjacent)) {
-                return true;
-            }
+    private boolean detachBlock(ServerLevel level, GapingVoidEntity hole, NearbyBlock block, double speed) {
+        blockSearchBudget--;
+        BlockPos pos = block.position();
+        BlockState state = level.getBlockState(pos);
+        if (!hole.mayDetach(level, pos, state)) {
+            return false;
         }
-        return false;
+        Vec3 position = Vec3.atCenterOf(pos);
+        BlackHoleDebris debris = hole.createDebris(level);
+        debris.launch(hole, state, position, speed);
+        if (!level.addFreshEntity(debris)) {
+            return false;
+        }
+        if (!level.removeBlock(pos, false)) {
+            debris.discard();
+            return false;
+        }
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), position.x, position.y, position.z,
+                4, 0.24, 0.24, 0.24, 0.02);
+        return true;
     }
+
+    private record NearbyEntity(Entity entity, Vec3 toward, double distanceSquared) { }
 }

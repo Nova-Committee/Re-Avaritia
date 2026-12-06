@@ -18,15 +18,15 @@ vec4 avaritiaBlackHole(vec2 position, vec2 timing) {
     }
 
     float pixels = floor(position.x * 24.0) + 2.0 * floor(position.y * 24.0);
-    float twinkle = step(0.0, sin(pixels * 1.63 + floor(timing.x * 0.15) * 0.86));
+    float twinkle = 0.5 + 0.5 * sin(pixels * 1.63 + timing.x * 0.129);
     float shade = clamp(0.55 + 0.38 * (position.y - position.x * 0.35), 0.36, 0.95);
     vec3 dimViolet = mix(vec3(0.14, 0.058, 0.23), vec3(0.32, 0.18, 0.47), shade);
     vec3 edge = mix(dimViolet, vec3(0.95, 0.90, 1.0), flash);
     if (radius < 0.81) {
         return vec4(edge, 0.83 + flash * 0.17);
     }
-    if (radius < 0.86 && twinkle > 0.0) {
-        return vec4(edge, 0.25 + 0.55 * flash);
+    if (radius < 0.86) {
+        return vec4(edge, (0.25 + 0.55 * flash) * twinkle);
     }
     return vec4(0.0);
 }

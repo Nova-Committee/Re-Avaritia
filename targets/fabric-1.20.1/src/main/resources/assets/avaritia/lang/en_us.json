@@ -119,6 +119,8 @@
   "config.avaritia.blade_slash_radius": "Blade Slash Radius",
   "config.avaritia.blade_slash_radius.tooltip": "Radius of BladeSlash for Crystal Sword",
   "config.avaritia.endest_pearl_absorption_limit": "Endest Pearl Absorption Limit",
+  "config.avaritia.endest_pearl_suction_speed": "Black Hole Suction Speed (%)",
+  "config.avaritia.endest_pearl_suction_speed.tooltip": "Scales pull acceleration and debris intake speed. 160 is the default.",
   "config.avaritia.endest_pearl_absorption_limit.tooltip": "How many blocks, dropped items or mobs the black hole swallows before evaporating. Each counts as one.",
   "config.avaritia.endest_pearl_entity_radius": "Endest Pearl Entity Suction Radius",
   "config.avaritia.endest_pearl_entity_radius.tooltip": "Spherical radius for pulling mobs and dropped items, in blocks.",

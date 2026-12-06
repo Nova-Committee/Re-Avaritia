@@ -34,6 +34,8 @@ public final class ModConfig {
     public static final IntValue endestPearlAbsorptionLimit = integer("tools", "config.avaritia.endest_pearl_absorption_limit", BlackHoleLifecycle.DEFAULT_LIMIT, 1, BlackHoleLifecycle.MAX_LIMIT);
     public static final IntValue endestPearlEntityRadius = integer("tools", "config.avaritia.endest_pearl_entity_radius", BlackHoleLifecycle.DEFAULT_ENTITY_RADIUS, 1, BlackHoleLifecycle.MAX_ENTITY_RADIUS);
     public static final IntValue endestPearlBlockRadius = integer("tools", "config.avaritia.endest_pearl_block_radius", BlackHoleLifecycle.DEFAULT_BLOCK_RADIUS, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS);
+    public static final IntValue endestPearlSuctionSpeed = integer("tools", "config.avaritia.endest_pearl_suction_speed",
+            BlackHoleLifecycle.DEFAULT_SPEED_PERCENT, BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT);
     public static final BooleanValue isSwordAttackExplode = bool("tools", "config.avaritia.is_sword_attack_explode", true);
     public static final BooleanValue enableProjectESingularityCountBoost = bool("emc", "config.avaritia.enable_projecte_singularity_count_boost", true);
     public static final IntValue neutronPileEmc = integer("emc", "config.avaritia.neutron_pile_emc", 512, 0, Integer.MAX_VALUE);

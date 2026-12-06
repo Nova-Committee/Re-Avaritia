@@ -34,6 +34,7 @@ public class ModConfig {
     public static final ModConfigSpec.IntValue endestPearlAbsorptionLimit;
     public static final ModConfigSpec.IntValue endestPearlEntityRadius;
     public static final ModConfigSpec.IntValue endestPearlBlockRadius;
+    public static final ModConfigSpec.IntValue endestPearlSuctionSpeed;
 
     public static final ModConfigSpec.IntValue neutronPileEmc;
     public static final ModConfigSpec.IntValue blazeCubeEmc;
@@ -101,6 +102,10 @@ public class ModConfig {
                 .translation("config.avaritia.endest_pearl_entity_radius").defineInRange("endest_pearl_entity_radius", BlackHoleLifecycle.DEFAULT_ENTITY_RADIUS, 1, BlackHoleLifecycle.MAX_ENTITY_RADIUS);
         endestPearlBlockRadius = common.comment("Spherical radius for tearing away eligible blocks. Set to zero to disable block suction.")
                 .translation("config.avaritia.endest_pearl_block_radius").defineInRange("endest_pearl_block_radius", BlackHoleLifecycle.DEFAULT_BLOCK_RADIUS, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS);
+        endestPearlSuctionSpeed = common.comment("Black hole pull and debris flight speed, in percent.")
+                .translation("config.avaritia.endest_pearl_suction_speed")
+                .defineInRange("endest_pearl_suction_speed", BlackHoleLifecycle.DEFAULT_SPEED_PERCENT,
+                        BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT);
         common.pop();
 
         common.push("emc");

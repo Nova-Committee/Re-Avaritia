@@ -154,6 +154,8 @@
     "config.avaritia.enable_projecte_singularity_count_boost":  "启用 ProjectE / Equivox 奇点数量增强",
     "config.avaritia.enable_projecte_singularity_count_boost.tooltip":  "安装 ProjectE 或 Equivox 时，将奇点配方需求提升到至少 10,000 个物品；重载配方后生效",
     "config.avaritia.endest_pearl_absorption_limit": "终望珍珠吞噬上限",
+    "config.avaritia.endest_pearl_suction_speed": "黑洞吸入速度（%）",
+    "config.avaritia.endest_pearl_suction_speed.tooltip": "调节牵引加速度与碎块吸入速度，默认 160。",
     "config.avaritia.endest_pearl_absorption_limit.tooltip": "黑洞蒸发前可吞噬的总量。每个方块、每件掉落物或每只生物各计 1。",
     "config.avaritia.endest_pearl_entity_radius": "终望珍珠实体吸入半径",
     "config.avaritia.endest_pearl_entity_radius.tooltip": "黑洞牵引生物和掉落物的球形半径，单位为格。",

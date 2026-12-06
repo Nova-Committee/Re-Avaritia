@@ -9,4 +9,10 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface BlackHoleDisplayAccess {
     @Invoker("setTransformation")
     void avaritia$setTransformation(Transformation transformation);
+
+    @Invoker("setInterpolationDuration")
+    void avaritia$setInterpolationDuration(int ticks);
+
+    @Invoker("setInterpolationDelay")
+    void avaritia$restartInterpolation(int delay);
 }

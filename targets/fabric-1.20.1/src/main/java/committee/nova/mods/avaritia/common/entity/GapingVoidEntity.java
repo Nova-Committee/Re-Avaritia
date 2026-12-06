@@ -35,6 +35,7 @@ public class GapingVoidEntity extends Entity {
     private static final EntityDataAccessor<Integer> EVAPORATION = SynchedEntityData.defineId(GapingVoidEntity.class, EntityDataSerializers.INT);
 
     private final BlackHoleSuction suction = new BlackHoleSuction();
+    private final BlackHoleAnimation animation = new BlackHoleAnimation();
     private int absorbedMatter;
     private UUID ownerId;
 
@@ -97,7 +98,8 @@ public class GapingVoidEntity extends Entity {
             }
             suction.tickGameplay(server, this);
         } else {
-            BlackHoleEffects.tickClient(this);
+            animation.tick(getAge(), evaporationTick(), activity());
+            BlackHoleEffects.tickClient(this, animation);
         }
     }
 
@@ -117,8 +119,12 @@ public class GapingVoidEntity extends Entity {
         entityData.set(EVAPORATION, tick);
     }
 
+    public float renderAge(float partialTick) {
+        return animation.age(getAge(), partialTick);
+    }
+
     public float evaporationProgress(float partialTick) {
-        return BlackHoleLifecycle.evaporationProgress(evaporationTick(), partialTick);
+        return animation.evaporation(evaporationTick(), partialTick);
     }
 
     int activity() {

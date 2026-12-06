@@ -25,14 +25,14 @@ public class GapingVoidRender extends EntityRenderer<GapingVoidEntity> {
 
     @Override
     public boolean shouldRender(GapingVoidEntity entity, Frustum frustum, double x, double y, double z) {
-        double size = BlackHoleVisual.size(entity.getAge(), entity.evaporationProgress(0.0F));
+        double size = BlackHoleVisual.size(entity.renderAge(0.0F), entity.evaporationProgress(0.0F));
         return entity.shouldRender(x, y, z) && frustum.isVisible(BlackHoleVisual.bounds(entity.suctionCenter(), size));
     }
 
     @Override
     public void render(@NotNull GapingVoidEntity entity, float yaw, float partialTicks, @NotNull PoseStack stack,
                        @NotNull MultiBufferSource buffers, int light) {
-        float age = entity.getAge() + partialTicks;
+        float age = entity.renderAge(partialTicks);
         float size = BlackHoleVisual.size(age, entity.evaporationProgress(partialTicks));
         var orientation = entityRenderDispatcher.cameraOrientation();
         int timing = BlackHoleVisual.timing(age, entity.evaporationProgress(partialTicks));

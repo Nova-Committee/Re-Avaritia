@@ -37,6 +37,7 @@ public class ModConfig {
     public static final ForgeConfigSpec.IntValue endestPearlAbsorptionLimit;
     public static final ForgeConfigSpec.IntValue endestPearlEntityRadius;
     public static final ForgeConfigSpec.IntValue endestPearlBlockRadius;
+    public static final ForgeConfigSpec.IntValue endestPearlSuctionSpeed;
     public static final ForgeConfigSpec.DoubleValue immortalItemEntitySpeed;
     public static final ForgeConfigSpec.DoubleValue immortalItemEntityRange;
     public static final ForgeConfigSpec.DoubleValue infinityElytraFlyingSpeed;
@@ -98,6 +99,10 @@ public class ModConfig {
                 .translation("config.avaritia.endest_pearl_entity_radius").defineInRange("endest_pearl_entity_radius", BlackHoleLifecycle.DEFAULT_ENTITY_RADIUS, 1, BlackHoleLifecycle.MAX_ENTITY_RADIUS);
         endestPearlBlockRadius = common.comment("Spherical radius for tearing away eligible blocks. Set to zero to disable block suction.")
                 .translation("config.avaritia.endest_pearl_block_radius").defineInRange("endest_pearl_block_radius", BlackHoleLifecycle.DEFAULT_BLOCK_RADIUS, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS);
+        endestPearlSuctionSpeed = common.comment("Black hole pull and debris flight speed, in percent.")
+                .translation("config.avaritia.endest_pearl_suction_speed")
+                .defineInRange("endest_pearl_suction_speed", BlackHoleLifecycle.DEFAULT_SPEED_PERCENT,
+                        BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT);
         isSwordAttackExplode = buildBoolean(common,"config.avaritia.is_sword_attack_explode",true,"config.avaritia.is_sword_attack_explode.tooltip");
         common.pop();
         common.push("emc");
