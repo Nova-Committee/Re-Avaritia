@@ -1,8 +1,7 @@
 package committee.nova.mods.avaritia.common.net;
 
-import committee.nova.mods.avaritia.api.iface.IFilterItem;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -11,8 +10,6 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import committee.nova.mods.avaritia.api.common.net.PacketContext;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.component.CustomData;
 
 import java.util.function.Supplier;
 
@@ -45,36 +42,20 @@ public class C2SItemFilterPack {
 
     public void write(FriendlyByteBuf buf) {
         buf.writeInt(action);
-        Tag tag = ItemStack.OPTIONAL_CODEC.encodeStart(STACK_OPS, this.stack).getOrThrow(IllegalArgumentException::new);
-        buf.writeNbt(tag);
+        buf.writeNbt(encodeFilter(this.stack));
+    }
+
+    static CompoundTag encodeFilter(ItemStack stack) {
+        return (CompoundTag) ItemStack.OPTIONAL_CODEC.encodeStart(STACK_OPS, stack).getOrThrow(IllegalArgumentException::new);
     }
 
     public void run(Supplier<PacketContext> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null || action < 0 || action > 2 || (action != 2 && stack.isEmpty())) return;
-            ItemStack toolStack = player.getMainHandItem();
-            if (toolStack.getItem() instanceof IFilterItem) {
-                CustomData custom = toolStack.get(DataComponents.CUSTOM_DATA);
-                CompoundTag tag = custom == null ? new CompoundTag() : custom.copyTag();
-                String key = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-                CompoundTag filters = tag.getCompoundOrEmpty("filters");
-                switch (action) {
-                    case 0 -> {
-                        if (!filters.contains(key)) {
-                            filters.put(key, ItemStack.OPTIONAL_CODEC.encodeStart(STACK_OPS, stack).getOrThrow(IllegalArgumentException::new));
-                        }
-                        tag.put("filters", filters);
-                    }
-                    case 1 -> {
-                        filters.remove(key);
-                        tag.put("filters", filters);
-                    }
-                    case 2 -> tag.remove("filters");
-                }
-                toolStack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            if (player != null && ToolFilterStorage.apply(player.getMainHandItem(), stack, action)) {
+                player.getInventory().setChanged();
+                player.containerMenu.broadcastChanges();
             }
-
         });
         ctx.get().setPacketHandled(true);
     }

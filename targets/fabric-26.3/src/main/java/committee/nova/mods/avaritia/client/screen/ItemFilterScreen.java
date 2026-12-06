@@ -1,5 +1,9 @@
 package committee.nova.mods.avaritia.client.screen;
 
+import committee.nova.mods.avaritia.common.net.ItemFilterTags;
+import committee.nova.mods.avaritia.common.net.ToolFilterStorage;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableItemGrid;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableUi;
@@ -17,11 +21,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,9 +49,15 @@ public class ItemFilterScreen extends Screen {
     private ItemStack selectedItem = ItemStack.EMPTY;
     private ScreenRectangle panel = ScreenRectangle.empty();
     private PortableItemGrid itemGrid;
+    private final Item toolItem;
+    private final int toolSlot;
+    private boolean whitelist;
 
     public ItemFilterScreen() {
-        super(Component.translatable("title.avaritia.item_filter"));
+        super(Component.translatable("gui.avaritia.tool_filter.title"));
+        var player = Minecraft.getInstance().player;
+        this.toolItem = player == null ? Items.AIR : player.getMainHandItem().getItem();
+        this.toolSlot = player == null ? -1 : player.getInventory().getSelectedSlot();
         this.loadFilters();
     }
 
@@ -66,7 +73,7 @@ public class ItemFilterScreen extends Screen {
         int innerW = Math.max(0, this.panel.width() - MARGIN * 2);
         int gridY = this.panel.top() + HEADER_H + 4;
         int footerY = this.panel.bottom() - FOOTER_H;
-        int buttonWidth = Math.max(0, (innerW - GAP) / 2);
+        int buttonWidth = Math.max(0, (innerW - 2 * GAP) / 3);
 
         this.itemGrid = this.addRenderableWidget(UiInspector.name(
                 new PortableItemGrid(this.minecraft, innerX, gridY, COLUMNS, ROWS, "filter", this::selectItem),
@@ -78,12 +85,21 @@ public class ItemFilterScreen extends Screen {
 
         this.addRenderableWidget(UiInspector.name(PortableUi.button(
                 innerX, footerY, buttonWidth, BUTTON_H,
-                Component.translatable("gui.avaritia.remove"), button -> this.removeSelected()),
+                Component.translatable("gui.avaritia.tool_filter.remove"), button -> this.removeSelected()),
                 "filter.remove"));
         this.addRenderableWidget(UiInspector.name(PortableUi.button(
                 innerX + innerW - buttonWidth, footerY, buttonWidth, BUTTON_H,
-                Component.translatable("gui.avaritia.add"), button -> this.openSelector()),
+                Component.translatable("gui.avaritia.tool_filter.add"), button -> this.openSelector()),
                 "filter.add"));
+        Button mode = UiInspector.name(PortableUi.button(
+                innerX + (innerW - buttonWidth) / 2, footerY, buttonWidth, BUTTON_H,
+                this.modeLabel(), button -> {
+                    sendFilterUpdate(ItemStack.EMPTY, this.whitelist ? ItemFilterTags.BLACKLIST : ItemFilterTags.WHITELIST);
+                    button.setMessage(this.modeLabel());
+                    button.setTooltip(this.modeTooltip());
+                }), "filter.mode");
+        mode.setTooltip(this.modeTooltip());
+        this.addRenderableWidget(mode);
     }
 
     @Override
@@ -132,7 +148,7 @@ public class ItemFilterScreen extends Screen {
     }
 
     private void addItem(ItemStack input) {
-        sendFilterUpdate(input, 0);
+        sendFilterUpdate(input, ItemFilterTags.ADD);
     }
 
     private void selectItem(ItemStack stack) {
@@ -143,39 +159,34 @@ public class ItemFilterScreen extends Screen {
         if (this.selectedItem.isEmpty()) {
             return;
         }
-        sendFilterUpdate(this.selectedItem, 1);
+        sendFilterUpdate(this.selectedItem, ItemFilterTags.REMOVE);
         this.selectedItem = ItemStack.EMPTY;
         if (this.itemGrid != null) {
             this.itemGrid.setSelected(ItemStack.EMPTY);
         }
     }
 
+    private Component modeLabel() {
+        return Component.translatable(this.whitelist ? "gui.avaritia.tool_filter.whitelist" : "gui.avaritia.tool_filter.blacklist");
+    }
+
+    private Tooltip modeTooltip() {
+        return Tooltip.create(Component.translatable(this.whitelist
+                ? "gui.avaritia.tool_filter.whitelist.tooltip" : "gui.avaritia.tool_filter.blacklist.tooltip"));
+    }
+
     private void sendFilterUpdate(ItemStack stack, int action) {
-        ItemStack filterStack = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
-        NetworkHandler.sendToServer(new C2SItemFilterPack(action, filterStack));
-        if (minecraft.player != null) {
-            ItemStack toolStack = minecraft.player.getMainHandItem();
-            CustomData custom = toolStack.get(DataComponents.CUSTOM_DATA);
-            CompoundTag tag = custom == null ? new CompoundTag() : custom.copyTag();
-            CompoundTag filters = tag.getCompoundOrEmpty("filters");
-            String key = BuiltInRegistries.ITEM.getKey(filterStack.getItem()).toString();
-            if (action == 0 && !filterStack.isEmpty() && !filters.contains(key)) {
-                filters.put(key, encodeStack(filterStack));
-            } else if (action == 1) {
-                filters.remove(key);
-            }
-            tag.put("filters", filters);
-            toolStack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        var player = Minecraft.getInstance().player;
+        if (player == null || player.getInventory().getSelectedSlot() != this.toolSlot || !player.getMainHandItem().is(this.toolItem)) {
+            return;
         }
+        ItemStack filter = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        NetworkHandler.sendToServer(new C2SItemFilterPack(action, filter));
+        ToolFilterStorage.apply(player.getMainHandItem(), filter, action);
         loadFilters();
         if (this.itemGrid != null) {
             this.itemGrid.setItems(this.itemList);
         }
-    }
-
-    private Tag encodeStack(ItemStack stack) {
-        RegistryOps<Tag> ops = minecraft.player.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        return ItemStack.OPTIONAL_CODEC.encodeStart(ops, stack).getOrThrow(IllegalArgumentException::new);
     }
 
     private void loadFilters() {
@@ -184,9 +195,9 @@ public class ItemFilterScreen extends Screen {
         if (player == null) {
             return;
         }
-        CustomData custom = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
-        CompoundTag filters = custom == null ? new CompoundTag() : custom.copyTag().getCompoundOrEmpty("filters");
-        filters.keySet().stream().sorted().forEach(key -> {
+        CompoundTag filters = ToolFilterStorage.read(player.getMainHandItem());
+        this.whitelist = ItemFilterTags.isWhitelist(filters);
+        filters.keySet().stream().filter(ItemFilterTags::isItemKey).sorted().forEach(key -> {
             Identifier id = Identifier.tryParse(key);
             if (id == null) {
                 return;

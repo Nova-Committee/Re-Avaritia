@@ -1,6 +1,13 @@
 {
     "tooltip.avaritia.tool.infinity_shield_normal":  "通常",
     "tooltip.avaritia.tool.infinity_shield_defending":  "防御",
+    "gui.avaritia.tool_filter.title": "インフィニティツールフィルター",
+    "gui.avaritia.tool_filter.add": "追加",
+    "gui.avaritia.tool_filter.remove": "削除",
+    "gui.avaritia.tool_filter.blacklist": "ブラックリスト",
+    "gui.avaritia.tool_filter.whitelist": "ホワイトリスト",
+    "gui.avaritia.tool_filter.blacklist.tooltip": "範囲採掘では登録したブロックとドロップを除外します。直接狙ったブロックは通常どおり採掘します。",
+    "gui.avaritia.tool_filter.whitelist.tooltip": "範囲採掘では登録したブロック、または登録したアイテムを落とすブロックを採掘します。直接狙ったブロックは通常どおりです。",
     "tooltip.avaritia.tool.infinity_shield_definite_defending":  "究極防御",
     "tooltip.avaritia.tool.infinity_shield_float":  "浮遊",
     "item.avaritia.infinity_bucket":  "無限バケツ",

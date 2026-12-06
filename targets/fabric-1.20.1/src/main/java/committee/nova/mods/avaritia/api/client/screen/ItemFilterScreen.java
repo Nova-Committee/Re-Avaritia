@@ -1,5 +1,9 @@
 package committee.nova.mods.avaritia.api.client.screen;
 
+import committee.nova.mods.avaritia.common.net.ItemFilterTags;
+import committee.nova.mods.avaritia.common.net.ToolFilterStorage;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableItemGrid;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableUi;
@@ -45,9 +49,15 @@ public class ItemFilterScreen extends Screen {
     private ItemStack selectedItem = ItemStack.EMPTY;
     private ScreenRectangle panel = new ScreenRectangle(0, 0, 0, 0);
     private PortableItemGrid itemGrid;
+    private final Item toolItem;
+    private final int toolSlot;
+    private boolean whitelist;
 
     public ItemFilterScreen() {
-        super(Component.translatable("key.avaritia.filter"));
+        super(Component.translatable("gui.avaritia.tool_filter.title"));
+        var player = Minecraft.getInstance().player;
+        this.toolItem = player == null ? Items.AIR : player.getMainHandItem().getItem();
+        this.toolSlot = player == null ? -1 : player.getInventory().selected;
         this.loadFilters();
     }
 
@@ -63,7 +73,7 @@ public class ItemFilterScreen extends Screen {
         int innerW = Math.max(0, this.panel.width() - MARGIN * 2);
         int gridY = this.panel.top() + HEADER_H + 4;
         int footerY = this.panel.bottom() - FOOTER_H;
-        int buttonWidth = Math.max(0, (innerW - GAP) / 2);
+        int buttonWidth = Math.max(0, (innerW - 2 * GAP) / 3);
 
         this.itemGrid = this.addRenderableWidget(UiInspector.name(
                 new PortableItemGrid(this.minecraft, innerX, gridY, COLUMNS, ROWS, "filter", this::selectItem),
@@ -75,12 +85,21 @@ public class ItemFilterScreen extends Screen {
 
         this.addRenderableWidget(UiInspector.name(PortableUi.button(
                 innerX, footerY, buttonWidth, BUTTON_H,
-                Component.translatable("删除"), button -> this.removeSelected()),
+                Component.translatable("gui.avaritia.tool_filter.remove"), button -> this.removeSelected()),
                 "filter.remove"));
         this.addRenderableWidget(UiInspector.name(PortableUi.button(
                 innerX + innerW - buttonWidth, footerY, buttonWidth, BUTTON_H,
-                Component.translatable("添加"), button -> this.openSelector()),
+                Component.translatable("gui.avaritia.tool_filter.add"), button -> this.openSelector()),
                 "filter.add"));
+        Button mode = UiInspector.name(PortableUi.button(
+                innerX + (innerW - buttonWidth) / 2, footerY, buttonWidth, BUTTON_H,
+                this.modeLabel(), button -> {
+                    sendFilterUpdate(ItemStack.EMPTY, this.whitelist ? ItemFilterTags.BLACKLIST : ItemFilterTags.WHITELIST);
+                    button.setMessage(this.modeLabel());
+                    button.setTooltip(this.modeTooltip());
+                }), "filter.mode");
+        mode.setTooltip(this.modeTooltip());
+        this.addRenderableWidget(mode);
     }
 
     @Override
@@ -132,13 +151,7 @@ public class ItemFilterScreen extends Screen {
     }
 
     private void addItem(ItemStack input) {
-        NetworkHandler.CHANNEL.sendToServer(new C2SItemFilterPack(0, input));
-        if (this.itemList.stream().noneMatch(existing -> existing.is(input.getItem()))) {
-            this.itemList.add(input.copyWithCount(1));
-        }
-        if (this.itemGrid != null) {
-            this.itemGrid.setItems(this.itemList);
-        }
+        sendFilterUpdate(input, ItemFilterTags.ADD);
     }
 
     private void selectItem(ItemStack stack) {
@@ -149,15 +162,34 @@ public class ItemFilterScreen extends Screen {
         if (this.selectedItem.isEmpty()) {
             return;
         }
-        Item item = this.selectedItem.getItem();
-        this.itemList.removeIf(stack -> stack.is(item));
-        NetworkHandler.CHANNEL.sendToServer(new C2SItemFilterPack(1, this.selectedItem));
+        sendFilterUpdate(this.selectedItem, ItemFilterTags.REMOVE);
         this.selectedItem = ItemStack.EMPTY;
         if (this.itemGrid != null) {
-            this.itemGrid.setItems(this.itemList);
             this.itemGrid.setSelected(ItemStack.EMPTY);
         }
-        onClose();
+    }
+
+    private Component modeLabel() {
+        return Component.translatable(this.whitelist ? "gui.avaritia.tool_filter.whitelist" : "gui.avaritia.tool_filter.blacklist");
+    }
+
+    private Tooltip modeTooltip() {
+        return Tooltip.create(Component.translatable(this.whitelist
+                ? "gui.avaritia.tool_filter.whitelist.tooltip" : "gui.avaritia.tool_filter.blacklist.tooltip"));
+    }
+
+    private void sendFilterUpdate(ItemStack stack, int action) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || player.getInventory().selected != this.toolSlot || !player.getMainHandItem().is(this.toolItem)) {
+            return;
+        }
+        ItemStack filter = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        NetworkHandler.CHANNEL.sendToServer(new C2SItemFilterPack(action, filter));
+        ToolFilterStorage.apply(player.getMainHandItem(), filter, action);
+        loadFilters();
+        if (this.itemGrid != null) {
+            this.itemGrid.setItems(this.itemList);
+        }
     }
 
     private void loadFilters() {
@@ -166,8 +198,9 @@ public class ItemFilterScreen extends Screen {
         if (player == null) {
             return;
         }
-        CompoundTag filters = player.getMainHandItem().getOrCreateTag().getCompound("filters");
-        for (String key : filters.getAllKeys()) {
+        CompoundTag filters = ToolFilterStorage.read(player.getMainHandItem());
+        this.whitelist = ItemFilterTags.isWhitelist(filters);
+        for (String key : filters.getAllKeys().stream().filter(ItemFilterTags::isItemKey).sorted().toList()) {
             ResourceLocation id = ResourceLocation.tryParse(key);
             if (id == null) {
                 continue;
