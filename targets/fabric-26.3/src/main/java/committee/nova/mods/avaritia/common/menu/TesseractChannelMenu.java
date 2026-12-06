@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.common.menu;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.tile.TesseractTile;
 import committee.nova.mods.avaritia.core.channel.ChannelInfo;
 import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
 import committee.nova.mods.avaritia.core.channel.IChannelTerminal;
@@ -55,11 +56,16 @@ public class TesseractChannelMenu extends AbstractContainerMenu {
         return true;
     }
 
-    public void setChannel(byte type, int id) {
-        switch (type) {
-            case (byte) 0 -> terminal.setChannel(player.getUUID(), id);
-            case (byte) 1 -> terminal.setChannel(terminal.getTerminalOwner(), id);
-            case (byte) 2 -> terminal.setChannel(Const.AVARITIA_FAKE_PLAYER.id(), id);
+    public void confirmChannel(ServerPlayer actor, byte type, int id) {
+        UUID owner = switch (type) {
+            case 0 -> actor.getUUID();
+            case 1 -> terminal.getTerminalOwner();
+            case 2 -> Const.AVARITIA_FAKE_PLAYER.id();
+            default -> null;
+        };
+        if (owner != null && !ServerChannelManager.getInstance().getChannel(owner, id).isRemoved()) {
+            terminal.setChannel(owner, id);
+            terminal.tryReOpenMenu(actor);
         }
     }
 
@@ -100,7 +106,8 @@ public class TesseractChannelMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(@NotNull Player pPlayer) {
-        return terminal.stillValid();
+        return terminal != null && terminal.stillValid()
+                && (!(terminal instanceof TesseractTile tile) || tile.stillValid(pPlayer));
     }
 
     @Override

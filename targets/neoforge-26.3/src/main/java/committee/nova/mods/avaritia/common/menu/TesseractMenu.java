@@ -51,8 +51,8 @@ public class TesseractMenu extends AbstractContainerMenu {
     public static final int RESULT_SLOT = 45;
     public static final int CHANNEL_START = 46;
     public static final int CHANNEL_SLOTS = DummyChannelContainer.SIZE;
-    static final int PLAYER_INVENTORY_Y = 185;
-    static final int PLAYER_HOTBAR_Y = 237;
+    static final int PLAYER_INVENTORY_Y = 201;
+    static final int PLAYER_HOTBAR_Y = 253;
 
     private static final int[] CRAFT_COUNTS = {1, 8, 64, 512};
 
@@ -166,6 +166,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     public boolean isLocked() { return locked; }
     public boolean isCraftingMode() { return craftingMode; }
     public UUID owner() { return owner; }
+    public Player player() { return player; }
 
     public boolean canPlayerModify(Player player) {
         return tile != null && tile.canPlayerModify(player);

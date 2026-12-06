@@ -28,6 +28,7 @@ public class AvaritiaSpriteSourceProvider extends SpriteSourceProvider {
                 .addSource(new SingleFile(Const.rl("misc/halo_noise"), Optional.empty()));
         addChestSprite("compressed_chest");
         addChestSprite("infinity_chest");
+        addChestSprite("infinity_chest_item");
     }
 
     private void addChestSprite(String name) {

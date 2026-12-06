@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.client.render.tile.InfinityChestBlockRender;
-import committee.nova.mods.avaritia.client.tint.RainbowTintSource;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.object.chest.ChestModel;
 import net.minecraft.client.renderer.Sheets;
@@ -22,7 +21,7 @@ import java.util.function.Consumer;
  * @author cnlimiter
  */
 public class InfinityChestItemRender implements NoDataSpecialModelRenderer {
-    private static final SpriteId INFINITY_CHEST_SPRITE = Sheets.CHEST_MAPPER.apply(Const.rl("infinity_chest"));
+    private static final SpriteId INFINITY_CHEST_SPRITE = Sheets.CHEST_MAPPER.apply(Const.rl("infinity_chest_item"));
 
     private final ChestModel model;
     private final SpriteGetter sprites;
@@ -36,7 +35,7 @@ public class InfinityChestItemRender implements NoDataSpecialModelRenderer {
     public void submit(@NotNull PoseStack poseStack, @NotNull SubmitNodeCollector output, int packedLight, int packedOverlay, boolean hasFoilType, int outlineColor) {
         // 26.3 的 submitModel 不再接收 CrumblingOverlay 参数（物品渲染恒为 null），破坏层由 submitCrumblingOverlay 单独提交。
         output.submitModel(this.model, 0.0F, poseStack, packedLight, packedOverlay,
-                RainbowTintSource.infinityChestColor(), INFINITY_CHEST_SPRITE, this.sprites, outlineColor);
+                -1, INFINITY_CHEST_SPRITE, this.sprites, outlineColor);
     }
 
     @Override

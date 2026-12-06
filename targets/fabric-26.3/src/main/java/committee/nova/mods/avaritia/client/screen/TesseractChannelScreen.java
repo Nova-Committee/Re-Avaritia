@@ -122,7 +122,8 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
     }
 
     private void openAddDialog() {
-        PortableUi.prompt(this, Component.literal("Channel name"), "Channel", 64, false,
+        PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.create"),
+                Component.translatable("gui.avaritia.tesseract.channel.default").getString(), 64, false,
                 input -> send(new C2SAddChannelPack(input, isShiftDown())));
     }
 
@@ -133,7 +134,7 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
         byte type = selectedType;
         int id = selectedId;
         String current = search.getValue().strip();
-        PortableUi.prompt(this, Component.literal("Rename channel"), current.isEmpty() ? "Channel" : current, 64, false, input -> {
+        PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.rename"), current.isEmpty() ? Component.translatable("gui.avaritia.tesseract.channel.default").getString() : current, 64, false, input -> {
             if (selectedType == type && selectedId == id) {
                 send(new C2SRenameChannelPack(menu.containerId, input));
             }
@@ -175,7 +176,6 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
     }
 
     private boolean isShiftDown() {
-        var window = minecraft.getWindow();
         return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
                 || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
     }

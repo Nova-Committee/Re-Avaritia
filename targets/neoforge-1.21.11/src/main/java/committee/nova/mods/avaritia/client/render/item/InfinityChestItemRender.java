@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.client.render.tile.InfinityChestBlockRender;
-import committee.nova.mods.avaritia.client.tint.RainbowTintSource;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.object.chest.ChestModel;
 import net.minecraft.client.renderer.Sheets;
@@ -24,7 +23,7 @@ import net.minecraft.world.item.ItemDisplayContext;
  * @author cnlimiter
  */
 public class InfinityChestItemRender implements NoDataSpecialModelRenderer {
-    private static final Material INFINITY_CHEST_SPRITE = Sheets.CHEST_MAPPER.apply(Const.rl("infinity_chest"));
+    private static final Material INFINITY_CHEST_SPRITE = Sheets.CHEST_MAPPER.apply(Const.rl("infinity_chest_item"));
 
     private final ChestModel model;
     private final MaterialSet sprites;
@@ -39,7 +38,7 @@ public class InfinityChestItemRender implements NoDataSpecialModelRenderer {
         // 1.21.11's submitModel takes an explicit RenderType and resolved sprite instead of
         // the 26.1 Material + MaterialSet pair.
         output.submitModel(this.model, 0.0F, poseStack, INFINITY_CHEST_SPRITE.renderType(RenderTypes::entityCutout),
-                packedLight, packedOverlay, RainbowTintSource.infinityChestColor(),
+                packedLight, packedOverlay, -1,
                 this.sprites.get(INFINITY_CHEST_SPRITE), outlineColor, null);
     }
 

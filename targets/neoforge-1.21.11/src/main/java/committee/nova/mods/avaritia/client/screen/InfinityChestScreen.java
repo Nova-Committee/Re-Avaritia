@@ -100,6 +100,8 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
         graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos + STORAGE_HEIGHT - 1,
                 0.0F, LEGACY_PLAYER_SECTION_Y - 1,
                 imageWidth, imageHeight - STORAGE_HEIGHT + 1, TEXTURE_SIZE, TEXTURE_SIZE);
+        // The handle covers the track and must extract after its background.
+        graphics.nextStratum();
         drawScrollbar(graphics);
     }
 

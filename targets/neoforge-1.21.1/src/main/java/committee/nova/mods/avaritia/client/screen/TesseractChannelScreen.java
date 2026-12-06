@@ -109,7 +109,8 @@ public class TesseractChannelScreen extends AbstractContainerScreen<TesseractCha
     }
 
     private void openAddDialog() {
-        PortableUi.prompt(this, Component.literal("Channel name"), "Channel", 64, false,
+        PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.create"),
+                Component.translatable("gui.avaritia.tesseract.channel.default").getString(), 64, false,
                 input -> PacketDistributor.sendToServer(new C2SAddChannelPack(menu.containerId, input, hasShiftDown())));
     }
 
@@ -117,7 +118,7 @@ public class TesseractChannelScreen extends AbstractContainerScreen<TesseractCha
         if (channelManager.selectedChannelID < 0) return;
         int selectedId = channelManager.selectedChannelID;
         int selectedType = channelManager.selectedChannelType;
-        PortableUi.prompt(this, Component.literal("Rename channel"), channelManager.selectedChannelName, 64, false, input -> {
+        PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.rename"), channelManager.selectedChannelName, 64, false, input -> {
             if (channelManager.selectedChannelID == selectedId && channelManager.selectedChannelType == selectedType) {
                 PacketDistributor.sendToServer(new C2SRenameChannelPack(menu.containerId, input));
             }

@@ -824,13 +824,13 @@ public class TesseractMenu extends AbstractContainerMenu {
             for (int col = 0; col < 9; ++col) {
                 int invIndex = col + row * 9 + 9;
                 if (invIndex == panelItemSlotIndex) panelMenuSlotIndex = this.slots.size();
-                this.addSlot(new Slot(playerInv, invIndex, 23 + col * 17, 185 + row * 17));
+                this.addSlot(new Slot(playerInv, invIndex, 23 + col * 17, 201 + row * 17));
             }
         }
         //快捷栏 0~8 → 菜单槽 27~35
         for (int col = 0; col < 9; ++col) {
             if (col == panelItemSlotIndex) panelMenuSlotIndex = this.slots.size();
-            this.addSlot(new Slot(playerInv, col, 23 + col * 17, 237));
+            this.addSlot(new Slot(playerInv, col, 23 + col * 17, 253));
         }
         //合成格 36~44
         for (int i = 0; i < 3; ++i) {
