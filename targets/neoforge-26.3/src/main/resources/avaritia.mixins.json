@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "avaritia.refmap.json",
   "mixins": [
+    "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
     "IItemStackExtensionMixin",
     "ItemMixin",

@@ -74,6 +74,8 @@ public final class InfinityRingSettings {
             Codec.INT.optionalFieldOf("time", TimeMode.DAY.ordinal()).forGetter(settings -> settings.time.ordinal()),
             Codec.INT.optionalFieldOf("weather", WeatherMode.CLEAR.ordinal()).forGetter(settings -> settings.weather.ordinal()),
             Codec.INT.optionalFieldOf("access", Access.PRIVATE.ordinal()).forGetter(settings -> settings.access.ordinal()),
+            Codec.BOOL.optionalFieldOf("generate_structures", true).forGetter(settings -> settings.generateStructures),
+            Codec.BOOL.optionalFieldOf("mob_spawning", true).forGetter(settings -> settings.mobSpawning),
             PLAYER_CODEC.listOf().optionalFieldOf("players", List.of()).forGetter(InfinityRingSettings::playerEntries),
             UUIDUtil.CODEC.listOf().optionalFieldOf("banned", List.of()).forGetter(settings -> List.copyOf(settings.banned)),
             UUIDUtil.CODEC.listOf().optionalFieldOf("friends", List.of()).forGetter(settings -> List.of()),
@@ -85,19 +87,24 @@ public final class InfinityRingSettings {
     public TimeMode time = TimeMode.DAY;
     public WeatherMode weather = WeatherMode.CLEAR;
     public Access access = Access.PRIVATE;
+    public boolean generateStructures = true;
+    public boolean mobSpawning = true;
     public final Map<UUID, Role> players = new LinkedHashMap<>();
     public final Set<UUID> banned = new LinkedHashSet<>();
     Optional<BlockPos> spawn = Optional.empty();
     public Optional<InfinityRingSpawnPoint> customSpawn = Optional.empty();
 
     private static InfinityRingSettings fromCodec(int terrain, int time, int weather, int access,
-                                                 List<PlayerRole> players, List<UUID> banned, List<UUID> friends,
+                                                  boolean generateStructures, boolean mobSpawning,
+                                                  List<PlayerRole> players, List<UUID> banned, List<UUID> friends,
                                                   Optional<BlockPos> spawn, Optional<InfinityRingSpawnPoint> customSpawn) {
         InfinityRingSettings settings = new InfinityRingSettings();
         settings.terrain = Terrain.byId(terrain);
         settings.time = TimeMode.byId(time);
         settings.weather = WeatherMode.byId(weather);
         settings.access = Access.byId(access);
+        settings.generateStructures = generateStructures;
+        settings.mobSpawning = mobSpawning;
         settings.spawn = spawn;
         settings.customSpawn = customSpawn;
         for (PlayerRole player : players) {

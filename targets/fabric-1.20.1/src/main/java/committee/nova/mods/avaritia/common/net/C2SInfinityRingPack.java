@@ -28,8 +28,15 @@ public class C2SInfinityRingPack {
     private final int access;
     private final String name;
     private final UUID owner;
+    private final boolean generateStructures;
+    private final boolean mobSpawning;
 
     public C2SInfinityRingPack(int action, int terrain, int time, int weather, int access, String name, UUID owner) {
+        this(action, terrain, time, weather, access, name, owner, true, true);
+    }
+
+    public C2SInfinityRingPack(int action, int terrain, int time, int weather, int access, String name, UUID owner,
+                               boolean generateStructures, boolean mobSpawning) {
         this.action = action;
         this.terrain = terrain;
         this.time = time;
@@ -37,6 +44,8 @@ public class C2SInfinityRingPack {
         this.access = access;
         this.name = name;
         this.owner = owner;
+        this.generateStructures = generateStructures;
+        this.mobSpawning = mobSpawning;
     }
 
     public static C2SInfinityRingPack of(int action, int terrain, int time, int weather, int access, String name, UUID owner) {
@@ -51,6 +60,9 @@ public class C2SInfinityRingPack {
         this.access = buf.readVarInt();
         this.name = buf.readUtf(64);
         this.owner = buf.readUUID();
+        boolean hasOptions = action == CREATE && buf.isReadable();
+        this.generateStructures = !hasOptions || buf.readBoolean();
+        this.mobSpawning = !hasOptions || buf.readBoolean();
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -61,6 +73,10 @@ public class C2SInfinityRingPack {
         buf.writeVarInt(access);
         buf.writeUtf(name);
         buf.writeUUID(owner);
+        if (action == CREATE) {
+            buf.writeBoolean(generateStructures);
+            buf.writeBoolean(mobSpawning);
+        }
     }
 
     public void run(Supplier<PacketContext> ctx) {
@@ -74,7 +90,7 @@ public class C2SInfinityRingPack {
                         InfinityRingSettings.Terrain.byId(terrain),
                         InfinityRingSettings.TimeMode.byId(time),
                         InfinityRingSettings.WeatherMode.byId(weather),
-                        InfinityRingSettings.Access.byId(access));
+                        InfinityRingSettings.Access.byId(access), generateStructures, mobSpawning);
                 case SET_MODES -> InfinityRingDimensions.updateModes(player, owner,
                         InfinityRingSettings.TimeMode.byId(time),
                         InfinityRingSettings.WeatherMode.byId(weather),

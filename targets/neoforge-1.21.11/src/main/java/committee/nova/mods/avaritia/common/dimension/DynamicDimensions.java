@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.dimension;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.net.S2CUpdateDimensionsPack;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.level.storage.WorldData;
 import net.neoforged.neoforge.common.NeoForge;
@@ -37,47 +39,51 @@ public final class DynamicDimensions {
     private DynamicDimensions() {
     }
 
-    public static LevelStem voidStem(MinecraftServer server) {
-        return stem(server, List.of());
+    public static LevelStem voidStem(MinecraftServer server, boolean generateStructures) {
+        return stem(server, List.of(), generateStructures);
     }
 
-    public static LevelStem flatStem(MinecraftServer server) {
+    public static LevelStem flatStem(MinecraftServer server, boolean generateStructures) {
         return stem(server, List.of(
                 new FlatLayerInfo(1, Blocks.BEDROCK),
                 new FlatLayerInfo(2, Blocks.DIRT),
-                new FlatLayerInfo(1, Blocks.GRASS_BLOCK)));
+                new FlatLayerInfo(1, Blocks.GRASS_BLOCK)), generateStructures);
     }
 
-    public static LevelStem stemFor(MinecraftServer server, InfinityRingSettings.Terrain terrain) {
-        return terrain == InfinityRingSettings.Terrain.FLAT ? flatStem(server) : voidStem(server);
+    public static LevelStem stemFor(MinecraftServer server, InfinityRingSettings.Terrain terrain,
+                                    boolean generateStructures) {
+        return terrain == InfinityRingSettings.Terrain.FLAT ? flatStem(server, generateStructures) : voidStem(server, generateStructures);
     }
 
-    private static LevelStem stem(MinecraftServer server, List<FlatLayerInfo> layers) {
+    private static LevelStem stem(MinecraftServer server, List<FlatLayerInfo> layers, boolean generateStructures) {
         Holder<net.minecraft.world.level.dimension.DimensionType> type = server.registryAccess()
                 .lookupOrThrow(Registries.DIMENSION_TYPE)
                 .getOrThrow(InfinityRingKeys.DIMENSION_TYPE);
         Holder<net.minecraft.world.level.biome.Biome> biome = server.registryAccess()
                 .lookupOrThrow(Registries.BIOME)
                 .getOrThrow(Biomes.PLAINS);
-        FlatLevelGeneratorSettings settings = new FlatLevelGeneratorSettings(Optional.empty(), biome, List.of())
-                .withBiomeAndLayers(layers, Optional.empty(), biome);
+        Optional<HolderSet<StructureSet>> structures = generateStructures
+                ? Optional.empty() : Optional.of(HolderSet.direct(List.of()));
+        FlatLevelGeneratorSettings settings = new FlatLevelGeneratorSettings(structures, biome, List.of())
+                .withBiomeAndLayers(layers, structures, biome);
         return new LevelStem(type, new FlatLevelSource(settings));
     }
 
     @SuppressWarnings("deprecation")
-    public static ServerLevel getOrCreate(MinecraftServer server, ResourceKey<Level> key, Supplier<LevelStem> stem) {
+    public static ServerLevel getOrCreate(MinecraftServer server, ResourceKey<Level> key, boolean mobSpawning,
+                                          Supplier<LevelStem> stem) {
         Map<ResourceKey<Level>, ServerLevel> levels = server.forgeGetWorldMap();
         ServerLevel existing = levels.get(key);
         if (existing != null) {
             rebind(existing);
             return existing;
         }
-        return create(server, levels, key, stem);
+        return create(server, levels, key, mobSpawning, stem);
     }
 
     @SuppressWarnings("deprecation")
     private static ServerLevel create(MinecraftServer server, Map<ResourceKey<Level>, ServerLevel> levels,
-                                      ResourceKey<Level> key, Supplier<LevelStem> stemFactory) {
+                                      ResourceKey<Level> key, boolean mobSpawning, Supplier<LevelStem> stemFactory) {
         ResourceKey<LevelStem> stemKey = ResourceKey.create(Registries.LEVEL_STEM, key.identifier());
         LevelStem stem = stemFactory.get();
         Registry<LevelStem> registry = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM);
@@ -92,11 +98,13 @@ public final class DynamicDimensions {
         }
         WorldData worldData = server.getWorldData();
         long biomeZoomSeed = BiomeManager.obfuscateSeed(worldData.worldGenOptions().seed());
+        PersonalLevelData personal = new PersonalLevelData(worldData, worldData.overworldData());
+        personal.setMobSpawning(mobSpawning);
         ServerLevel level = new ServerLevel(
                 server,
                 server.executor,
                 server.storageSource,
-                new PersonalLevelData(worldData, worldData.overworldData()),
+                personal,
                 key,
                 stem,
                 worldData.isDebugWorld(),

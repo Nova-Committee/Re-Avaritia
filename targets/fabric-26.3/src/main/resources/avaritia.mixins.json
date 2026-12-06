@@ -3,6 +3,7 @@
   "package": "committee.nova.mods.avaritia.init.mixins",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
     "ItemMixin",
     "ItemStackMixin",

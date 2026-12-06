@@ -66,6 +66,8 @@ public final class InfinityRingSettings {
     public TimeMode time = TimeMode.DAY;
     public WeatherMode weather = WeatherMode.CLEAR;
     public Access access = Access.PRIVATE;
+    public boolean generateStructures = true;
+    public boolean mobSpawning = true;
     public Optional<InfinityRingSpawnPoint> defaultSpawn = Optional.empty();
     public Optional<InfinityRingSpawnPoint> spawn = Optional.empty();
     public final Map<UUID, Role> players = new LinkedHashMap<>();
@@ -77,6 +79,8 @@ public final class InfinityRingSettings {
         tag.putInt("Time", time.ordinal());
         tag.putInt("Weather", weather.ordinal());
         tag.putInt("Access", access.ordinal());
+        tag.putBoolean("GenerateStructures", generateStructures);
+        tag.putBoolean("MobSpawning", mobSpawning);
         defaultSpawn.ifPresent(point -> tag.store("DefaultSpawn", InfinityRingSpawnPoint.CODEC, point));
         spawn.ifPresent(point -> tag.store("Spawn", InfinityRingSpawnPoint.CODEC, point));
         ListTag playerList = new ListTag();
@@ -101,6 +105,8 @@ public final class InfinityRingSettings {
         settings.time = TimeMode.byId(tag.getIntOr("Time", 1));
         settings.weather = WeatherMode.byId(tag.getIntOr("Weather", 0));
         settings.access = Access.byId(tag.getIntOr("Access", 0));
+        settings.generateStructures = tag.getBooleanOr("GenerateStructures", true);
+        settings.mobSpawning = tag.getBooleanOr("MobSpawning", true);
         settings.defaultSpawn = tag.read("DefaultSpawn", InfinityRingSpawnPoint.CODEC);
         settings.spawn = tag.read("Spawn", InfinityRingSpawnPoint.CODEC);
         ListTag playerList = tag.getListOrEmpty("Players");

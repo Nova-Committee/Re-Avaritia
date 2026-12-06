@@ -179,6 +179,12 @@ public class AvaritiaLanguageProvider implements DataProvider {
         language.addProperty("gui.avaritia.portable.confirm", zh ? "确认" : tw ? "確認" : ja ? "確認" : "Confirm");
         language.addProperty("gui.avaritia.portable.no_results", zh ? "没有匹配的空间。" : tw ? "沒有符合的空間。" : ja ? "一致する空間はありません。" : "No matching spaces.");
         language.addProperty("gui.avaritia.infinity_ring.add_candidate", zh ? "添加 %s？" : tw ? "新增 %s？" : ja ? "%s を追加しますか？" : "Add %s?");
+        language.addProperty("gui.avaritia.infinity_ring.option.structures", zh ? "生成结构" : "Generate Structures");
+        language.addProperty("gui.avaritia.infinity_ring.option.spawning", zh ? "自然刷怪" : "Natural Spawning");
+        language.addProperty("gui.avaritia.infinity_ring.structures.on.info", zh ? "该维度会正常生成结构。" : "Structures can generate in this dimension.");
+        language.addProperty("gui.avaritia.infinity_ring.structures.off.info", zh ? "该维度不会生成结构。" : "No structures will generate in this dimension.");
+        language.addProperty("gui.avaritia.infinity_ring.spawning.on.info", zh ? "敌对与被动生物会自然生成；刷怪笼不受影响。" : "Hostile and passive mobs spawn naturally. Spawners still work either way.");
+        language.addProperty("gui.avaritia.infinity_ring.spawning.off.info", zh ? "关闭自然刷怪；刷怪笼仍可工作。" : "Natural mob spawning is disabled; spawners still work.");
         language.addProperty("gui.avaritia.infinity_ring.access.help", zh ? "私有：仅你。好友：名单中的玩家。公开：除封禁外任何人。角色：访客可进入，成员受信任，管理员可改世界设置。" : "Private: only you. Friends: listed players. Public: anyone except banned. Roles: Visitor can enter, Member is trusted, Admin can change world settings.");
         language.addProperty("gui.avaritia.infinity_ring.access.private.info", zh ? "仅所有者可进入。" : "Only the owner can enter.");
         language.addProperty("gui.avaritia.infinity_ring.access.friends.info", zh ? "所有者以及列出的访客、成员和管理员。" : "Owner plus listed visitors, members, and admins.");
