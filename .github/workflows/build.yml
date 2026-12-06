@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Read build targets
         id: matrix
-        run: echo "value=$(bash build-targets.sh --matrix)" >> "$GITHUB_OUTPUT"
+        run: echo "value=$(./scripts/build-targets.sh --matrix)" >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.target }}

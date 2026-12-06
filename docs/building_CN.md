@@ -31,13 +31,13 @@ export JAVA_HOME=/path/to/jdk-25
 
 每个目标的主 JAR 位于 `targets/<目标>/build/libs/`，文件名形如 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>-<渠道>.jar`。带 `-sources`、`-javadoc` 或 `-api` 后缀的是部分目标提供的辅助产物。Fabric 26.3 使用无混淆的 Minecraft，主 JAR 由 `jar` 任务生成。Fabric 1.20.1 使用 `remapJar`。
 
-[构建工作流](../.github/workflows/build.yml) 和根配置使用同一份[目标清单](../gradle/targets.tsv)。每个 CI 作业选择一个节点，构建、测试并归档 JAR 与 JUnit XML。历史发布工作流见[维护分支](#维护分支)。
+[构建工作流](../.github/workflows/build.yml) 和根配置使用同一份[目标清单](../gradle/targets.tsv)。每个 CI 作业选择一个节点，构建、测试并归档 JAR 与 JUnit XML。用 `./scripts/build-targets.sh --matrix` 查看 CI 矩阵，或用 `./scripts/build-targets.sh forge-1.20.1` 构建该目标。历史发布工作流见[维护分支](#维护分支)。
 
 ## 源码归属
 
 - `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
-- [全局共享 Java](../shared/src/main/java/) 由七个目标直接编译。`shared/<组>/src/main/java/` 按目标清单分配给字节一致的实现，包含 `1.20.1`、`26.3`、`neoforge` 和 `neoforge-modern`（1.21.11、26.1.2、26.3）。在目标目录里维护有加载器或游戏接口差异的实现。
-- [共享资源](../shared/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
+- [全局共享 Java](../shared/common/src/main/java/) 由七个目标直接编译。`shared/<组>/src/main/java/` 按目标清单分配给字节一致的实现，包含 `1.20.1`、`26.3`、`neoforge`、`neoforge-modern`（1.21.11、26.1.2、26.3）及 `legacy-chest`（Forge 和 Fabric 1.20.1、NeoForge 1.21.1）。在目标目录里维护有加载器或游戏接口差异的实现。
+- [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
 - Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。Fabric 26.3 从自己的目标目录编译 [`Identifier` 工具类](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
 
 ## 数据生成

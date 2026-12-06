@@ -31,13 +31,13 @@ export JAVA_HOME=/path/to/jdk-25
 
 Each target writes its main JAR to `targets/<target>/build/libs/`. The main JAR follows `Re-Avaritia-<loader>-<game>-<mod-version>-<channel>.jar`. `-sources`, `-javadoc` and `-api` identify supplementary artifacts when the target produces them. Fabric 26.3 uses unobfuscated Minecraft and builds its main JAR with `jar`. Use `remapJar` on Fabric 1.20.1.
 
-The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job selects one node and uploads its JARs and JUnit XML. Earlier release workflows are in the [maintenance branch history](#maintenance-branches).
+The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job selects one node and uploads its JARs and JUnit XML. Run `./scripts/build-targets.sh --matrix` to print the CI matrix or `./scripts/build-targets.sh forge-1.20.1` to build that target. Earlier release workflows are in the [maintenance branch history](#maintenance-branches).
 
 ## Source ownership
 
 - `targets/<target>/src/main` holds loader- and version-specific code, resources, metadata and templates. `src/generated/resources` holds checked-in generator output or retained resources used by that target. `src/test` holds unit tests. Some targets also provide `src/gameTest`.
-- [Global Java sources](../shared/src/main/java/) compile into all seven targets. `shared/<group>/src/main/java/` holds byte-identical implementations assigned by the target list. The groups are `1.20.1`, `26.3`, `neoforge`, and `neoforge-modern` (1.21.11, 26.1.2 and 26.3). Keep code with loader or game API differences in its target.
-- [Shared resources](../shared/src/main/resources/) hold identical textures and their animation metadata for the main and embedded resource packs. The built-in pack keeps its runtime paths. Target-specific `pack.mcmeta`, atlases, models and differing resources live with each target. [Shared source checks](../gradle/shared-sources.gradle) reject copies that would shadow a shared file.
+- [Global Java sources](../shared/common/src/main/java/) compile into all seven targets. `shared/<group>/src/main/java/` holds byte-identical implementations assigned by the target list. The groups are `1.20.1`, `26.3`, `neoforge`, `neoforge-modern` (1.21.11, 26.1.2 and 26.3), and `legacy-chest` (Forge and Fabric 1.20.1 and NeoForge 1.21.1). Keep code with loader or game API differences in its target.
+- [Shared resources](../shared/common/src/main/resources/) hold identical textures and their animation metadata for the main and embedded resource packs. The built-in pack keeps its runtime paths. Target-specific `pack.mcmeta`, atlases, models and differing resources live with each target. [Shared source checks](../gradle/shared-sources.gradle) reject copies that would shadow a shared file.
 - Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). Fabric 26.3 compiles its own [`Identifier` utility](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java).
 
 ## Data generation

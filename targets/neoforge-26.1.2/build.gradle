@@ -140,7 +140,7 @@ neoForge {
             loadedMods = [mods."${mod_id}"]
             gameDirectory.set(layout.projectDirectory.dir('run-data'))
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath(),
-                    '--existing', file('../../shared/src/main/resources').absolutePath
+                    '--existing', file('../../shared/common/src/main/resources').absolutePath
         }
 
         clientData {
@@ -148,7 +148,7 @@ neoForge {
             loadedMods = [mods."${mod_id}"]
             gameDirectory.set(layout.projectDirectory.dir('run-data'))
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath(),
-                    '--existing', file('../../shared/src/main/resources').absolutePath
+                    '--existing', file('../../shared/common/src/main/resources').absolutePath
         }
 
         configureEach {

@@ -1,7 +1,7 @@
 # Target and source matrix
 
 The version and integration data were checked against `pilot/stonecutter` at `9c29d83fc97569dec4262b721aee8942d244711b`.
-The 1.20.1 Gradle targets are `forge-1.20.1` and `fabric-1.20.1`. Resolve production sources through the [target manifest](../../../gradle/targets.tsv), [shared-source mapping](../../../gradle/shared-sources.gradle) and [Stonecutter build](../../../stonecutter.gradle.kts). Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). Fabric 26.3 compiles its own [`Identifier` utility](../../../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java).
+The 1.20.1 Gradle targets are `forge-1.20.1` and `fabric-1.20.1`. Resolve production sources through the [target manifest](../../../gradle/targets.tsv), [shared-source mapping](../../../gradle/shared-sources.gradle) and [Stonecutter build](../../../stonecutter.gradle.kts). Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). Fabric 26.3 compiles its own [`Identifier` utility](../../../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). The [common source root](../../../shared/common/src/) contributes files to all seven builds. See the [build guide](../../../docs/building.md) for target commands.
 
 | Minecraft and loader | Gradle target | Server data / client resources | Recipe and item tag folders | KubeJS | CraftTweaker | Java API |
 | --- | --- | --- | --- | --- | --- | --- |
