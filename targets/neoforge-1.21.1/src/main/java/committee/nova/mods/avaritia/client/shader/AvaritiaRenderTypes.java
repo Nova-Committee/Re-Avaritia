@@ -19,6 +19,24 @@ import static net.minecraft.client.renderer.RenderStateShard.*;
  * @Description:
  */
 public class AvaritiaRenderTypes {
+    public static final RenderType BLACK_HOLE_SHADOW = RenderType.create(
+            "black_hole_shadow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> AvaritiaShaders.BLACK_HOLE_SHADOW_SHADER))
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false));
+
+    public static final RenderType BLACK_HOLE_RENDER_TYPE = RenderType.create(
+            "black_hole", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> AvaritiaShaders.BLACK_HOLE_SHADER))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+
     public static RenderType VOID = RenderType.create(
             Const.rl("void_hemisphere").toString(),
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 256,

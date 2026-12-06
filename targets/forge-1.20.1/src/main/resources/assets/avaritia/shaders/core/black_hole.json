@@ -4,13 +4,6 @@
     "srcrgb": "srcalpha",
     "dstrgb": "one_minus_srcalpha"
   },
-  "depthtest": {
-    "func": "lequal"
-  },
-  "depthwrite": false,
-  "cull": {
-    "func": "disable"
-  },
   "vertex": "avaritia:black_hole",
   "fragment": "avaritia:black_hole",
   "attributes": [
@@ -27,10 +20,22 @@
       "type": "matrix4x4",
       "count": 16,
       "values": [
-        1.0, 0.0, 0.0, 0.0,
-        0.0, 1.0, 0.0, 0.0,
-        0.0, 0.0, 1.0, 0.0,
-        0.0, 0.0, 0.0, 1.0
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ]
     },
     {
@@ -38,41 +43,23 @@
       "type": "matrix4x4",
       "count": 16,
       "values": [
-        1.0, 0.0, 0.0, 0.0,
-        0.0, 1.0, 0.0, 0.0,
-        0.0, 0.0, 1.0, 0.0,
-        0.0, 0.0, 0.0, 1.0
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ]
-    },
-    {
-      "name": "CHUNK_OFFSET",
-      "type": "float",
-      "count": 3,
-      "values": [0.0, 0.0, 0.0]
-    },
-    {
-      "name": "GameTime",
-      "type": "float",
-      "count": 1,
-      "values": [0.0]
-    },
-    {
-      "name": "ScreenSize",
-      "type": "float",
-      "count": 2,
-      "values": [1.0, 1.0]
-    },
-    {
-      "name": "Radius",
-      "type": "float",
-      "count": 1,
-      "values": [2.0]
-    },
-    {
-      "name": "Mass",
-      "type": "float",
-      "count": 1,
-      "values": [1.0]
     }
   ]
 }

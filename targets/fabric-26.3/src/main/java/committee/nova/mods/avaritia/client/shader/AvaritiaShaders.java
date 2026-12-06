@@ -41,6 +41,7 @@ public class AvaritiaShaders {
     public static RenderPipeline ETERNAL_SHADER;
     public static RenderPipeline UNSTABLE_SHADER;
     public static RenderPipeline BLACK_HOLE_SHADER;
+    public static RenderPipeline BLACK_HOLE_SHADOW_SHADER;
     public static RenderPipeline COMPRESSED_CHEST_GUI;
 
     public static void register() {
@@ -59,16 +60,31 @@ public class AvaritiaShaders {
         HELL_SHADER = registerItemPipeline("hell", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
         ETERNAL_SHADER = registerItemPipeline("eternal", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
         UNSTABLE_SHADER = registerItemPipeline("unstable", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
-        BLACK_HOLE_SHADER = registerPipeline("black_hole", "black_hole", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS,
-                new DepthStencilState(CompareOp.ALWAYS_PASS, false));
+        // RenderPearl uses reverse Z: the far plane and empty sky have depth zero.
+        BLACK_HOLE_SHADER = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(Const.rl("black_hole"))
+                .withVertexShader(Const.rl("core/black_hole"))
+                .withFragmentShader(Const.rl("core/black_hole"))
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .build());
+        BLACK_HOLE_SHADOW_SHADER = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(Const.rl("black_hole_shadow"))
+                .withVertexShader(Const.rl("core/black_hole"))
+                .withFragmentShader(Const.rl("core/black_hole_shadow"))
+                .withColorTargetState(ColorTargetState.DEFAULT)
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .build());
         AvaritiaRenderTypes.reloadEffectTypes();
         // Iris 必须在管线首次编译前建立 override 映射，否则开启光影时会报
         // “Missing program avaritia:cosmic in override list”，手部 pass 还可能直接崩溃。
         committee.nova.mods.avaritia.client.compat.IrisCompat.assignPipelines();
-    }
-
-    private static RenderPipeline registerPipeline(String name, VertexFormat vertexFormat, PrimitiveTopology mode) {
-        return registerPipeline(name, name, vertexFormat, mode, TRANSLUCENT_EFFECT_DEPTH);
     }
 
     private static RenderPipeline registerItemPipeline(String name, VertexFormat vertexFormat, PrimitiveTopology mode) {

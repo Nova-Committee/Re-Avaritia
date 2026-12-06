@@ -25,6 +25,9 @@ public class AvaritiaShaders {
     // RenderPearl clears the hand pass to the far plane (0) under reversed Z.
     static final DepthStencilState ITEM_EFFECT_OVERLAY_DEPTH =
             new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false);
+    // RenderPearl uses reverse Z: the far plane and empty sky have depth zero.
+    static final DepthStencilState BLACK_HOLE_DEPTH =
+            new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false);
 
     public static final float[] COSMIC_UVS = new float[40];
     public static TextureAtlasSprite[] COSMIC_SPRITES = new TextureAtlasSprite[10];
@@ -37,6 +40,7 @@ public class AvaritiaShaders {
     public static RenderPipeline ETERNAL_SHADER;
     public static RenderPipeline UNSTABLE_SHADER;
     public static RenderPipeline BLACK_HOLE_SHADER;
+    public static RenderPipeline BLACK_HOLE_SHADOW_SHADER;
     public static RenderPipeline COMPRESSED_CHEST_GUI;
 
     public static void onRegisterShaders(RegisterRenderPipelinesEvent event) {
@@ -56,12 +60,29 @@ public class AvaritiaShaders {
         HELL_SHADER = registerItemPipeline(event, "hell", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
         ETERNAL_SHADER = registerItemPipeline(event, "eternal", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
         UNSTABLE_SHADER = registerItemPipeline(event, "unstable", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
-        BLACK_HOLE_SHADER = registerPipeline(event, "black_hole", DefaultVertexFormat.ENTITY, PrimitiveTopology.QUADS);
+        BLACK_HOLE_SHADER = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(Const.rl("black_hole"))
+                .withVertexShader(Const.rl("core/black_hole"))
+                .withFragmentShader(Const.rl("core/black_hole"))
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(BLACK_HOLE_DEPTH)
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .build();
+        event.registerPipeline(BLACK_HOLE_SHADER);
+        BLACK_HOLE_SHADOW_SHADER = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(Const.rl("black_hole_shadow"))
+                .withVertexShader(Const.rl("core/black_hole"))
+                .withFragmentShader(Const.rl("core/black_hole_shadow"))
+                .withColorTargetState(ColorTargetState.DEFAULT)
+                .withDepthStencilState(DepthStencilState.DEFAULT)
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .build();
+        event.registerPipeline(BLACK_HOLE_SHADOW_SHADER);
         AvaritiaRenderTypes.reloadEffectTypes();
-    }
-
-    private static RenderPipeline registerPipeline(RegisterRenderPipelinesEvent event, String name, VertexFormat vertexFormat, PrimitiveTopology mode) {
-        return registerPipeline(event, name, name, vertexFormat, mode, TRANSLUCENT_EFFECT_DEPTH);
     }
 
     private static RenderPipeline registerItemPipeline(RegisterRenderPipelinesEvent event, String name, VertexFormat vertexFormat, PrimitiveTopology mode) {
