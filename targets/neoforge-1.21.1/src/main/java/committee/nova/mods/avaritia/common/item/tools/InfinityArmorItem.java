@@ -1,10 +1,9 @@
 package committee.nova.mods.avaritia.common.item.tools;
 
 import committee.nova.mods.avaritia.api.iface.item.IUndamageable;
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.api.utils.lang.TextUtils;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.registry.ModArmorMaterial;
-import committee.nova.mods.avaritia.init.registry.ModEntities;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
@@ -31,7 +30,7 @@ import java.util.List;
  * Date: 2022/4/21 15:12
  * Version: 1.0
  */
-public class InfinityArmorItem extends ArmorItem implements IUndamageable {
+public class InfinityArmorItem extends ArmorItem implements IUndamageable, ImmortalDropItem {
     public InfinityArmorItem(Type pSlot) {
         super(
                 ModArmorMaterial.infinity_armor,
@@ -84,17 +83,6 @@ public class InfinityArmorItem extends ArmorItem implements IUndamageable {
             tooltipComponents.add(Component.literal(ChatFormatting.BLUE + "+" + ChatFormatting.ITALIC + TextUtils.makeSANIC(I18n.get("tooltip.infinity")) + ChatFormatting.RESET + ChatFormatting.BLUE + "% ").append(I18n.get("attribute.name.generic.movement_speed")));
         }
         super.appendHoverText(stack, context, tooltipComponents, isAdvanced);
-    }
-
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
-    @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level, location.getX(), location.getY(), location.getZ(), stack);
     }
 
 //    @Override

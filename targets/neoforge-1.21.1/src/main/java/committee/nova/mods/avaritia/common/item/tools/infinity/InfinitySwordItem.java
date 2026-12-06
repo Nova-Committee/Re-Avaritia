@@ -5,12 +5,11 @@ import committee.nova.mods.avaritia.api.iface.IInfinitySwordDeath;
 import committee.nova.mods.avaritia.api.common.enchant.InitEnchantment;
 import committee.nova.mods.avaritia.api.iface.item.ISwitchable;
 import committee.nova.mods.avaritia.api.iface.item.IUndamageable;
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.api.iface.item.InitEnchantItem;
 import committee.nova.mods.avaritia.api.iface.transform.IToolTransform;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.ModDamageTypes;
-import committee.nova.mods.avaritia.init.registry.ModEntities;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModToolTiers;
 import committee.nova.mods.avaritia.util.ToolUtils;
@@ -62,7 +61,7 @@ import java.util.List;
  * Date: 2022/4/2 19:41
  * Version: 1.0
  */
-public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISwitchable, IUndamageable, IToolTransform {
+public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISwitchable, IUndamageable, IToolTransform, ImmortalDropItem {
     private final InitEnchantment initEnchantment = new InitEnchantment(Enchantments.LOOTING, 10);
     public InfinitySwordItem() {
         super(ModToolTiers.INFINITY,
@@ -204,6 +203,10 @@ public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISw
     }
 
     public void die(LivingEntity victim, DamageSource pDamageSource) {
+        // A custom health setter can refuse the terminal health change.
+        if (victim.getHealth() > 0.0F) {
+            return;
+        }
         if (victim instanceof ServerPlayer player) {
             if (!player.isRemoved() && !player.dead) {
                 ((IInfinitySwordDeath) player).avaritia$dieFromInfinitySword(pDamageSource);
@@ -219,6 +222,9 @@ public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISw
                 return;
             }
             victim.setHealth(0.0F);
+            if (victim.getHealth() > 0.0F) {
+                return;
+            }
             Entity entity = pDamageSource.getEntity();
             LivingEntity livingentity = victim.getKillCredit();
             if (victim.deathScore >= 0 && livingentity != null) {
@@ -318,17 +324,7 @@ public class InfinitySwordItem extends SwordItem implements InitEnchantItem, ISw
         return false;
     }
 
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level, location.getX(), location.getY(), location.getZ(), stack);
-    }
-
     @Override
     public int getInitEnchantLevel(ItemStack stack, Holder<Enchantment> enchantmentHolder) {
         if (enchantmentHolder.is(Enchantments.LOOTING)) {

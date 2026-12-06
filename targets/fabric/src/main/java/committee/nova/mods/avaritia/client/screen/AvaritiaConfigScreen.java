@@ -180,6 +180,9 @@ public class AvaritiaConfigScreen extends Screen {
         addBooleanEntry("infinity_helmet_night_vision", ModConfig.InfinityArmorNightVision,
                 Component.translatable("config.avaritia.infinity_helmet_night_vision.tooltip"),
                 ModConfig.InfinityArmorNightVision::set, ModConfig.InfinityArmorNightVision::get);
+        addBooleanEntry("infinity_chestplate_clears_omens", ModConfig.infinityChestplateClearsOmens,
+                Component.translatable("config.avaritia.infinity_chestplate_clears_omens.tooltip"),
+                ModConfig.infinityChestplateClearsOmens::set, ModConfig.infinityChestplateClearsOmens::get);
 
         addDoubleEntry("boot_speed_base", ModConfig.bootSpeedBase, 0.01, 1.0,
                 Component.translatable("config.avaritia.boot_speed_base.tooltip"),

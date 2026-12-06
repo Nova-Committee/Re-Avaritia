@@ -472,29 +472,6 @@ public class InfinityHandler {
         event.getDrops().add(entity);
     }
 
-    //endless物品侦听
-    @SubscribeEvent
-    public static void onItemSpawn(ItemEvent event) {
-        ItemEntity entity = event.getEntity();
-        ItemStack stack = entity.getItem();
-
-        if (stack.is(ModTags.IMMORTAL_ITEM) && !(entity instanceof ImmortalItemEntity)) {
-            Level level = entity.level();
-
-            ImmortalItemEntity immortalEntity = ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level, entity, stack);
-
-            if (immortalEntity != null) {
-                event.setCanceled(true);
-            }
-            if (!level.isClientSide && immortalEntity != null) {
-                entity.discard();
-                level.addFreshEntity(immortalEntity);
-            }
-        }
-
-    }
-
-
     @SubscribeEvent
     public static void onEntityHurting(LivingHurtEvent event) {
         if (event.getSource().is(DamageTypes.FALLING_BLOCK)) {

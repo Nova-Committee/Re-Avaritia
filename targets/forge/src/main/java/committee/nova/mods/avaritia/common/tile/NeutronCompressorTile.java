@@ -410,6 +410,10 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
             ItemStack stack = externalHandler.getStackInSlot(i);
             if (stack.isEmpty()) continue;
 
+            if (!inputSlot.isEmpty() && !ItemUtils.areStacksSameType(stack, inputSlot)) {
+                continue;
+            }
+
             // 检查输入物品是否在配方中
             //if (!canInsertItem(stack)) continue;
 

@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
@@ -151,15 +152,20 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (searchBox != null && searchBox.isMouseOver(event.x(), event.y())) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+                searchBox.setValue("");
+                setFocused(searchBox);
+                return true;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+        if (searchBox != null && getFocused() == searchBox) {
+            setFocused(null);
+        }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && insideScrollbar(event.x(), event.y()) && canScroll()) {
             draggingScrollbar = true;
             updateScrollFromMouse(event.y());
-            return true;
-        }
-        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && searchBox != null
-                && searchBox.isMouseOver(event.x(), event.y())) {
-            searchBox.setValue("");
-            searchBox.setFocused(true);
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -189,6 +195,17 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (searchBox != null && searchBox.isFocused() && !event.isEscape()
+                && minecraft.options.keyInventory.matches(event)) {
+            // Printable input still arrives through charTyped.
+            searchBox.keyPressed(event);
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override

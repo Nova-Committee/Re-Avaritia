@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.init.mixins;
 import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.handler.InfinityHandler;
 import committee.nova.mods.avaritia.init.registry.ModEntities;
+import committee.nova.mods.avaritia.util.ImmortalDropTransfer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,10 +25,8 @@ public abstract class GameplayItemEntityMixin {
         entity.setPermanentlyInvulnerable(true);
         entity.setUnlimitedLifetime();
         if (!entity.level().isClientSide && !(entity instanceof ImmortalItemEntity)) {
-            ImmortalItemEntity replacement = ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), entity.level(), entity, entity.getItem());
-            if (replacement != null) {
-                entity.discard();
-                entity.level().addFreshEntity(replacement);
+            ImmortalItemEntity replacement = ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), entity.level(), entity, entity.getItem().copy());
+            if (ImmortalDropTransfer.replace(entity, replacement)) {
                 ci.cancel();
             }
         }

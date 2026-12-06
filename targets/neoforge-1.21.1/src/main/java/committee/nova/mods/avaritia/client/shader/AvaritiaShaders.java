@@ -20,6 +20,7 @@ public class AvaritiaShaders {
     public static final float[] ETERNAL_UVS = new float[40];
     public static TextureAtlasSprite[] ETERNAL_SPRITES = new TextureAtlasSprite[10];
 
+    public static ShaderInstance COMPRESSED_CHEST_GUI;
     public static ShaderInstance COSMIC_SHADER;
     public static ShaderInstance COSMIC_ARMOR_SHADER;
     public static ShaderInstance HELL_SHADER;
@@ -63,6 +64,8 @@ public class AvaritiaShaders {
 
     public static void onRegisterShaders(RegisterShadersEvent event) {
         try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Const.rl("compressed_chest_gui_legacy"), DefaultVertexFormat.NEW_ENTITY),
+                    shader -> COMPRESSED_CHEST_GUI = shader);
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Const.rl("cosmic"), DefaultVertexFormat.BLOCK), shader -> {
                 COSMIC_SHADER = shader;
                 cosmicTime = COSMIC_SHADER.safeGetUniform("time");

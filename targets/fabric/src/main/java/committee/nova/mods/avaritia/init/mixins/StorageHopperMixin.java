@@ -32,8 +32,9 @@ public abstract class StorageHopperMixin {
     private static void avaritia$extractNative(Hopper hopper, Container source, int slot, Direction side, CallbackInfoReturnable<Boolean> cir) {
         if (!(source instanceof NativeInventory inventory)) return;
         ItemHandler handler = inventory.getItemHandler(side);
-        if (handler == null || slot < 0 || slot >= handler.getSlots()) { cir.setReturnValue(false); return; }
-        ItemStack available = handler.extractItem(slot, 1, true);
+        int handlerSlot = inventory.toHandlerSlot(slot, side);
+        if (handler == null || handlerSlot < 0 || handlerSlot >= handler.getSlots()) { cir.setReturnValue(false); return; }
+        ItemStack available = handler.extractItem(handlerSlot, 1, true);
         if (available.isEmpty() || !source.canTakeItem(hopper, slot, available)
                 || source instanceof WorldlyContainer sided && !sided.canTakeItemThroughFace(slot, available, side)) {
             cir.setReturnValue(false);
@@ -41,7 +42,7 @@ public abstract class StorageHopperMixin {
         }
         ItemStack remaining = HopperBlockEntity.addItem(source, hopper, available, null);
         if (!remaining.isEmpty()) { cir.setReturnValue(false); return; }
-        handler.extractItem(slot, 1, false);
+        handler.extractItem(handlerSlot, 1, false);
         source.setChanged();
         cir.setReturnValue(true);
     }

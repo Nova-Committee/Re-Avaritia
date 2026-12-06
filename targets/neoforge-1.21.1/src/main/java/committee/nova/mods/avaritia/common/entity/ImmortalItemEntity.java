@@ -85,8 +85,13 @@ public class ImmortalItemEntity extends ItemEntity {
             this.setPos(playerPos.x, playerPos.y, playerPos.z);
 
             if (!this.level().isClientSide) {
-                this.followingPlayer.getInventory().add(this.getItem());
-                this.discard();
+                ItemStack remaining = this.getItem().copy();
+                this.followingPlayer.getInventory().add(remaining);
+                if (remaining.isEmpty()) {
+                    this.discard();
+                } else {
+                    this.setItem(remaining);
+                }
             }
         }
     }

@@ -1,13 +1,11 @@
 package committee.nova.mods.avaritia.common.item.singularity;
 
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
-import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * @description
  * @date 2024/6/13 下午7:52
  */
-public class EternalSingularityItem extends Item {
+public class EternalSingularityItem extends Item implements ImmortalDropItem {
     public EternalSingularityItem() {
         super(ModItems.properties().stacksTo(16).rarity(ModRarities.RARE));
     }
@@ -33,17 +31,7 @@ public class EternalSingularityItem extends Item {
         return true;
     }
 
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(), level, location, stack);
-    }
-
     @Override
     public @NotNull InteractionResult use(@NotNull Level pLevel, @NotNull Player pPlayer, @NotNull InteractionHand pUsedHand) {
         return super.use(pLevel, pPlayer, pUsedHand);

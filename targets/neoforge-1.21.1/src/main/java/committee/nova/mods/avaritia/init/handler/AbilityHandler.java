@@ -1,7 +1,5 @@
 package committee.nova.mods.avaritia.init.handler;
 
-import com.google.common.collect.Collections2;
-import com.google.common.collect.Lists;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.item.misc.NeutronHorseArmorItem;
 import committee.nova.mods.avaritia.common.item.tools.InfinityArmorItem;
@@ -88,10 +86,16 @@ public class AbilityHandler {
         boolean personalFlight = InfinityRingDimensions.isPersonal(player.level());
         AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
         updateFlightModifier(flight, hasChest, personalFlight);
-        if (hasChest) {
-            List<MobEffectInstance> effects = Lists.newArrayList(player.getActiveEffects());
-            for (MobEffectInstance potion : Collections2.filter(effects, potion -> !potion.getEffect().value().isBeneficial())) {
-                player.removeEffect(potion.getEffect());
+        if (hasChest && !player.level().isClientSide) {
+            boolean clearOmens = ModConfig.infinityChestplateClearsOmens.get();
+            for (MobEffectInstance potion : List.copyOf(player.getActiveEffects())) {
+                var effect = potion.getEffect();
+                boolean isOmen = effect.equals(MobEffects.BAD_OMEN)
+                        || effect.equals(MobEffects.RAID_OMEN)
+                        || effect.equals(MobEffects.TRIAL_OMEN);
+                if (!effect.value().isBeneficial() && (clearOmens || !isOmen)) {
+                    player.removeEffect(effect);
+                }
             }
         }
     }

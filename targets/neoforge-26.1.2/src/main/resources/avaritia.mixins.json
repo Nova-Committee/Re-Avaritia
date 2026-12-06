@@ -18,6 +18,7 @@
     "ApplyExhaustionMixin"
   ],
   "client": [
+    "client.InfinityChestClickSnapshotMixin",
     "compat.JeiModIdHelperMixin",
     "client.RenderPassMixin",
     "client.RenderSystemMixin",

@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.init.data.provider;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.client.render.item.CompressedChestItemRender;
 import committee.nova.mods.avaritia.client.render.item.InfinityChestItemRender;
 import committee.nova.mods.avaritia.common.block.chest.TesseractBlock;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
@@ -8,6 +9,8 @@ import committee.nova.mods.avaritia.init.registry.ModItems;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.math.Quadrant;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
@@ -337,6 +340,7 @@ public class AvaritiaBlockStateProvider implements DataProvider {
             Identifier itemModel = switch (path) {
                 case "endless_cake" -> flatItemModel("endless_cake", mod("item/misc/endless_cake"));
                 case "extreme_anvil" -> jsonModel(mod("item/extreme_anvil"), EXTREME_ANVIL_ITEM_MODEL);
+                case "compressed_chest" -> jsonModel(mod("item/compressed_chest"), COMPRESSED_CHEST_ITEM_MODEL);
                 case "infinity_chest" -> jsonModel(mod("item/infinity_chest"), INFINITY_CHEST_ITEM_MODEL);
                 case "tesseract" -> jsonModel(mod("item/tesseract"), TESSERACT_ITEM_MODEL);
                 case "neutron_collector", "dense_neutron_collector", "denser_neutron_collector", "densest_neutron_collector",
@@ -344,9 +348,14 @@ public class AvaritiaBlockStateProvider implements DataProvider {
                         machineBlockItemModel(path, model);
                 default -> model;
             };
-            var clientModel = path.equals("infinity_chest")
-                    ? ItemModelUtils.specialModel(itemModel, new InfinityChestItemRender.Unbaked())
-                    : ItemModelUtils.plainModel(itemModel);
+            var clientModel = switch (path) {
+                case "compressed_chest" -> ItemModelUtils.select(new DisplayContext(),
+                        ItemModelUtils.specialModel(itemModel, new CompressedChestItemRender.Unbaked(false)),
+                        ItemModelUtils.when(ItemDisplayContext.GUI,
+                                ItemModelUtils.specialModel(itemModel, new CompressedChestItemRender.Unbaked(true))));
+                case "infinity_chest" -> ItemModelUtils.specialModel(itemModel, new InfinityChestItemRender.Unbaked());
+                default -> ItemModelUtils.plainModel(itemModel);
+            };
             this.generatedClientItems.put(itemKey, new ClientItem(clientModel, ClientItem.Properties.DEFAULT));
         }
     }
@@ -395,49 +404,18 @@ public class AvaritiaBlockStateProvider implements DataProvider {
 
     private static final String COMPRESSED_CHEST_MODEL = """
             {
-              "parent": "block/block",
               "textures": {
-                "texture": "avaritia:block/chest/compressed_chest",
                 "particle": "avaritia:block/chest/compressed_chest_break"
-              },
-              "elements": [
-                {
-                  "from": [1, 0, 1],
-                  "to": [15, 10, 15],
-                  "faces": {
-                    "down": {"uv": [7, 4.75, 10.5, 8.25], "texture": "#texture"},
-                    "up": {"uv": [3.5, 4.75, 7, 8.25], "texture": "#texture"},
-                    "north": {"uv": [3.5, 8.25, 7, 10.75], "texture": "#texture"},
-                    "south": {"uv": [10.5, 8.25, 14, 10.75], "texture": "#texture"},
-                    "west": {"uv": [7, 8.25, 10.5, 10.75], "texture": "#texture"},
-                    "east": {"uv": [0, 8.25, 3.5, 10.75], "texture": "#texture"}
-                  }
-                },
-                {
-                  "from": [1, 9, 1],
-                  "to": [15, 14, 15],
-                  "faces": {
-                    "up": {"uv": [7, 0, 10.5, 3.5], "texture": "#texture"},
-                    "down": {"uv": [3.5, 0, 7, 3.5], "texture": "#texture"},
-                    "north": {"uv": [3.5, 3.5, 7, 4.75], "texture": "#texture"},
-                    "south": {"uv": [10.5, 3.5, 14, 4.75], "texture": "#texture"},
-                    "west": {"uv": [7, 3.5, 10.5, 4.75], "texture": "#texture"},
-                    "east": {"uv": [0, 3.5, 3.5, 4.75], "texture": "#texture"}
-                  }
-                },
-                {
-                  "from": [7, 7, 0],
-                  "to": [9, 11, 1],
-                  "faces": {
-                    "down": {"uv": [0, 0.75, 1.25, 0.5], "texture": "#texture"},
-                    "up": {"uv": [0, 0.25, 0.75, 0.5], "texture": "#texture"},
-                    "north": {"uv": [0.25, 0.25, 0.75, 1.25], "texture": "#texture"},
-                    "south": {"uv": [1, 0.25, 1.5, 1.25], "texture": "#texture"},
-                    "west": {"uv": [0.75, 0.25, 1, 1.25], "texture": "#texture"},
-                    "east": {"uv": [0, 0.25, 0.25, 1.25], "texture": "#texture"}
-                  }
-                }
-              ]
+              }
+            }
+            """;
+
+    private static final String COMPRESSED_CHEST_ITEM_MODEL = """
+            {
+              "parent": "minecraft:item/template_chest",
+              "textures": {
+                "particle": "avaritia:block/chest/compressed_chest_break"
+              }
             }
             """;
 

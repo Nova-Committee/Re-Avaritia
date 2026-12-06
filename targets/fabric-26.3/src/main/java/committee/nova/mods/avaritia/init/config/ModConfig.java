@@ -45,6 +45,7 @@ public final class ModConfig {
     public static final DoubleValue infinityElytraFlyingSpeed = decimal("misc", "config.avaritia.infinity_elytra_flying_speed", 1.5, 1, 10);
     public static final DoubleValue infinityElytraFlyingRangeDamage = decimal("misc", "Infinity Elytra Flying Range Damage", 100, 0, 10000);
     public static final BooleanValue InfinityArmorNightVision = bool("misc", "Infinity Open or Off Night Vision", true);
+    public static final BooleanValue infinityChestplateClearsOmens = bool("misc", "config.avaritia.infinity_chestplate_clears_omens", false);
     public static final DoubleValue bootSpeedBase = decimal("misc", "config.avaritia.boot_speed_base", .1, .01, 1);
     public static final DoubleValue bootSpeedFlyingMultiplier = decimal("misc", "config.avaritia.boot_speed_flying_multiplier", 1.1, .1, 5);
     public static final DoubleValue bootSpeedSwimmingMultiplier = decimal("misc", "config.avaritia.boot_speed_swimming_multiplier", 1.2, .1, 5);

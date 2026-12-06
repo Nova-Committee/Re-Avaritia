@@ -167,6 +167,8 @@
   "config.avaritia.infinity_elytra_flying_damage_range.tooltip": "无尽鞘翅飞行冲撞造成伤害的范围",
   "config.avaritia.infinity_elytra_flying_speed": "无尽鞘翅飞行速度",
   "config.avaritia.infinity_elytra_flying_speed.tooltip": "无尽鞘翅的飞行速度",
+  "config.avaritia.infinity_chestplate_clears_omens": "无尽胸甲清除兆效果",
+  "config.avaritia.infinity_chestplate_clears_omens.tooltip": "是否让无尽胸甲同时清除原版的兆效果。此设置由服务端控制。",
   "config.avaritia.infinity_helmet_night_vision": "无尽头盔夜视",
   "config.avaritia.infinity_helmet_night_vision.tooltip": "穿戴无尽头盔是否开启夜视",
   "config.avaritia.internal_infinity_catalyst_craft": "内部无尽催化剂合成",

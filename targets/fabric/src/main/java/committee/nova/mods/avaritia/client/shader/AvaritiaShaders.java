@@ -19,6 +19,7 @@ public class AvaritiaShaders {
     public static final float[] ETERNAL_UVS = new float[40];
     public static TextureAtlasSprite[] ETERNAL_SPRITES = new TextureAtlasSprite[10];
 
+    public static ShaderInstance COMPRESSED_CHEST_GUI;
     public static ShaderInstance COSMIC_SHADER;
     public static ShaderInstance COSMIC_ARMOR_SHADER;
     public static ShaderInstance HELL_SHADER;
@@ -81,6 +82,8 @@ public class AvaritiaShaders {
             return resources.getResource(location);
         };
         try {
+            registerShader(new ShaderInstance(provider, "avaritia/compressed_chest_gui_legacy", DefaultVertexFormat.NEW_ENTITY),
+                    shader -> COMPRESSED_CHEST_GUI = shader);
             registerShader(new ShaderInstance(
                     provider,
                     "avaritia/black_hole",

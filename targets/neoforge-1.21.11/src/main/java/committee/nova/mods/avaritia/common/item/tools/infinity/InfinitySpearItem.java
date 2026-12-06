@@ -3,10 +3,10 @@ package committee.nova.mods.avaritia.common.item.tools.infinity;
 import committee.nova.mods.avaritia.api.common.enchant.InitEnchantment;
 import committee.nova.mods.avaritia.api.iface.item.ISwitchable;
 import committee.nova.mods.avaritia.api.iface.item.IUndamageable;
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.api.iface.item.InitEnchantItem;
 import committee.nova.mods.avaritia.common.component.SpearMark;
 import committee.nova.mods.avaritia.common.component.SpearTargetReference;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.common.item.tools.SpearMarkUtils;
 import committee.nova.mods.avaritia.common.item.tools.SpearThrustUtils;
 import committee.nova.mods.avaritia.init.config.ModConfig;
@@ -47,7 +47,7 @@ import java.util.function.Consumer;
 
 import static committee.nova.mods.avaritia.init.registry.ModToolTiers.INFINITY;
 
-public class InfinitySpearItem extends Item implements InitEnchantItem, ISwitchable, IUndamageable {
+public class InfinitySpearItem extends Item implements InitEnchantItem, ISwitchable, IUndamageable, ImmortalDropItem {
     private static final String MODE_NORMAL = "infinity_spear_normal";
     private static final String MODE_LUNGE = "infinity_spear_lunge";
     private static final String MODE_LONG_RANGE = "infinity_spear_long_range";
@@ -266,17 +266,7 @@ public class InfinitySpearItem extends Item implements InitEnchantItem, ISwitcha
     }
 
     // ==================== 不朽物品实体 ====================
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(), level, location, stack);
-    }
-
     // ==================== 外观/耐久 ====================
     @Override
     public boolean isDamageable(@NotNull ItemStack stack) {

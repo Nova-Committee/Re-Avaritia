@@ -1,10 +1,9 @@
 package committee.nova.mods.avaritia.common.item.tools;
 
 import committee.nova.mods.avaritia.api.iface.IUndamageable;
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.api.util.lang.TextUtils;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.registry.ModArmorMaterial;
-import committee.nova.mods.avaritia.init.registry.ModEntities;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
@@ -31,7 +30,7 @@ import java.util.List;
  * Date: 2022/4/21 15:12
  * Version: 1.0
  */
-public class InfinityArmorItem extends ArmorItem implements IUndamageable {
+public class InfinityArmorItem extends ArmorItem implements IUndamageable, ImmortalDropItem {
     public InfinityArmorItem(Type pSlot) {
         super(
                 ModArmorMaterial.INFINITY_ARMOR,
@@ -84,18 +83,6 @@ public class InfinityArmorItem extends ArmorItem implements IUndamageable {
         }
         super.appendHoverText(pStack, pLevel, tooltip, pIsAdvanced);
     }
-
-    @Override
-    public boolean hasCustomEntity(ItemStack stack) {
-        return true;
-    }
-
-    @Nullable
-    @Override
-    public Entity createEntity(Level level, Entity location, ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level, location, stack);
-    }
-
 
 //    @Override
 //    public @Nullable String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {

@@ -2,8 +2,8 @@ package committee.nova.mods.avaritia.common.item.misc;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.enchant.InitEnchantment;
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.api.iface.item.InitEnchantItem;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.init.registry.*;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -14,7 +14,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.EntityTypeTags;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -37,7 +36,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 
-public class NeutronHarnessItem extends Item implements InitEnchantItem {
+public class NeutronHarnessItem extends Item implements InitEnchantItem, ImmortalDropItem {
 
     public NeutronHarnessItem() {
         super(ModItems.properties()
@@ -96,16 +95,7 @@ public class NeutronHarnessItem extends Item implements InitEnchantItem {
         return false;
     }
 
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(), level, location, stack);
-    }
-
     @Override
     public int getInitEnchantLevel(ItemInstance stack, Holder<Enchantment> enchantmentHolder) {
         if (enchantmentHolder.is(Enchantments.PROTECTION)) {

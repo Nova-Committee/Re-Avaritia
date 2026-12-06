@@ -1,12 +1,16 @@
 package committee.nova.mods.avaritia.gametest;
 
 import com.mojang.authlib.GameProfile;
+import committee.nova.mods.avaritia.common.block.compressor.NeutronCompressorBlock;
 import committee.nova.mods.avaritia.common.tile.InfinityChestTile;
+import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
 import committee.nova.mods.avaritia.core.channel.ServerChannel;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
 import committee.nova.mods.avaritia.core.chest.ServerChestHandler;
 import committee.nova.mods.avaritia.core.io.NativeInventory;
+import committee.nova.mods.avaritia.core.io.SideConfiguration.SideMode;
+import committee.nova.mods.avaritia.core.io.StorageAccess;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.core.BlockPos;
@@ -20,6 +24,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -32,6 +37,70 @@ public final class NativeStorageGameTests {
     private static final BlockPos PULL_HOPPER = STORAGE.below();
 
     private NativeStorageGameTests() {}
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void compressorFaceExposesOnlyConfiguredSlots(GameTestHelper helper) {
+        helper.setBlock(STORAGE, ModBlocks.densest_neutron_compressor.get().defaultBlockState()
+                .setValue(NeutronCompressorBlock.FACING, Direction.SOUTH));
+        var tile = (NeutronCompressorTile) helper.getLevel().getBlockEntity(helper.absolutePos(STORAGE));
+        tile.getInventory().setStackInSlot(0, new ItemStack(Items.BEDROCK, 4));
+        tile.getInventory().setStackInSlot(1, new ItemStack(Items.REDSTONE, 8));
+
+        for (var mode : SideMode.values()) {
+            tile.getSideConfiguration().setSideMode(Direction.NORTH, mode);
+            int[] expected = switch (mode) {
+                case OFF -> new int[0];
+                case ACTIVE_INPUT, PASSIVE_INPUT -> new int[]{1};
+                case ACTIVE_OUTPUT, PASSIVE_OUTPUT -> new int[]{0};
+                case ACTIVE_MIXIN, PASSIVE_MIXIN -> new int[]{1, 0};
+            };
+            int[] actual = tile.getSlotsForFace(Direction.SOUTH);
+            helper.assertTrue(Arrays.equals(expected, actual), mode + " expected " + Arrays.toString(expected)
+                    + " at the world south face but got " + Arrays.toString(actual));
+            helper.assertTrue(tile.getSlotsForFace(Direction.NORTH).length == 0, "world north must remain closed");
+
+            var handler = StorageAccess.items(tile, Direction.SOUTH).orElse(null);
+            helper.assertTrue((handler == null ? 0 : handler.getSlots()) == expected.length, mode + " handler slot count");
+            for (int slot = 0; slot < expected.length; slot++) {
+                helper.assertTrue(handler.getStackInSlot(slot).is(expected[slot] == 1 ? Items.REDSTONE : Items.BEDROCK),
+                        mode + " handler slot " + slot + " maps to the incorrect stack");
+                boolean canInsert = handler.insertItem(slot, new ItemStack(Items.REDSTONE), true).isEmpty();
+                boolean canExtract = handler.extractItem(slot, 1, true).is(Items.BEDROCK);
+                helper.assertTrue(canInsert == (expected[slot] == 1), mode + " insertion direction");
+                helper.assertTrue(canExtract == (expected[slot] == 0), mode + " extraction direction");
+                helper.assertTrue(handler.insertItem(slot, new ItemStack(Items.GOLD_INGOT), true).is(Items.GOLD_INGOT),
+                        mode + " incompatible inventory stack must be rejected");
+            }
+        }
+        var cached = StorageAccess.items(tile, Direction.SOUTH).orElseThrow();
+        tile.getSideConfiguration().setSideMode(Direction.NORTH, SideMode.OFF);
+        helper.assertTrue(StorageAccess.items(tile, Direction.SOUTH).isEmpty() && cached.getSlots() == 0,
+                "closing a face must also close an already held handler");
+        helper.assertTrue(cached.extractItem(1, 1, false).isEmpty(), "closed cached handler must reject extraction");
+        helper.assertTrue(tile.getInventory().getStackInSlot(0).getCount() == 4
+                && tile.getInventory().getStackInSlot(1).getCount() == 8, "simulated and rejected transfers must preserve both stacks");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void compressorActiveInputRejectsAnIncompatibleStack(GameTestHelper helper) {
+        helper.setBlock(STORAGE, ModBlocks.densest_neutron_compressor.get());
+        var tile = (NeutronCompressorTile) helper.getLevel().getBlockEntity(helper.absolutePos(STORAGE));
+        var neighbor = hopper(helper, PUSH_HOPPER);
+        var handler = StorageAccess.items(neighbor, Direction.DOWN).orElseThrow();
+        tile.getInventory().setStackInSlot(1, new ItemStack(Items.REDSTONE, 8));
+        neighbor.setItem(0, new ItemStack(Items.BEDROCK));
+        neighbor.setItem(1, new ItemStack(Items.REDSTONE, 3));
+
+        tile.extractFromHandler(handler, Direction.UP);
+
+        helper.assertTrue(neighbor.getItem(0).is(Items.BEDROCK) && neighbor.getItem(0).getCount() == 1,
+                "active input must leave incompatible output in the neighboring hopper");
+        helper.assertTrue(neighbor.getItem(1).isEmpty(), "active input must still transfer the later matching stack");
+        var input = tile.getInventory().getStackInSlot(1);
+        helper.assertTrue(input.is(Items.REDSTONE) && input.getCount() == 11, "only three matching redstone may be added");
+        helper.succeed();
+    }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 40)
     public static void infinityChestPushSeparatesNbtAndPreservesLongCounts(GameTestHelper helper) {

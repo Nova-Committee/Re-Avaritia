@@ -175,6 +175,8 @@
   "config.avaritia.infinity_elytra_flying_damage_range.tooltip": "The Damage Range Of Infinity Elytra Flight Collision",
   "config.avaritia.infinity_elytra_flying_speed": "Infinity Elytra Flying Speed",
   "config.avaritia.infinity_elytra_flying_speed.tooltip": "Speed of Infinity Elytra",
+  "config.avaritia.infinity_chestplate_clears_omens": "Infinity Chestplate Clears Omens",
+  "config.avaritia.infinity_chestplate_clears_omens.tooltip": "Whether the Infinity Chestplate also clears vanilla Omen effects. The server controls this setting.",
   "config.avaritia.infinity_helmet_night_vision": "Infinity Helmet Night Vision",
   "config.avaritia.infinity_helmet_night_vision.tooltip": "Does wearing the Infinity Helmet activate night vision",
   "config.avaritia.internal_infinity_catalyst_craft": "Internal Infinity Catalyst Craft",

@@ -1,21 +1,19 @@
 package committee.nova.mods.avaritia.common.item.singularity;
 
+import committee.nova.mods.avaritia.api.iface.item.ImmortalDropItem;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.iface.IColored;
 import committee.nova.mods.avaritia.api.utils.lang.Localizable;
-import committee.nova.mods.avaritia.common.entity.ImmortalItemEntity;
 import committee.nova.mods.avaritia.core.singularity.Singularity;
 import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
 import committee.nova.mods.avaritia.init.registry.ModDataComponents;
-import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModTooltips;
 import committee.nova.mods.avaritia.util.SingularityUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -35,7 +33,7 @@ import java.util.function.Consumer;
  * Date: 2022/4/2 12:42
  * Version: 1.0
  */
-public class SingularityItem extends Item implements IColored {
+public class SingularityItem extends Item implements IColored, ImmortalDropItem {
     public static final AtomicInteger currentSingularityIndex = new AtomicInteger(0);
     public static List<Singularity> enabledSingularities = null;
     public SingularityItem() {
@@ -68,17 +66,7 @@ public class SingularityItem extends Item implements IColored {
         }
     }
 
-    @Override
-    public boolean hasCustomEntity(@NotNull ItemStack stack) {
-        return true;
-    }
-
     @Nullable
-    @Override
-    public Entity createEntity(@NotNull Level level, Entity location, @NotNull ItemStack stack) {
-        return ImmortalItemEntity.create(ModEntityTypes.IMMORTAL.get(), level, location, stack);
-    }
-
     @Override
     public int getColor(ItemStack stack, int i) {
         // 检查是否是创造模式标签页的图�?- 使用数据组件方式

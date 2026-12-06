@@ -16,6 +16,9 @@ public interface NativeInventory extends WorldlyContainer, ItemStorageProvider {
         for (int i = 0; i < count; i++) slots[i] = i;
         return slots;
     }
+    /** Maps a native container slot to the corresponding face-local handler slot. */
+    default int toHandlerSlot(int containerSlot, Direction side) { return containerSlot; }
+
     default ItemHandler inventoryHandler() { return getItemHandler((Direction) null); }
     @Override default int getContainerSize() { ItemHandler handler = inventoryHandler(); return handler == null ? 0 : handler.getSlots(); }
     @Override default boolean isEmpty() { ItemHandler handler = inventoryHandler(); if (handler == null) return true; for (int i = 0; i < handler.getSlots(); i++) if (!handler.getStackInSlot(i).isEmpty()) return false; return true; }
