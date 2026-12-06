@@ -3,18 +3,17 @@
 
 #include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
-#include <minecraft:avaritia_black_hole_disk.glsl>
+#include <minecraft:avaritia_black_hole.glsl>
 
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec2 imagePosition;
-layout(location = 3) flat in vec4 diskColor;
-layout(location = 4) flat in vec2 diskTiming;
+layout(location = 3) flat in vec2 diskTiming;
 
 layout(location = 0) out vec4 fragColor;
 
 void main() {
-    vec4 effect = avaritiaBlackHole(imagePosition, diskColor, diskTiming);
+    vec4 effect = avaritiaBlackHole(imagePosition, diskTiming);
     if (effect.a < 0.003) {
         discard;
     }

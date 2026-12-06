@@ -367,7 +367,7 @@ jar {
     from('../../LICENSE')
     manifest {
         attributes([
-                "MixinConfigs"          : "${mod_id}.mixins.json"
+                "MixinConfigs"          : "${mod_id}.mixins.json,${mod_id}.black_hole_legacy.mixins.json"
         ])
     }
 }

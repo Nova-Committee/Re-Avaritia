@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Black hole shader compatibility")
 class BlackHoleShaderCompatibilityTest {
     private static final String SHADER_PATH = "assets/avaritia/shaders/core/black_hole.fsh";
-    private static final String DISK_PATH = "assets/minecraft/shaders/include/avaritia_black_hole_disk.glsl";
+    private static final String CORE_PATH = "assets/minecraft/shaders/include/avaritia_black_hole.glsl";
     private static final Pattern BUILT_IN_NOISE_DECLARATION = Pattern.compile(
             "\\b(?:float|vec[234])\\s+noise[1-4]\\s*\\("
     );
@@ -25,12 +25,12 @@ class BlackHoleShaderCompatibilityTest {
     @DisplayName("does not overload GLSL built-in noise functions")
     void avoidsBuiltInNoiseFunctionNames() throws IOException {
         String fragment = loadShader(SHADER_PATH);
-        String disk = loadShader(DISK_PATH);
+        String core = loadShader(CORE_PATH);
 
         assertAll(
-                () -> assertTrue(fragment.contains("<minecraft:avaritia_black_hole_disk.glsl>"),
-                        "the fragment stage must include the packaged disk shader"),
-                () -> assertFalse(BUILT_IN_NOISE_DECLARATION.matcher(fragment + disk).find(),
+                () -> assertTrue(fragment.contains("<minecraft:avaritia_black_hole.glsl>"),
+                        "the fragment stage must include the packaged core shader"),
+                () -> assertFalse(BUILT_IN_NOISE_DECLARATION.matcher(fragment + core).find(),
                         "GLSL noise1-noise4 are built-ins and cannot be overloaded with a different return type")
         );
     }

@@ -12,7 +12,6 @@ in ivec2 UV1;
 out float sphericalVertexDistance;
 out float cylindricalVertexDistance;
 out vec2 imagePosition;
-flat out vec4 diskColor;
 flat out vec2 diskTiming;
 
 void main() {
@@ -21,6 +20,5 @@ void main() {
     sphericalVertexDistance = fog_spherical_distance(pos);
     cylindricalVertexDistance = fog_cylindrical_distance(pos);
     imagePosition = UV0 * 2.0 - 1.0;
-    diskColor = Color;
     diskTiming = vec2(UV1) * vec2(1.0 / 128.0, 1.0 / 4096.0);
 }
