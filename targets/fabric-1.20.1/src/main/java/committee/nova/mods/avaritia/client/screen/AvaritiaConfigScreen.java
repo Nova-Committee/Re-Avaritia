@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.client.screen;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableUi;
 import committee.nova.mods.avaritia.api.client.screen.component.UiInspector;
+import committee.nova.mods.avaritia.common.entity.BlackHoleLifecycle;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -117,6 +118,15 @@ public class AvaritiaConfigScreen extends Screen {
         addIntEntry("blade_slash_radius", ModConfig.bladeSlashRadius, 5, 100,
                 Component.translatable("config.avaritia.blade_slash_radius.tooltip"),
                 ModConfig.bladeSlashRadius::set, ModConfig.bladeSlashRadius::get);
+        addIntEntry("endest_pearl_absorption_limit", ModConfig.endestPearlAbsorptionLimit, 1, BlackHoleLifecycle.MAX_LIMIT,
+                Component.translatable("config.avaritia.endest_pearl_absorption_limit.tooltip"),
+                ModConfig.endestPearlAbsorptionLimit::set, ModConfig.endestPearlAbsorptionLimit::get);
+        addIntEntry("endest_pearl_entity_radius", ModConfig.endestPearlEntityRadius, 1, BlackHoleLifecycle.MAX_ENTITY_RADIUS,
+                Component.translatable("config.avaritia.endest_pearl_entity_radius.tooltip"),
+                ModConfig.endestPearlEntityRadius::set, ModConfig.endestPearlEntityRadius::get);
+        addIntEntry("endest_pearl_block_radius", ModConfig.endestPearlBlockRadius, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS,
+                Component.translatable("config.avaritia.endest_pearl_block_radius.tooltip"),
+                ModConfig.endestPearlBlockRadius::set, ModConfig.endestPearlBlockRadius::get);
 
 
         addCategoryHeader("config.avaritia.category.emc");
@@ -229,6 +239,9 @@ public class AvaritiaConfigScreen extends Screen {
         ModConfig.growthSoulFarmland.set(ModConfig.growthSoulFarmland.getDefault());
         ModConfig.bladeSlashDamage.set(ModConfig.bladeSlashDamage.getDefault());
         ModConfig.bladeSlashRadius.set(ModConfig.bladeSlashRadius.getDefault());
+        ModConfig.endestPearlAbsorptionLimit.set(ModConfig.endestPearlAbsorptionLimit.getDefault());
+        ModConfig.endestPearlEntityRadius.set(ModConfig.endestPearlEntityRadius.getDefault());
+        ModConfig.endestPearlBlockRadius.set(ModConfig.endestPearlBlockRadius.getDefault());
 
         // EMC 配置项
         ModConfig.enableProjectESingularityCountBoost.set(ModConfig.enableProjectESingularityCountBoost.getDefault());

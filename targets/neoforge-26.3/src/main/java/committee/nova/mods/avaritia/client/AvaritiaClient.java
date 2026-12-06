@@ -15,6 +15,7 @@ import committee.nova.mods.avaritia.client.render.entity.BurningArrowRender;
 import committee.nova.mods.avaritia.client.render.entity.BurningBallRender;
 import committee.nova.mods.avaritia.client.render.entity.ExplosionsArrowRender;
 import committee.nova.mods.avaritia.client.render.entity.FireBallRender;
+import committee.nova.mods.avaritia.client.render.entity.BlackHoleDebrisRenderer;
 import committee.nova.mods.avaritia.client.render.entity.GapingVoidRender;
 import committee.nova.mods.avaritia.client.render.entity.HeavenArrowRender;
 import committee.nova.mods.avaritia.client.render.entity.HeavenSubArrowRender;
@@ -169,6 +170,7 @@ public class AvaritiaClient {
         event.registerEntityRenderer(ModEntityTypes.IMMORTAL.get(), ItemEntityRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.ENDER_PEARL.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.GAPING_VOID.get(), GapingVoidRender::new);
+        event.registerEntityRenderer(ModEntityTypes.BLACK_HOLE_DEBRIS.get(), BlackHoleDebrisRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.HEAVEN_ARROW.get(), HeavenArrowRender::new);
         event.registerEntityRenderer(ModEntityTypes.NEUTRON_ARROW.get(), NeutronArrowRender::new);
         event.registerEntityRenderer(ModEntityTypes.HEAVEN_SUB_ARROW.get(), HeavenSubArrowRender::new);

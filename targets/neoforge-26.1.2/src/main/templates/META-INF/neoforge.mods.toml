@@ -23,6 +23,9 @@ issueTrackerURL = "${issue_tracker}"
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
+[[mixins]]
+config = "${mod_id}.black_hole.mixins.json"
+
 # ── 必要依赖 ──────────────────────────────────────────────
 
 [[dependencies.${mod_id}]]

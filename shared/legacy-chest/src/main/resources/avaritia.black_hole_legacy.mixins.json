@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "committee.nova.mods.avaritia.mixin",
+  "minVersion": "0.8",
+  "refmap": "avaritia.refmap.json",
+  "mixins": [
+    "BlackHoleDisplayAccess",
+    "BlackHoleBlockDisplayAccess"
+  ]
+}

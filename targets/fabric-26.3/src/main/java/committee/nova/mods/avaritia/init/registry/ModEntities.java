@@ -38,6 +38,11 @@ public class ModEntities {
                     .updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
 
+    public static final RegistryEntry<EntityType<BlackHoleDebris>> BLACK_HOLE_DEBRIS = ENTITIES.register("black_hole_debris",
+            id -> EntityType.Builder.<BlackHoleDebris>of(BlackHoleDebris::new, MobCategory.MISC)
+                    .sized(0.0F, 0.0F).noSave().clientTrackingRange(8).updateInterval(1)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+
     public static final RegistryEntry<EntityType<HeavenArrowEntity>> HEAVEN_ARROW = ENTITIES.register("heaven_arrow",
             id -> EntityType.Builder.<HeavenArrowEntity>of(HeavenArrowEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)

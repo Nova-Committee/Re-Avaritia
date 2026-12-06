@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import committee.nova.mods.avaritia.Avaritia;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.api.utils.RenderUtils;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
@@ -40,6 +41,7 @@ public class AvaritiaRenderTypes {
 
     public static RenderType UNSTABLE = AvaritiaRenderTypeHelper.entityTranslucentNoCullViewOffset("unstable", RenderUtils.COSMIC_TEXTURE_ISOLATED);
 
+    public static RenderType BLACK_HOLE_SHADOW;
     public static RenderType BLACK_HOLE = AvaritiaRenderTypeHelper.entityTranslucentNoCullViewOffset("black_hole", Res.VOID);
 
     public static RenderType TRIDENT = AvaritiaRenderTypeHelper.entityCutoutNoCull("infinity_trident", Res.TRIDENT_TEX);
@@ -50,6 +52,9 @@ public class AvaritiaRenderTypes {
         HELL = AvaritiaRenderTypeHelper.textured("hell", AvaritiaShaders.HELL_SHADER, RenderUtils.COSMIC_TEXTURE_ISOLATED, true, true, true, true);
         ETERNAL = AvaritiaRenderTypeHelper.textured("eternal", AvaritiaShaders.ETERNAL_SHADER, RenderUtils.COSMIC_TEXTURE_ISOLATED, true, true, true, true);
         UNSTABLE = AvaritiaRenderTypeHelper.textured("unstable", AvaritiaShaders.UNSTABLE_SHADER, RenderUtils.COSMIC_TEXTURE_ISOLATED, true, true, true, true);
-        BLACK_HOLE = AvaritiaRenderTypeHelper.textured("black_hole", AvaritiaShaders.BLACK_HOLE_SHADER, Res.VOID, true, true, true, true);
+        BLACK_HOLE_SHADOW = RenderType.create("black_hole_shadow",
+                RenderSetup.builder(AvaritiaShaders.BLACK_HOLE_SHADOW_SHADER).createRenderSetup());
+        BLACK_HOLE = RenderType.create("black_hole",
+                RenderSetup.builder(AvaritiaShaders.BLACK_HOLE_SHADER).sortOnUpload().createRenderSetup());
     }
 }
