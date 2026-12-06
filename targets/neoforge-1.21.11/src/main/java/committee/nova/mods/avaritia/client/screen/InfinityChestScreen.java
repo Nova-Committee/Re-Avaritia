@@ -30,6 +30,10 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_THUMB_HEIGHT;
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_THUMB_U;
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_PRESSED_THUMB_U;
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_THUMB_V;
 import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.LOCK_BUTTON_X;
 import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.LOCK_BUTTON_Y;
 import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.LOCK_TEXTURE_Y;
@@ -92,10 +96,10 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F,
-                imageWidth, STORAGE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos + STORAGE_HEIGHT,
-                0.0F, LEGACY_PLAYER_SECTION_Y,
-                imageWidth, imageHeight - STORAGE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+                imageWidth, STORAGE_HEIGHT - 1, TEXTURE_SIZE, TEXTURE_SIZE);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos + STORAGE_HEIGHT - 1,
+                0.0F, LEGACY_PLAYER_SECTION_Y - 1,
+                imageWidth, imageHeight - STORAGE_HEIGHT + 1, TEXTURE_SIZE, TEXTURE_SIZE);
         drawScrollbar(graphics);
     }
 
@@ -244,26 +248,19 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
     private void drawScrollbar(GuiGraphics graphics) {
         int x = leftPos + SCROLLBAR_X;
         int y = topPos + SCROLLBAR_Y;
-        graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + SCROLLBAR_HEIGHT, 0x66000000);
-        int handleHeight = scrollbarHandleHeight();
-        int handleY = y + (int) Math.round(menu.getChestContainer().getScroll() * (SCROLLBAR_HEIGHT - handleHeight));
-        graphics.fill(x + 2, handleY, x + SCROLLBAR_WIDTH - 2, handleY + handleHeight,
-                menu.getChestContainer().canScroll() ? 0xFFC0C0C0 : 0xFF707070);
+        // The seven-row background crops off the bottom of the legacy nine-row track.
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x - 1, y + SCROLLBAR_HEIGHT,
+                SCROLLBAR_X - 1, LEGACY_PLAYER_SECTION_Y - 2, SCROLLBAR_WIDTH + 2, 1, TEXTURE_SIZE, TEXTURE_SIZE);
+        int thumbY = y + (int) Math.round(menu.getChestContainer().getScroll() * (SCROLLBAR_HEIGHT - SCROLLBAR_THUMB_HEIGHT));
+        int thumbU = draggingScrollbar ? SCROLLBAR_PRESSED_THUMB_U : SCROLLBAR_THUMB_U;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, thumbY,
+                thumbU, SCROLLBAR_THUMB_V, SCROLLBAR_WIDTH, SCROLLBAR_THUMB_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
         UiInspector.region("chest.scrollbar", x, y, SCROLLBAR_WIDTH, SCROLLBAR_HEIGHT, null, menu.getChestContainer().canScroll());
     }
 
-
-    private int scrollbarHandleHeight() {
-        int variants = menu.getChestContainer().totalVariants();
-        int rows = Math.max(InfinityChestContainer.HEIGHT,
-                (variants + InfinityChestContainer.WIDTH - 1) / InfinityChestContainer.WIDTH);
-        return Math.max(16, SCROLLBAR_HEIGHT * InfinityChestContainer.HEIGHT / rows);
-    }
-
     private void updateScrollFromMouse(double mouseY) {
-        int handleHeight = scrollbarHandleHeight();
-        double value = (mouseY - topPos - SCROLLBAR_Y - handleHeight / 2.0D)
-                / (SCROLLBAR_HEIGHT - handleHeight);
+        double value = (mouseY - topPos - SCROLLBAR_Y - SCROLLBAR_THUMB_HEIGHT / 2.0D)
+                / (SCROLLBAR_HEIGHT - SCROLLBAR_THUMB_HEIGHT);
         menu.getChestContainer().scrollTo(value);
     }
 

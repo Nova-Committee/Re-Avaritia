@@ -29,6 +29,10 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_THUMB_HEIGHT;
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_THUMB_U;
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_PRESSED_THUMB_U;
+import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.SCROLLBAR_THUMB_V;
 import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.LOCK_BUTTON_X;
 import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.LOCK_BUTTON_Y;
 import static committee.nova.mods.avaritia.client.screen.InfinityChestScreenLayout.LOCK_TEXTURE_Y;
@@ -223,11 +227,10 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
     private void drawScrollbar(GuiGraphicsExtractor graphics) {
         int x = leftPos + SCROLLBAR_X;
         int y = topPos + SCROLLBAR_Y;
-        graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + SCROLLBAR_HEIGHT, 0x66000000);
-        int handleHeight = scrollbarHandleHeight();
-        int handleY = y + (int) Math.round(menu.chestContainer.getScrollOn() * (SCROLLBAR_HEIGHT - handleHeight));
-        graphics.fill(x + 2, handleY, x + SCROLLBAR_WIDTH - 2, handleY + handleHeight,
-                canScroll() ? 0xFFC0C0C0 : 0xFF707070);
+        int thumbY = y + (int) Math.round(menu.chestContainer.getScrollOn() * (SCROLLBAR_HEIGHT - SCROLLBAR_THUMB_HEIGHT));
+        int thumbU = draggingScrollbar ? SCROLLBAR_PRESSED_THUMB_U : SCROLLBAR_THUMB_U;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, thumbY,
+                thumbU, SCROLLBAR_THUMB_V, SCROLLBAR_WIDTH, SCROLLBAR_THUMB_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
         UiInspector.region("chest.scrollbar", x, y, SCROLLBAR_WIDTH, SCROLLBAR_HEIGHT, null, canScroll());
     }
 
@@ -235,17 +238,9 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
         return menu.chestContainer.sortedObject.size() > InfinityChestContainer.SIZE;
     }
 
-    private int scrollbarHandleHeight() {
-        int variants = menu.chestContainer.sortedObject.size();
-        int rows = Math.max(InfinityChestContainer.HEIGHT,
-                (variants + InfinityChestContainer.WIDTH - 1) / InfinityChestContainer.WIDTH);
-        return Math.max(16, SCROLLBAR_HEIGHT * InfinityChestContainer.HEIGHT / rows);
-    }
-
     private void updateScrollFromMouse(double mouseY) {
-        int handleHeight = scrollbarHandleHeight();
-        double value = (mouseY - topPos - SCROLLBAR_Y - handleHeight / 2.0D)
-                / (SCROLLBAR_HEIGHT - handleHeight);
+        double value = (mouseY - topPos - SCROLLBAR_Y - SCROLLBAR_THUMB_HEIGHT / 2.0D)
+                / (SCROLLBAR_HEIGHT - SCROLLBAR_THUMB_HEIGHT);
         menu.chestContainer.onScrollTo(Mth.clamp(value, 0.0D, 1.0D));
     }
 

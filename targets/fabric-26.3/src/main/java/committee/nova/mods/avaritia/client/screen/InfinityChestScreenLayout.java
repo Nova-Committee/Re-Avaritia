@@ -27,6 +27,11 @@ final class InfinityChestScreenLayout {
     /** 纹理中存储区（含顶部搜索条）与玩家背包区的分界 y。 */
     static final int STORAGE_HEIGHT = 178;
 
+    static final int SCROLLBAR_THUMB_HEIGHT = 15;
+    static final int SCROLLBAR_THUMB_U = 303;
+    static final int SCROLLBAR_PRESSED_THUMB_U = 316;
+    static final int SCROLLBAR_THUMB_V = 72;
+
     private InfinityChestScreenLayout() {
     }
 
