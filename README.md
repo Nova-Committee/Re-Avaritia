@@ -1,5 +1,5 @@
 <p align="center">
-    <img width="690" src="web/logo.png" alt="title">
+    <img width="690" src="docs/assets/logo.png" alt="title">
 </p>
 <hr>
 <p align="center">
@@ -33,7 +33,11 @@ Re:Avaritia is an unofficial recreation of Avaritia, with extreme crafting, neut
 
 ## In-game support
 * Recipe viewing is supported via JEI.
-* Use the [Forge 1.20.1 customization skill](skills/re-avaritia-datapack/SKILL.md) to write datapacks and scripts.
+* Use the [customization skill](skills/re-avaritia-datapack/SKILL.md) to write datapacks and scripts for your Minecraft version and loader.
+
+## Development
+
+See [Build and test](docs/building.md) for target selection, data generation and build commands.
 
 ## Discord
 

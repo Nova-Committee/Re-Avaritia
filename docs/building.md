@@ -6,8 +6,8 @@ Run `./gradlew build` from the repository root to build and test all seven targe
 
 | Game and loader | Target | Java toolchain | Main JAR task | Data entry |
 | --- | --- | --- | --- | --- |
-| Forge 1.20.1 | [`forge`](../targets/forge/) | 17 | `jar` | `runData` |
-| Fabric 1.20.1 | [`fabric`](../targets/fabric/) | 17 | `remapJar` | [Retained resource exporter](#fabric-data-export) |
+| Forge 1.20.1 | [`forge-1.20.1`](../targets/forge-1.20.1/) | 17 | `jar` | `runData` |
+| Fabric 1.20.1 | [`fabric-1.20.1`](../targets/fabric-1.20.1/) | 17 | `remapJar` | [Retained resource exporter](#fabric-data-export) |
 | NeoForge 1.21.1 | [`neoforge-1.21.1`](../targets/neoforge-1.21.1/) | 21 | `jar` | `runData` |
 | NeoForge 1.21.11 | [`neoforge-1.21.11`](../targets/neoforge-1.21.11/) | 21 | `jar` | `runClientData`, `runServerData` |
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`, `runServerData` |
@@ -24,35 +24,35 @@ export AVARITIA_JAVA21_HOME=/path/to/jdk-21
 export JAVA_HOME=/path/to/jdk-25
 ./gradlew build
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:test
-./gradlew -Ptarget=fabric :fabric:build --offline
+./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
 ./gradlew -Ptarget=fabric-26.3 :fabric-26.3:runClient
-./gradlew -Ptarget=forge :forge:runServer
+./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
 ```
 
 Each target writes its main JAR to `targets/<target>/build/libs/`. The main JAR follows `Re-Avaritia-<loader>-<game>-<mod-version>-<channel>.jar`. `-sources`, `-javadoc` and `-api` identify supplementary artifacts when the target produces them. Fabric 26.3 uses unobfuscated Minecraft and builds its main JAR with `jar`. Use `remapJar` on Fabric 1.20.1.
 
-The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job selects one node and uploads its JARs and JUnit XML. Earlier release workflows are in the [maintenance branch history](#maintenance-branches).
+The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job selects one node and uploads its JARs and JUnit XML. Run `./scripts/build-targets.sh --matrix` to print the CI matrix or `./scripts/build-targets.sh forge-1.20.1` to build that target. Earlier release workflows are in the [maintenance branch history](#maintenance-branches).
 
 ## Source ownership
 
 - `targets/<target>/src/main` holds loader- and version-specific code, resources, metadata and templates. `src/generated/resources` holds checked-in generator output or retained resources used by that target. `src/test` holds unit tests. Some targets also provide `src/gameTest`.
-- [Global Java sources](../shared/src/main/java/) compile into all seven targets. `shared/<group>/src/main/java/` holds byte-identical implementations assigned by the target list. The groups are `1.20.1`, `26.3`, `neoforge`, and `neoforge-modern` (1.21.11, 26.1.2 and 26.3). Keep code with loader or game API differences in its target.
-- [Shared resources](../shared/src/main/resources/) hold identical textures and their animation metadata for the main and embedded resource packs. The built-in pack keeps its runtime paths. Target-specific `pack.mcmeta`, atlases, models and differing resources live with each target. [Shared source checks](../gradle/shared-sources.gradle) reject copies that would shadow a shared file.
-- [Stonecutter sources](../src/main/java/) hold the versioned `ResourceUtil` shared by Forge and Fabric. The [controller](../stonecutter.gradle.kts) generates the `Identifier` variant for Fabric 26.3.
+- [Global Java sources](../shared/common/src/main/java/) compile into all seven targets. `shared/<group>/src/main/java/` holds byte-identical implementations assigned by the target list. The groups are `1.20.1`, `26.3`, `neoforge`, `neoforge-modern` (1.21.11, 26.1.2 and 26.3), and `legacy-chest` (Forge and Fabric 1.20.1 and NeoForge 1.21.1). Keep code with loader or game API differences in its target.
+- [Shared resources](../shared/common/src/main/resources/) hold identical textures and their animation metadata for the main and embedded resource packs. The built-in pack keeps its runtime paths. Target-specific `pack.mcmeta`, atlases, models and differing resources live with each target. [Shared source checks](../gradle/shared-sources.gradle) reject copies that would shadow a shared file.
+- Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). Fabric 26.3 compiles its own [`Identifier` utility](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java).
 
 ## Data generation
 
 Forge 1.20.1 and NeoForge 1.21.1 use `runData`. NeoForge 1.21.11, 26.1.2 and 26.3 register their providers in the client data run, so `runClientData` writes the files. Use `runServerData` to exercise the server data entry. By default these Forge and NeoForge tasks write under the chosen target's `src/generated/resources/`. Review the changes before committing generated files.
 
 ```bash
-./gradlew -Ptarget=forge :forge:runData
+./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runData
 ./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:runData
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:runClientData
 ```
 
 ### Fabric data export
 
-The two Fabric targets keep their source data under `src/main/resources/` and `src/generated/resources/`. [`ModDataGen` (1.20.1)](../targets/fabric/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) and [`ModDataGen` (26.3)](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) export `assets`, `data`, and any `pack.mcmeta` from the target and shared resource roots. To use either entry point, run its `main` on the target's Gradle `main` runtime classpath with two arguments: the absolute target directory and a separate output directory. For example, save this Gradle init script outside the source directories as `export-fabric.gradle`.
+The two Fabric targets keep their source data under `src/main/resources/` and `src/generated/resources/`. [`ModDataGen` (1.20.1)](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) and [`ModDataGen` (26.3)](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) export `assets`, `data`, and any `pack.mcmeta` from the target and shared resource roots. To use either entry point, run its `main` on the target's Gradle `main` runtime classpath with two arguments: the absolute target directory and a separate output directory. For example, save this Gradle init script outside the source directories as `export-fabric.gradle`.
 
 ```groovy
 gradle.projectsEvaluated {
@@ -69,7 +69,7 @@ gradle.projectsEvaluated {
 ```
 
 ```bash
-./gradlew -Ptarget=fabric :fabric:exportRetainedResources -I /path/to/export-fabric.gradle
+./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:exportRetainedResources -I /path/to/export-fabric.gradle
 ./gradlew -Ptarget=fabric-26.3 :fabric-26.3:exportRetainedResources -I /path/to/export-fabric.gradle
 ```
 
@@ -82,7 +82,7 @@ repositories { maven { url 'https://maven.nova-committee.cn/releases' } }
 dependencies { implementation fg.deobf("committee.nova.mods:avaritia-forge:${avaritia_version}") }
 ```
 
-For a local build, run `./gradlew -Ptarget=forge :forge:publishToMavenLocal` and add `mavenLocal()` to the addon's repositories.
+For a local build, run `./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:publishToMavenLocal` and add `mavenLocal()` to the addon's repositories.
 
 ## Maintenance branches
 

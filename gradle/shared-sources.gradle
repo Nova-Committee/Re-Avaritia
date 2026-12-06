@@ -2,14 +2,14 @@ def shared = rootProject.layout.projectDirectory.dir('shared')
 def targetManifest = rootProject.layout.projectDirectory.file('gradle/targets.tsv')
 def target = providers.fileContents(targetManifest).asText.get().readLines()
         .collect { it.split('\t') }.find { it[0] == project.name }
-def javaRoots = [[root: shared.dir('src/main/java').asFile,
+def javaRoots = [[root: shared.dir('common/src/main/java').asFile,
                   required: 'committee/nova/mods/avaritia/api/client/screen/component/PortableLayout.java']]
 target[4].split(',').each { group ->
     javaRoots.add([root: shared.dir("${group}/src/main/java").asFile])
 }
 def sharedSources = [
         java: javaRoots,
-        resources: [[root: shared.dir('src/main/resources').asFile,
+        resources: [[root: shared.dir('common/src/main/resources').asFile,
                      required: 'assets/avaritia/textures/block/chest/compressed_chest.png']]
 ]
 if ('legacy-chest' in target[4].split(',')) {

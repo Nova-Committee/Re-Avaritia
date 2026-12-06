@@ -30,7 +30,7 @@ public final class RetainedResourcesProvider implements DataProvider {
             try {
                 collect(projectRoot.resolve("src/generated/resources"), files);
                 collect(projectRoot.resolve("src/main/resources"), files);
-                collect(projectRoot.resolve("../../shared/src/main/resources").normalize(), files);
+                collect(projectRoot.resolve("../../shared/common/src/main/resources").normalize(), files);
                 for (Map.Entry<Path, Path> file : files.entrySet()) {
                     byte[] bytes = Files.readAllBytes(file.getValue());
                     cache.writeIfNeeded(output.resolve(file.getKey()), bytes, Hashing.sha1().hashBytes(bytes));

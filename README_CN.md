@@ -1,5 +1,5 @@
 <p align="center">
-    <img width="690" src="web/logo.png" alt="title">
+    <img width="690" src="docs/assets/logo.png" alt="title">
 </p>
 <hr>
 <p align="center">
@@ -33,7 +33,11 @@ Re:Avaritia 是 [Avaritia（无尽贪婪）](https://www.mcmod.cn/class/505.html
 
 ## 游戏内支持
 * 可用 JEI 查看无尽工作台和中子态素压缩机配方。
-* 编写 Forge 1.20.1 数据包和脚本可使用 [魔改 Skill](skills/re-avaritia-datapack/SKILL.md)。
+* 按游戏版本和加载器使用 [魔改 Skill](skills/re-avaritia-datapack/SKILL.md) 编写数据包和脚本。
+
+## 开发
+
+目标选择、数据生成和构建命令见[构建与测试](docs/building_CN.md)。
 
 ## Discord
 

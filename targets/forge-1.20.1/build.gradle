@@ -302,7 +302,7 @@ legacyForge {
                     '--all',
                     '--output', file('src/generated/resources/').absolutePath,
                     '--existing', file('src/main/resources').absolutePath,
-                    '--existing', file('../../shared/src/main/resources').absolutePath
+                    '--existing', file('../../shared/common/src/main/resources').absolutePath
             )
         }
         gametest {

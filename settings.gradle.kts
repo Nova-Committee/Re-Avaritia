@@ -22,9 +22,9 @@ require(requested == null || requested.all { it in targets }) {
     "Unknown target in $requested. Available: ${targets.keys.joinToString()}"
 }
 // Loom 1.10 scans sibling Loom projects during remapJar and cannot use Loom 1.18's extensions.
-val selected = requested ?: (targets.keys - "fabric")
-require(!selected.containsAll(listOf("fabric", "fabric-26.3"))) {
-    "Build the two Fabric targets separately with -Ptarget=fabric and -Ptarget=fabric-26.3."
+val selected = requested ?: (targets.keys - "fabric-1.20.1")
+require(!selected.containsAll(listOf("fabric-1.20.1", "fabric-26.3"))) {
+    "Build the two Fabric targets separately with -Ptarget=fabric-1.20.1 and -Ptarget=fabric-26.3."
 }
 
 stonecutter {

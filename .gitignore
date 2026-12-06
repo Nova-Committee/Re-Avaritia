@@ -16,6 +16,7 @@ out
 # gradle
 build
 .gradle
+/versions/
 
 # other
 eclipse

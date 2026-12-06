@@ -28,7 +28,7 @@ public final class RetainedResourcesProvider implements DataProvider {
         return CompletableFuture.runAsync(() -> {
             Map<Path, Path> files = new LinkedHashMap<>();
             try {
-                collect(projectRoot.resolve("../../shared/src/main/resources").normalize(), files);
+                collect(projectRoot.resolve("../../shared/common/src/main/resources").normalize(), files);
                 collect(projectRoot.resolve("src/generated/resources"), files);
                 collect(projectRoot.resolve("src/main/resources"), files);
                 for (Map.Entry<Path, Path> file : files.entrySet()) {
