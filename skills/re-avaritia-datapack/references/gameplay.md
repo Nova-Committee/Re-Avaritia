@@ -4,8 +4,8 @@ Start the exact game and loader once to generate the server's configuration. Sto
 
 | Target | Config file | Sword blacklist location |
 | --- | --- | --- |
-| [Forge 1.20.1](targets.md#forge) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools.config.avaritia]` |
-| [Fabric 1.20.1](targets.md#fabric) and [Fabric 26.3](targets.md#fabric-263) | `config/avaritia-common.json` | Top-level `tools/config.avaritia.sword_attack_entity_blacklist` |
+| [Forge 1.20.1](targets.md#forge-1201) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools.config.avaritia]` |
+| [Fabric 1.20.1](targets.md#fabric-1201) and [Fabric 26.3](targets.md#fabric-263) | `config/avaritia-common.json` | Top-level `tools/config.avaritia.sword_attack_entity_blacklist` |
 | [NeoForge 1.21.1](targets.md#neoforge-1211) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 | [NeoForge 1.21.11](targets.md#neoforge-12111) and [NeoForge 26.1.2](targets.md#neoforge-2612) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 | [NeoForge 26.3](targets.md#neoforge-263) | `config/avaritia-local.toml` | `sword_attack_entity_blacklist` in `[tools]` |
@@ -63,6 +63,6 @@ Sneak and use the shield to cycle Normal, Defending, Ultimate Defense and Floati
 
 ## Compressor automation and the Infinity Ring
 
-A compressor recipe supplies the ingredient, output, input count and time. The compressor applies its tier multipliers, manages progress and decides which slots a side can access. Set sides in the machine controls relative to its facing. Input permits material insertion, Output permits product extraction, Mixed permits both, and Off closes access. Check the **compressor tile** link for the target's active transfer and external automation paths. Forge 1.20.1's external item handler prevents extraction from the input slot. [1.20.1 side configuration](../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/core/io/SideConfiguration.java#L20) · [Forge compressor handler](../../../targets/forge/src/main/java/committee/nova/mods/avaritia/common/tile/NeutronCompressorTile.java#L216) · [Modern NeoForge side configuration](../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/core/io/SideConfiguration.java#L17)
+A compressor recipe supplies the ingredient, output, input count and time. The compressor applies its tier multipliers, manages progress and decides which slots a side can access. Set sides in the machine controls relative to its facing. Input permits material insertion, Output permits product extraction, Mixed permits both, and Off closes access. Check the **compressor tile** link for the target's active transfer and external automation paths. Forge 1.20.1's external item handler prevents extraction from the input slot. [1.20.1 side configuration](../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/core/io/SideConfiguration.java#L20) · [Forge compressor handler](../../../targets/forge-1.20.1/src/main/java/committee/nova/mods/avaritia/common/tile/NeutronCompressorTile.java#L216) · [Modern NeoForge side configuration](../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/core/io/SideConfiguration.java#L17)
 
 A datapack can change an Infinity Ring recipe and supply data-driven dimension assets where the version supports them. The mod's travel, ownership, access checks, personal dimension lifecycle and saved state are handled in Java. Inspect the **Infinity Ring** link for the target before writing an addon that changes those behaviors. [Target dimension implementations](targets.md)

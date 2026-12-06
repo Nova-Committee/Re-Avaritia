@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Java 21 for NeoForm Runtime
-        if: matrix.target == 'forge'
+        if: matrix.target == 'forge-1.20.1'
         id: neoform
         uses: actions/setup-java@v5
         with:

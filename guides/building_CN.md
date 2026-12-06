@@ -6,8 +6,8 @@
 
 | 游戏和加载器 | 目标 | Java 工具链 | 主 JAR 任务 | 数据入口 |
 | --- | --- | --- | --- | --- |
-| Forge 1.20.1 | [`forge`](../targets/forge/) | 17 | `jar` | `runData` |
-| Fabric 1.20.1 | [`fabric`](../targets/fabric/) | 17 | `remapJar` | [保留资源导出](#fabric-数据导出) |
+| Forge 1.20.1 | [`forge-1.20.1`](../targets/forge-1.20.1/) | 17 | `jar` | `runData` |
+| Fabric 1.20.1 | [`fabric-1.20.1`](../targets/fabric-1.20.1/) | 17 | `remapJar` | [保留资源导出](#fabric-数据导出) |
 | NeoForge 1.21.1 | [`neoforge-1.21.1`](../targets/neoforge-1.21.1/) | 21 | `jar` | `runData` |
 | NeoForge 1.21.11 | [`neoforge-1.21.11`](../targets/neoforge-1.21.11/) | 21 | `jar` | `runClientData`、`runServerData` |
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`、`runServerData` |
@@ -24,9 +24,9 @@ export AVARITIA_JAVA21_HOME=/path/to/jdk-21
 export JAVA_HOME=/path/to/jdk-25
 ./gradlew build
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:test
-./gradlew -Ptarget=fabric :fabric:build --offline
+./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
 ./gradlew -Ptarget=fabric-26.3 :fabric-26.3:runClient
-./gradlew -Ptarget=forge :forge:runServer
+./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
 ```
 
 每个目标的主 JAR 位于 `targets/<目标>/build/libs/`，文件名形如 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>-<渠道>.jar`。带 `-sources`、`-javadoc` 或 `-api` 后缀的是部分目标提供的辅助产物。Fabric 26.3 使用无混淆的 Minecraft，主 JAR 由 `jar` 任务生成。Fabric 1.20.1 使用 `remapJar`。
@@ -38,21 +38,21 @@ export JAVA_HOME=/path/to/jdk-25
 - `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
 - [全局共享 Java](../shared/src/main/java/) 由七个目标直接编译。`shared/<组>/src/main/java/` 按目标清单分配给字节一致的实现，包含 `1.20.1`、`26.3`、`neoforge` 和 `neoforge-modern`（1.21.11、26.1.2、26.3）。在目标目录里维护有加载器或游戏接口差异的实现。
 - [共享资源](../shared/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
-- [Stonecutter 源码](../src/main/java/) 存放 Forge 和 Fabric 共用的 `ResourceUtil`。[控制器](../stonecutter.gradle.kts) 为 Fabric 26.3 生成 `Identifier` 版本。
+- Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。Fabric 26.3 从自己的目标目录编译 [`Identifier` 工具类](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
 
 ## 数据生成
 
 Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 和 26.3 在客户端数据任务中注册生成器，由 `runClientData` 写出文件。`runServerData` 可验证服务端数据入口。Forge 与 NeoForge 数据任务默认写入所选目标的 `src/generated/resources/`，提交前先检查生成差异。
 
 ```bash
-./gradlew -Ptarget=forge :forge:runData
+./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runData
 ./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:runData
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:runClientData
 ```
 
 ### Fabric 数据导出
 
-两个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 和 [26.3 的 `ModDataGen`](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
+两个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 和 [26.3 的 `ModDataGen`](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
 
 ```groovy
 gradle.projectsEvaluated {
@@ -69,7 +69,7 @@ gradle.projectsEvaluated {
 ```
 
 ```bash
-./gradlew -Ptarget=fabric :fabric:exportRetainedResources -I /path/to/export-fabric.gradle
+./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:exportRetainedResources -I /path/to/export-fabric.gradle
 ./gradlew -Ptarget=fabric-26.3 :fabric-26.3:exportRetainedResources -I /path/to/export-fabric.gradle
 ```
 
@@ -82,7 +82,7 @@ repositories { maven { url 'https://maven.nova-committee.cn/releases' } }
 dependencies { implementation fg.deobf("committee.nova.mods:avaritia-forge:${avaritia_version}") }
 ```
 
-本地开发时运行 `./gradlew -Ptarget=forge :forge:publishToMavenLocal`，再加入 `mavenLocal()`。
+本地开发时运行 `./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:publishToMavenLocal`，再加入 `mavenLocal()`。
 
 ## 维护分支
 
