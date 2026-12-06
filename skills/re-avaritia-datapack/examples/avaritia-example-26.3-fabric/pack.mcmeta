@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Re:Avaritia examples for 26.3-fabric",
+    "min_format": [
+      121,
+      0
+    ],
+    "max_format": [
+      121,
+      0
+    ]
+  }
+}

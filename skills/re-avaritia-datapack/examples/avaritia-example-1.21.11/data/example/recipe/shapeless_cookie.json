@@ -1,0 +1,12 @@
+{
+  "type": "avaritia:shapeless_table",
+  "tier": 2,
+  "ingredients": [
+    "minecraft:wheat",
+    "minecraft:cocoa_beans"
+  ],
+  "result": {
+    "id": "minecraft:cookie",
+    "count": 2
+  }
+}

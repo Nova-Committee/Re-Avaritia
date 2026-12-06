@@ -1,0 +1,11 @@
+{
+  "name": "example:chorus_fruit",
+  "displayName": "Chorus Fruit Singularity",
+  "overlayColor": "e1e1e1",
+  "underlayColor": "6c6c6c",
+  "count": 8,
+  "timeCost": 40,
+  "ingredient": "minecraft:chorus_fruit",
+  "enabled": true,
+  "recipeEnabled": true
+}
