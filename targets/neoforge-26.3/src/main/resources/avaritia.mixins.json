@@ -19,6 +19,7 @@
   ],
   "client": [
     "client.InfinityChestClickSnapshotMixin",
+    "client.InfinityChestItemAnimationMixin",
     "compat.JeiModIdHelperMixin",
     "client.RenderPassMixin",
     "client.RenderSystemMixin",

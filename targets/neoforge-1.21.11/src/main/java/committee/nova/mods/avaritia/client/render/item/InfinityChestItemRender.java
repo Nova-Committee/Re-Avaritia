@@ -39,7 +39,7 @@ public class InfinityChestItemRender implements NoDataSpecialModelRenderer {
         // 1.21.11's submitModel takes an explicit RenderType and resolved sprite instead of
         // the 26.1 Material + MaterialSet pair.
         output.submitModel(this.model, 0.0F, poseStack, INFINITY_CHEST_SPRITE.renderType(RenderTypes::entityCutout),
-                packedLight, packedOverlay, RainbowTintSource.currentColor(),
+                packedLight, packedOverlay, RainbowTintSource.infinityChestColor(),
                 this.sprites.get(INFINITY_CHEST_SPRITE), outlineColor, null);
     }
 

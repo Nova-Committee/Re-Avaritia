@@ -12,6 +12,11 @@ final class InfinityChestScreenLayout {
     static final int LOCK_BUTTON_Y = 151;
     static final int LOCK_TEXTURE_Y = 36;
 
+    static final int SCROLLBAR_THUMB_HEIGHT = 15;
+    static final int SCROLLBAR_THUMB_U = 303;
+    static final int SCROLLBAR_PRESSED_THUMB_U = 316;
+    static final int SCROLLBAR_THUMB_V = 72;
+
     private InfinityChestScreenLayout() {
     }
 

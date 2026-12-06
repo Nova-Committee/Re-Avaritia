@@ -35,7 +35,7 @@ public class InfinityChestItemRender implements NoDataSpecialModelRenderer {
     @Override
     public void submit(@NotNull PoseStack poseStack, @NotNull SubmitNodeCollector output, int packedLight, int packedOverlay, boolean hasFoilType, int outlineColor) {
         output.submitModel(this.model, 0.0F, poseStack, packedLight, packedOverlay,
-                RainbowTintSource.currentColor(), INFINITY_CHEST_SPRITE, this.sprites, outlineColor, null);
+                RainbowTintSource.infinityChestColor(), INFINITY_CHEST_SPRITE, this.sprites, outlineColor, null);
     }
 
     @Override

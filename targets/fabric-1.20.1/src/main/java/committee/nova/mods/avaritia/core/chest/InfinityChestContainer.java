@@ -51,16 +51,15 @@ public class InfinityChestContainer extends SimpleContainer {
             viewingObject.clear();
             viewingObject.addAll(sortedObject);
         } else {
-            int i = (int) Math.ceil(sortedObject.size() / WIDTH);
-            i -= HEIGHT;
-            int j = Math.round(i * (float) scrollTo);
+            int maximumRow = (sortedObject.size() + WIDTH - 1) / WIDTH - HEIGHT;
+            int row = (int) Math.round(maximumRow * scrollTo);
             if (offset != 0) {
-                j += offset;
-                j = Math.max(0, Math.min(i, j));
-                scrollTo = (double) j / (double) i;
+                row = Math.max(0, Math.min(maximumRow, row + offset));
+                scrollTo = (double) row / maximumRow;
             }
+            int firstSlot = row * WIDTH;
             viewingObject.clear();
-            viewingObject.addAll(sortedObject.subList(j * WIDTH, Math.min(sortedObject.size(), j * WIDTH + SIZE)));
+            viewingObject.addAll(sortedObject.subList(firstSlot, Math.min(sortedObject.size(), firstSlot + SIZE)));
         }
         updateDummySlots(true);
     }
