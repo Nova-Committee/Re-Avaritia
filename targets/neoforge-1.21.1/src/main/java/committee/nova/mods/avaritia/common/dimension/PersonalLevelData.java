@@ -22,13 +22,25 @@ public final class PersonalLevelData extends DerivedLevelData {
     private boolean daylightCycle;
     private boolean weatherCycle;
 
+    // Chunk generation may read this off the server thread.
+    private volatile boolean mobSpawning = true;
+
     public PersonalLevelData(WorldData worldData, ServerLevelData wrapped) {
         super(worldData, wrapped);
         this.gameTime = wrapped.getGameTime();
         this.dayTime = wrapped.getDayTime();
     }
 
+    void setMobSpawning(boolean enabled) {
+        mobSpawning = enabled;
+    }
+
+    public boolean allowsNaturalSpawning() {
+        return mobSpawning;
+    }
+
     public void apply(InfinityRingSettings settings, ServerLevel overworld) {
+        setMobSpawning(settings.mobSpawning);
         this.followTime = settings.time == InfinityRingSettings.TimeMode.FOLLOW;
         this.followWeather = settings.weather == InfinityRingSettings.WeatherMode.FOLLOW;
         this.daylightCycle = settings.time == InfinityRingSettings.TimeMode.CYCLE;

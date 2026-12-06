@@ -17,7 +17,8 @@ import java.util.UUID;
 
 /** Client actions for Infinity Ring create/control screens. */
 public record C2SInfinityRingPack(int action, int terrain, int time, int weather, int access,
-                                  String name, UUID owner) implements CustomPacketPayload {
+                                  String name, UUID owner, boolean generateStructures, boolean mobSpawning)
+        implements CustomPacketPayload {
     public static final int CREATE = 0;
     public static final int SET_MODES = 1;
     public static final int ADD_FRIEND = 2;
@@ -38,10 +39,27 @@ public record C2SInfinityRingPack(int action, int terrain, int time, int weather
                 buf.writeVarInt(packet.access);
                 buf.writeUtf(packet.name);
                 UUIDUtil.STREAM_CODEC.encode(buf, packet.owner);
+                if (packet.action == CREATE) {
+                    buf.writeBoolean(packet.generateStructures);
+                    buf.writeBoolean(packet.mobSpawning);
+                }
             },
-            buf -> new C2SInfinityRingPack(
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readUtf(), UUIDUtil.STREAM_CODEC.decode(buf)));
+            buf -> {
+                int action = buf.readVarInt();
+                int terrain = buf.readVarInt();
+                int time = buf.readVarInt();
+                int weather = buf.readVarInt();
+                int access = buf.readVarInt();
+                String name = buf.readUtf();
+                UUID owner = UUIDUtil.STREAM_CODEC.decode(buf);
+                boolean hasOptions = action == CREATE && buf.isReadable();
+                return new C2SInfinityRingPack(action, terrain, time, weather, access, name, owner,
+                        !hasOptions || buf.readBoolean(), !hasOptions || buf.readBoolean());
+            });
+
+    public C2SInfinityRingPack(int action, int terrain, int time, int weather, int access, String name, UUID owner) {
+        this(action, terrain, time, weather, access, name, owner, true, true);
+    }
 
     public static C2SInfinityRingPack of(int action, int terrain, int time, int weather, int access, String name, UUID owner) {
         return new C2SInfinityRingPack(action, terrain, time, weather, access, name, owner);
@@ -65,7 +83,7 @@ public record C2SInfinityRingPack(int action, int terrain, int time, int weather
                             InfinityRingSettings.Terrain.byId(packet.terrain),
                             InfinityRingSettings.TimeMode.byId(packet.time),
                             InfinityRingSettings.WeatherMode.byId(packet.weather),
-                            InfinityRingSettings.Access.byId(packet.access));
+                            InfinityRingSettings.Access.byId(packet.access), packet.generateStructures, packet.mobSpawning);
                     case SET_MODES -> InfinityRingDimensions.updateModes(player, packet.owner,
                             InfinityRingSettings.TimeMode.byId(packet.time),
                             InfinityRingSettings.WeatherMode.byId(packet.weather),

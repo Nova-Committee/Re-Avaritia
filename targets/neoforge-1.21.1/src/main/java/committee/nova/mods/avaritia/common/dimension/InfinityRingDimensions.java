@@ -119,6 +119,12 @@ public final class InfinityRingDimensions {
     public static boolean create(ServerPlayer player, InfinityRingSettings.Terrain terrain,
                                  InfinityRingSettings.TimeMode time, InfinityRingSettings.WeatherMode weather,
                                  InfinityRingSettings.Access access) {
+        return create(player, terrain, time, weather, access, true, true);
+    }
+
+    public static boolean create(ServerPlayer player, InfinityRingSettings.Terrain terrain,
+                                 InfinityRingSettings.TimeMode time, InfinityRingSettings.WeatherMode weather,
+                                 InfinityRingSettings.Access access, boolean generateStructures, boolean mobSpawning) {
         if (!holdingRing(player)) {
             return false;
         }
@@ -132,7 +138,9 @@ public final class InfinityRingDimensions {
         settings.time = time;
         settings.weather = weather;
         settings.access = access;
-        ServerLevel level = getOrCreateLevel(player.server, player.getUUID(), terrain);
+        settings.generateStructures = generateStructures;
+        settings.mobSpawning = mobSpawning;
+        ServerLevel level = getOrCreateLevel(player.server, player.getUUID(), settings);
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, player.server.overworld());
         }
@@ -153,7 +161,7 @@ public final class InfinityRingDimensions {
             teleportReturn(player);
             return;
         }
-        ServerLevel level = getOrCreateLevel(player.server, player.getUUID(), settings.terrain);
+        ServerLevel level = getOrCreateLevel(player.server, player.getUUID(), settings);
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, player.server.overworld());
         }
@@ -178,7 +186,7 @@ public final class InfinityRingDimensions {
             actor.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.denied"));
             return false;
         }
-        ServerLevel level = getOrCreateLevel(actor.server, owner.get(), settings.terrain);
+        ServerLevel level = getOrCreateLevel(actor.server, owner.get(), settings);
         return teleportToPersonalSpawn(actor, level, settings, !isPersonal(actor.level()));
     }
 
@@ -318,9 +326,12 @@ public final class InfinityRingDimensions {
         return true;
     }
 
-    private static ServerLevel getOrCreateLevel(MinecraftServer server, UUID owner, InfinityRingSettings.Terrain terrain) {
-        return DynamicDimensions.getOrCreate(server, InfinityRingKeys.levelKey(owner),
-                () -> DynamicDimensions.stemFor(server, terrain));
+    private static ServerLevel getOrCreateLevel(MinecraftServer server, UUID owner, InfinityRingSettings settings) {
+        InfinityRingSettings.Terrain terrain = settings == null ? InfinityRingSettings.Terrain.VOID : settings.terrain;
+        boolean generateStructures = settings == null || settings.generateStructures;
+        boolean mobSpawning = settings == null || settings.mobSpawning;
+        return DynamicDimensions.getOrCreate(server, InfinityRingKeys.levelKey(owner), mobSpawning,
+                () -> DynamicDimensions.stemFor(server, terrain, generateStructures));
     }
 
     public static void restoreMissingLevels(MinecraftServer server) {

@@ -19,6 +19,9 @@ public final class PersonalLevelData extends DerivedLevelData {
     private LevelData.RespawnData spawn;
     private long gameTime;
 
+    // Chunk generation may read this off the server thread.
+    private volatile boolean mobSpawning = true;
+
     public PersonalLevelData(WorldData worldData, ServerLevelData wrapped) {
         super(worldData, wrapped);
         this.gameTime = wrapped.getGameTime();
@@ -40,7 +43,16 @@ public final class PersonalLevelData extends DerivedLevelData {
      * forced DAY/NIGHT would need a dedicated registered WorldClock per dimension and is not
      * wired up yet, so this currently records nothing.
      */
+    void setMobSpawning(boolean enabled) {
+        mobSpawning = enabled;
+    }
+
+    public boolean allowsNaturalSpawning() {
+        return mobSpawning;
+    }
+
     public void apply(InfinityRingSettings settings, ServerLevel overworld) {
+        setMobSpawning(settings.mobSpawning);
     }
 
     public void copyClock(ServerLevelData current) {

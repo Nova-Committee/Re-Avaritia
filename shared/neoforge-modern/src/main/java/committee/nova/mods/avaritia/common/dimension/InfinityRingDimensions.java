@@ -125,6 +125,12 @@ public final class InfinityRingDimensions {
     public static boolean create(ServerPlayer player, InfinityRingSettings.Terrain terrain,
                                  InfinityRingSettings.TimeMode time, InfinityRingSettings.WeatherMode weather,
                                  InfinityRingSettings.Access access) {
+        return create(player, terrain, time, weather, access, true, true);
+    }
+
+    public static boolean create(ServerPlayer player, InfinityRingSettings.Terrain terrain,
+                                 InfinityRingSettings.TimeMode time, InfinityRingSettings.WeatherMode weather,
+                                 InfinityRingSettings.Access access, boolean generateStructures, boolean mobSpawning) {
         if (!holdingRing(player)) {
             return false;
         }
@@ -139,7 +145,9 @@ public final class InfinityRingDimensions {
         settings.time = time;
         settings.weather = weather;
         settings.access = access;
-        ServerLevel level = getOrCreateLevel(server, player.getUUID(), terrain);
+        settings.generateStructures = generateStructures;
+        settings.mobSpawning = mobSpawning;
+        ServerLevel level = getOrCreateLevel(server, player.getUUID(), settings);
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, server.overworld(), level);
         }
@@ -332,13 +340,15 @@ public final class InfinityRingDimensions {
 
     public static ServerLevel getOrCreateLevel(MinecraftServer server, UUID owner) {
         InfinityRingSettings settings = InfinityRingSavedData.get(server).settings(owner);
-        InfinityRingSettings.Terrain terrain = settings == null ? InfinityRingSettings.Terrain.VOID : settings.terrain;
-        return getOrCreateLevel(server, owner, terrain);
+        return getOrCreateLevel(server, owner, settings);
     }
 
-    private static ServerLevel getOrCreateLevel(MinecraftServer server, UUID owner, InfinityRingSettings.Terrain terrain) {
-        return DynamicDimensions.getOrCreate(server, InfinityRingKeys.levelKey(owner),
-                () -> DynamicDimensions.stemFor(server, terrain));
+    private static ServerLevel getOrCreateLevel(MinecraftServer server, UUID owner, InfinityRingSettings settings) {
+        InfinityRingSettings.Terrain terrain = settings == null ? InfinityRingSettings.Terrain.VOID : settings.terrain;
+        boolean generateStructures = settings == null || settings.generateStructures;
+        boolean mobSpawning = settings == null || settings.mobSpawning;
+        return DynamicDimensions.getOrCreate(server, InfinityRingKeys.levelKey(owner), mobSpawning,
+                () -> DynamicDimensions.stemFor(server, terrain, generateStructures));
     }
 
     public static void restoreMissingLevels(MinecraftServer server) {
