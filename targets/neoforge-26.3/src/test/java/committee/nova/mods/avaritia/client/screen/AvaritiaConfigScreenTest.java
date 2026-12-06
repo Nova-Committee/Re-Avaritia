@@ -31,7 +31,6 @@ class AvaritiaConfigScreenTest {
             "src/main/java/committee/nova/mods/avaritia/client/AvaritiaClientMod.java");
     private static final Pattern CONFIG_ENTRY = Pattern.compile(
             "add(?:Boolean|Int|Double|List)Entry\\(\\s*\"[^\"]+\"\\s*,\\s*ModConfig\\.([A-Za-z0-9_]+)");
-    private static final Pattern CATEGORY_ENTRY = Pattern.compile("addCategoryHeader\\(\\s*\"");
 
     @Test
     void configScreenContainsEveryRegisteredConfigValueExactlyOnce() throws IOException {
@@ -43,8 +42,13 @@ class AvaritiaConfigScreenTest {
             assertTrue(actual.add(matcher.group(1)), "配置界面重复注册了配置项: " + matcher.group(1));
         }
 
-        assertEquals(4, CATEGORY_ENTRY.matcher(source).results().count(),
-                "配置界面应保留 tools、emc、channel、misc 四个分类");
+        var categories = new java.util.ArrayList<String>();
+        Matcher headers = Pattern.compile("addCategoryHeader\\(\\s*\"config\\.avaritia\\.category\\.([a-z_]+)\"").matcher(source);
+        while (headers.find()) {
+            categories.add(headers.group(1));
+        }
+        assertEquals(java.util.List.of("general", "tools", "black_hole", "machines_storage", "equipment",
+                "companions", "world", "emc"), categories);
         assertEquals(expected, actual, "配置界面必须展示 ModConfig 中的全部配置项");
     }
 
