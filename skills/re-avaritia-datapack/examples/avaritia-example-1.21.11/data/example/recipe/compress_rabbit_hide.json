@@ -1,0 +1,10 @@
+{
+  "type": "avaritia:compressor",
+  "ingredient": "minecraft:rabbit_hide",
+  "result": {
+    "id": "minecraft:leather",
+    "count": 1
+  },
+  "inputCount": 4,
+  "timeCost": 40
+}

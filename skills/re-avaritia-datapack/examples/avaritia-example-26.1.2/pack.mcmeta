@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Re:Avaritia examples for 26.1.2",
+    "min_format": [
+      101,
+      1
+    ],
+    "max_format": [
+      101,
+      1
+    ]
+  }
+}
