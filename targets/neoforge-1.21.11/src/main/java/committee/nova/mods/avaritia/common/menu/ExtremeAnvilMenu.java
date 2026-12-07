@@ -58,11 +58,13 @@ public class ExtremeAnvilMenu extends AnvilMenu {
             return;
         }
 
+        // Clearing the left slot recalculates the result and can reset the material cost.
+        int materialCost = this.repairItemCountCost;
         this.inputSlots.setItem(0, ItemStack.EMPTY);
-        if (this.repairItemCountCost > 0) {
+        if (materialCost > 0) {
             ItemStack material = this.inputSlots.getItem(1);
-            if (!material.isEmpty() && material.getCount() > this.repairItemCountCost) {
-                material.shrink(this.repairItemCountCost);
+            if (!material.isEmpty() && material.getCount() > materialCost) {
+                material.shrink(materialCost);
                 this.inputSlots.setItem(1, material);
             } else {
                 this.inputSlots.setItem(1, ItemStack.EMPTY);
