@@ -24,7 +24,7 @@ class PackResourceLifecycleTest {
 
     @Test
     void registrationKeepsKnownPackIdentity() {
-        var knownPack = Optional.of(new KnownPack("avaritia", "data", "1.4.4"));
+        var knownPack = Optional.of(new KnownPack("avaritia", "data", "fixture-version"));
         var original = new RegistrationInfo(knownPack, Lifecycle.experimental());
         var registration = PackResourceHandler.builtinDamageRegistration(original, INFINITY_DAMAGE, "mod/avaritia/1");
         assertSame(Lifecycle.stable(), registration.lifecycle());

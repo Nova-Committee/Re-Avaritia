@@ -29,9 +29,9 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
 ```
 
-Each target writes its main JAR to `targets/<target>/build/libs/`. The main JAR follows `Re-Avaritia-<loader>-<game>-<mod-version>-<channel>.jar`. `-sources`, `-javadoc` and `-api` identify supplementary artifacts when the target produces them. Fabric 26.3 uses unobfuscated Minecraft and builds its main JAR with `jar`. Use `remapJar` on Fabric 1.20.1.
+Each target writes `Re-Avaritia-<loader>-<game>-<mod-version>.jar` to `targets/<target>/build/libs/`. The root `gradle.properties` supplies `mod_version` for all targets. Supplementary artifacts use the same name with `-sources`, `-javadoc` or `-api` before `.jar` where provided. Fabric 26.3 uses unobfuscated Minecraft and builds its main JAR with `jar`. Fabric 1.20.1 uses `remapJar`.
 
-The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job selects one node and uploads its JARs and JUnit XML. Run `./scripts/build-targets.sh --matrix` to print the CI matrix or `./scripts/build-targets.sh forge-1.20.1` to build that target. Earlier release workflows are in the [maintenance branch history](#maintenance-branches).
+The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job builds one target and archives its JARs and JUnit XML. Push builds run for `pilot/stonecutter`, `main` and release tags with names beginning with `v` followed by a digit. Pull requests and manual dispatch can also run the workflow. For a release, take the seven main JARs from the tag's build artifacts. Earlier automatic publishing workflows are in the [maintenance branch history](#maintenance-branches). Run `./scripts/build-targets.sh --matrix` to print the CI matrix or `./scripts/build-targets.sh forge-1.20.1` to build that target.
 
 ## Source ownership
 
@@ -75,7 +75,7 @@ gradle.projectsEvaluated {
 
 ## Forge addon dependencies
 
-For a Forge 1.20.1 addon built with ForgeGradle, set `avaritia_version` to the full artifact version, for example `1.20.1-1.4.4-release`.
+For a Forge 1.20.1 addon built with ForgeGradle, set `avaritia_version` to the Maven coordinate version, for example `1.20.1-1.4.5-release`.
 
 ```groovy
 repositories { maven { url 'https://maven.nova-committee.cn/releases' } }

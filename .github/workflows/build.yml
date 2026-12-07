@@ -3,7 +3,8 @@ name: Build and test
 on:
   pull_request:
   push:
-    branches: ['**']
+    branches: [main, 'pilot/stonecutter']
+    tags: ['v[0-9]*']
   workflow_dispatch:
 
 permissions:
@@ -67,7 +68,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}-jars
-          path: targets/${{ matrix.target }}/build/libs/*.jar
+          path: targets/${{ matrix.target }}/build/libs/Re-Avaritia-${{ matrix.target }}-*.jar
           if-no-files-found: error
       - name: Archive test results
         if: always()
