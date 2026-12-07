@@ -54,7 +54,7 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
         titleLabelX = 8;
         titleLabelY = 5;
         inventoryLabelX = 23;
-        inventoryLabelY = 177;
+        inventoryLabelY = 193;
     }
 
     @Override

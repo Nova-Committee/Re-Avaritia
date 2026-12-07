@@ -66,7 +66,8 @@ public class InfinityChestBlockRender implements BlockEntityRenderer<InfinityChe
         f1 = 1.0F - f1;
         f1 = 1.0F - f1 * f1 * f1;
         int i = new BrightnessCombiner<>().acceptNone().get(pPackedLight);
-        VertexConsumer vertexconsumer = new Material(Sheets.CHEST_SHEET, Const.rl("block/chest/infinity_chest")).buffer(pBuffer, RenderType::entityCutout);
+        String texture = flag ? "block/chest/infinity_chest" : "block/chest/infinity_chest_item";
+        VertexConsumer vertexconsumer = new Material(Sheets.CHEST_SHEET, Const.rl(texture)).buffer(pBuffer, RenderType::entityCutout);
         this.render(pPoseStack, vertexconsumer, this.lid, this.lock, this.bottom, f1, i, pPackedOverlay);
         pPoseStack.popPose();
     }

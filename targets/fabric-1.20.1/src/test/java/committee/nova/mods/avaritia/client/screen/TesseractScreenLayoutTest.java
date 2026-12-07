@@ -20,16 +20,16 @@ class TesseractScreenLayoutTest {
         BufferedImage atlas = atlas();
         for (boolean crafting : new boolean[]{false, true}) {
             BufferedImage panel = compose(atlas, crafting);
-            // Menu inventory rows start at 195; hotbar starts at 258. Both use atlas offset +67.
-            for (int y = 192; y < HEIGHT; y++) {
+            // Inventory and hotbar move together by 16 pixels, keeping their atlas alignment.
+            for (int y = 208; y < HEIGHT; y++) {
                 for (int x = 0; x < WIDTH; x++) {
-                    assertEquals(atlas.getRGB(x, y - 67), panel.getRGB(x, y),
+                    assertEquals(atlas.getRGB(x, y - 83), panel.getRGB(x, y),
                             "Inventory atlas mismatch at " + x + "," + y + ", crafting=" + crafting);
                 }
             }
-            assertEquals(0xFF8B8B8B, panel.getRGB(24, 259));
+            assertEquals(0xFF8B8B8B, panel.getRGB(24, 275));
             assertEquals(0xFF000000, panel.getRGB(100, HEIGHT - 1));
-            assertTrue(258 + 16 <= HEIGHT, "Hotbar must be inside the clickable panel");
+            assertTrue(274 + 16 <= HEIGHT, "Hotbar must be inside the clickable panel");
             // The offhand frame ends at x=23; the text area to its right remains blank.
             for (int y = INVENTORY_TITLE_Y; y < INVENTORY_TITLE_Y + 9; y++) {
                 for (int x = INVENTORY_TITLE_X + 1; x < INVENTORY_TITLE_X + 49; x++) {

@@ -42,11 +42,11 @@ public class C2SSetChannelPack {
         context.get().enqueueWork(() -> {
             ServerPlayer player = context.get().getSender();
             if (player == null) return;
-            if (!(player.containerMenu instanceof TesseractChannelMenu) || player.containerMenu.containerId != containerId || type < 0 || type > 2 || id < 0) return;
-            if (!player.containerMenu.stillValid(player)) {
-                Const.LOGGER.debug("Player {} interacted with invalid menu {}", player, player.containerMenu);
+            if (!(player.containerMenu instanceof TesseractChannelMenu menu) || menu.containerId != containerId || type < 0 || type > 2 || id < 0) return;
+            if (!menu.stillValid(player)) {
+                Const.LOGGER.debug("Player {} interacted with invalid menu {}", player, menu);
             } else {
-                ((TesseractChannelMenu) player.containerMenu).setChannel(type, id);
+                menu.confirmChannel(player, type, id);
             }
         });
         context.get().setPacketHandled(true);

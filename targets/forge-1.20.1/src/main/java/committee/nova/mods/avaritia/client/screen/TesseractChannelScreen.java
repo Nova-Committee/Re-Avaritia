@@ -108,7 +108,8 @@ public class TesseractChannelScreen extends AbstractContainerScreen<TesseractCha
     }
 
     private void openAddDialog() {
-        PortableUi.prompt(this, Component.translatable("gui.avaritia.addChannel.tip2"), "默认的频道", 64, false,
+        PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.create"),
+                Component.translatable("gui.avaritia.tesseract.channel.default").getString(), 64, false,
                 input -> NetworkHandler.CHANNEL.send(PacketDistributor.SERVER.noArg(),
                         new C2SAddChannelPack(input, hasShiftDown())));
     }

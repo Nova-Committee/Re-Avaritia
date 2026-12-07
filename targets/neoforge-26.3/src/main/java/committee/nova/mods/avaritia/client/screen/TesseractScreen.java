@@ -7,6 +7,7 @@ import committee.nova.mods.avaritia.common.container.InfinityChestContainer;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import committee.nova.mods.avaritia.common.net.channel.C2SChannelFilterPack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
+import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -64,26 +65,26 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
 
         UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.isCraftingMode()), () -> CRAFTING_ICON_TEXTURE_Y, 1,
-                Component.translatable("gui.avaritia.tesseract.button.craft")), "tesseract.crafting");
+                null), "tesseract.crafting");
         UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.isLocked()), () -> LOCK_ICON_TEXTURE_Y, 0,
-                Component.translatable("gui.avaritia.tesseract.button.lock")), "tesseract.lock");
+                Component.translatable("gui.avaritia.owner", menu.player().getName())), "tesseract.lock");
         UiInspector.name(addLegacyButton(CONTROL_X, CHANNEL_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> ICON_TEXTURE_X, () -> CHANNEL_ICON_TEXTURE_Y, 5,
-                Component.translatable("gui.avaritia.tesseract.button.channel")), "tesseract.channel");
+                Component.translatable("gui.avaritia.channel.tip1", ClientChannelManager.getInstance().channel().data().name())), "tesseract.channel");
         UiInspector.name(addLegacyButton(CONTROL_X, SORT_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> ICON_TEXTURE_X, () -> sortTextureY(menu.sortType()), -1,
-                Component.translatable("gui.avaritia.tesseract.button.sort")), "tesseract.sort");
+                Component.translatable("gui.avaritia.sort.tip1")), "tesseract.sort");
         UiInspector.name(addLegacyButton(CONTROL_X, VIEW_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> ICON_TEXTURE_X, () -> viewTextureY(menu.viewType()), 4,
-                Component.translatable("gui.avaritia.tesseract.button.view")), "tesseract.view");
+                Component.translatable("gui.avaritia.view.all")), "tesseract.view");
 
         craftingButtons.add(UiInspector.name(addCraftButton(CRAFT_BUTTON_X, CRAFT_TO_CHANNEL_Y,
-                CRAFT_TO_CHANNEL_TEXTURE_Y, 6, Component.translatable("gui.avaritia.tesseract.craft.channel_short")), "tesseract.craft.channel"));
+                CRAFT_TO_CHANNEL_TEXTURE_Y, 6, Component.translatable("gui.avaritia.craft.channel")), "tesseract.craft.channel"));
         craftingButtons.add(UiInspector.name(addCraftButton(CRAFT_BUTTON_X, CRAFT_TO_INVENTORY_Y,
-                CRAFT_TO_INVENTORY_TEXTURE_Y, 10, Component.translatable("gui.avaritia.tesseract.craft.inventory_short")), "tesseract.craft.inventory"));
+                CRAFT_TO_INVENTORY_TEXTURE_Y, 10, Component.translatable("gui.avaritia.craft.inv")), "tesseract.craft.inventory"));
         craftingButtons.add(UiInspector.name(addCraftButton(CRAFT_BUTTON_X, CRAFT_AND_DROP_Y,
-                CRAFT_AND_DROP_TEXTURE_Y, 14, Component.translatable("gui.avaritia.tesseract.craft.drop_short")), "tesseract.craft.drop"));
+                CRAFT_AND_DROP_TEXTURE_Y, 14, Component.translatable("gui.avaritia.craft.drop")), "tesseract.craft.drop"));
         updateCraftingButtons();
     }
 
@@ -91,7 +92,9 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
                                    IntSupplier textureY, int id, Component tooltip) {
         LegacyButton button = new LegacyButton(leftPos + x, topPos + y, width, height, textureX, textureY,
                 () -> sendMenuButton(id == -1 && isShiftDown() ? 3 : id == -1 ? 2 : id));
-        button.setTooltip(Tooltip.create(tooltip));
+        if (tooltip != null) {
+            button.setTooltip(Tooltip.create(tooltip));
+        }
         return addRenderableWidget(button);
     }
 

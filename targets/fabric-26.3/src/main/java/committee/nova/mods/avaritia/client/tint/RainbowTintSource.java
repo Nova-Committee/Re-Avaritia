@@ -11,28 +11,14 @@ import java.awt.Color;
 
 public record RainbowTintSource() implements ItemTintSource {
     private static final long CYCLE_MILLIS = 18_000L;
-    // Match the 64-tick loop of the legacy chest texture.
-    private static final long INFINITY_CHEST_CYCLE_MILLIS = 3_200L;
     public static final MapCodec<RainbowTintSource> CODEC = MapCodec.unit(RainbowTintSource::new);
 
     public static int currentColor() {
         return colorAt(System.currentTimeMillis());
     }
 
-    public static int infinityChestColor() {
-        return infinityChestColorAt(System.currentTimeMillis());
-    }
-
-    static int infinityChestColorAt(long timeMillis) {
-        return colorAt(timeMillis, INFINITY_CHEST_CYCLE_MILLIS);
-    }
-
     static int colorAt(long timeMillis) {
-        return colorAt(timeMillis, CYCLE_MILLIS);
-    }
-
-    private static int colorAt(long timeMillis, long cycleMillis) {
-        float hue = Math.floorMod(timeMillis, cycleMillis) / (float) cycleMillis;
+        float hue = Math.floorMod(timeMillis, CYCLE_MILLIS) / (float) CYCLE_MILLIS;
         return Color.HSBtoRGB(hue, 1.0F, 1.0F);
     }
 

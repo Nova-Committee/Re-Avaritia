@@ -3,13 +3,13 @@ package committee.nova.mods.avaritia.client.screen;
 /** 1.20.1 超立方体主界面的布局与材质坐标契约。 */
 final class TesseractScreenLayout {
     static final int WIDTH = 218;
-    static final int HEIGHT = 262;
+    static final int HEIGHT = 278;
 
     static final int SEARCH_X = 104;
     static final int SEARCH_Y = 4;
     static final int SEARCH_WIDTH = 90;
     static final int SEARCH_HEIGHT = 12;
-    static final int INVENTORY_LABEL_Y = 174;
+    static final int INVENTORY_LABEL_Y = 190;
 
     static final int CONTROL_X = 198;
     static final int CONTROL_SIZE = 16;
@@ -46,8 +46,9 @@ final class TesseractScreenLayout {
             new BackgroundSlice(119, 17, 51),
             new BackgroundSlice(170, 122, 6),
             new BackgroundSlice(176, 122, 6),
-            new BackgroundSlice(182, 125, 54),
-            new BackgroundSlice(236, 190, 26)
+            new BackgroundSlice(182, 216, 16),
+            new BackgroundSlice(198, 125, 54),
+            new BackgroundSlice(252, 190, 26)
     };
 
     private static final BackgroundSlice[] CRAFTING_BACKGROUND = {
@@ -55,8 +56,9 @@ final class TesseractScreenLayout {
             new BackgroundSlice(68, 17, 51),
             new BackgroundSlice(119, 17, 14),
             new BackgroundSlice(133, 69, 49),
-            new BackgroundSlice(182, 125, 54),
-            new BackgroundSlice(236, 190, 26)
+            new BackgroundSlice(182, 216, 16),
+            new BackgroundSlice(198, 125, 54),
+            new BackgroundSlice(252, 190, 26)
     };
 
     private TesseractScreenLayout() {

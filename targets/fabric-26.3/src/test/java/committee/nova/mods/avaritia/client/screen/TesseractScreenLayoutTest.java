@@ -1,6 +1,5 @@
 package committee.nova.mods.avaritia.client.screen;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +11,6 @@ import java.io.InputStream;
 import static committee.nova.mods.avaritia.client.screen.TesseractScreenLayout.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled("26.3 移植后背景切片定义已改变，断言需要重新计算")
 @DisplayName("超立方体标题与完整背景")
 class TesseractScreenLayoutTest {
 
@@ -22,18 +20,16 @@ class TesseractScreenLayoutTest {
         BufferedImage atlas = atlas();
         for (boolean crafting : new boolean[]{false, true}) {
             BufferedImage panel = compose(atlas, crafting);
-            // Menu inventory rows start at 195; hotbar starts at 258. Both use atlas offset +67.
-            for (int y = 192; y < HEIGHT; y++) {
+            for (int y = 198; y < HEIGHT; y++) {
+                int sourceY = y < 252 ? 125 + y - 198 : 190 + y - 252;
                 for (int x = 0; x < WIDTH; x++) {
-                    assertEquals(atlas.getRGB(x, y - 67), panel.getRGB(x, y),
+                    assertEquals(atlas.getRGB(x, sourceY), panel.getRGB(x, y),
                             "Inventory atlas mismatch at " + x + "," + y + ", crafting=" + crafting);
                 }
             }
-            assertEquals(0xFF8B8B8B, panel.getRGB(24, 259));
+            assertEquals(0xFF8B8B8B, panel.getRGB(24, 254));
             assertEquals(0xFF000000, panel.getRGB(100, HEIGHT - 1));
-            assertTrue(258 + 16 <= HEIGHT, "Hotbar must be inside the clickable panel");
-            // The offhand frame ends at x=23; the text area to its right remains blank.
-            // 26.3 布局类只保留 INVENTORY_LABEL_Y，标题行即标签行的 9px 高度
+            assertEquals(254, VIEW_Y, "Bottom control must line up with the hotbar frame");
             for (int y = INVENTORY_LABEL_Y; y < INVENTORY_LABEL_Y + 9; y++) {
                 for (int x = 24; x < 72; x++) {
                     assertEquals(0xFFC6C6C6, panel.getRGB(x, y), "Inventory title background must remain blank");
@@ -47,9 +43,9 @@ class TesseractScreenLayoutTest {
     void craftingModuleKeepsOriginalTextureCoordinates() throws IOException {
         BufferedImage atlas = atlas();
         BufferedImage panel = compose(atlas, true);
-        for (int y = 136; y < 192; y++) {
+        for (int y = 136; y < 182; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                assertEquals(atlas.getRGB(x, y - 67), panel.getRGB(x, y));
+                assertEquals(atlas.getRGB(x, y - 64), panel.getRGB(x, y));
             }
         }
     }
