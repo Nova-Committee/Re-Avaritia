@@ -70,9 +70,110 @@ jobs:
           name: ${{ matrix.target }}-jars
           path: targets/${{ matrix.target }}/build/libs/Re-Avaritia-${{ matrix.target }}-*.jar
           if-no-files-found: error
+          overwrite: true
       - name: Archive test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}-tests
           path: targets/${{ matrix.target }}/build/test-results/test/TEST-*.xml
+          overwrite: true
+
+  prepare-release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.stage.outputs.version }}
+      targets: ${{ steps.stage.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-jars'
+          path: release-input
+      - name: Verify and stage the seven main JARs
+        id: stage
+        run: python scripts/prepare-release.py "$GITHUB_REF_NAME" release-input release-assets >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+          if-no-files-found: error
+          overwrite: true
+
+  github-release:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: github-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets
+      - name: Publish the unified GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/publish-github-release.sh "$GITHUB_REF_NAME" release-assets
+
+  publish-platforms:
+    name: ${{ matrix.platform }} / ${{ matrix.target.target }}
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [curseforge, modrinth]
+        target: ${{ fromJSON(needs.prepare-release.outputs.targets) }}
+    env:
+      MC_VERSION: ${{ matrix.target.game_version }}
+      MOD_LOADER: ${{ matrix.target.loader }}
+      RELEASE_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.target.target }}-jars
+          path: release-input
+      - name: Verify the selected JAR
+        env:
+          JAR_NAME: ${{ matrix.target.filename }}
+          JAR_SHA256: ${{ matrix.target.sha256 }}
+        run: printf '%s  release-input/%s\n' "$JAR_SHA256" "$JAR_NAME" | sha256sum --check --strict
+      - name: Verify the platform credential and version catalog
+        env:
+          MODRINTH_TOKEN: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          CURSEFORGE_TOKEN: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+        run: bash scripts/check-release-platform.sh "$RELEASE_PLATFORM" "$MC_VERSION" "$MOD_LOADER"
+      - name: Publish one loader and Minecraft version
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          modrinth-id: QeB3NRC5
+          modrinth-token: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: '623969'
+          curseforge-token: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          files: release-input/${{ matrix.target.filename }}
+          name: Re:Avaritia ${{ needs.prepare-release.outputs.version }} (${{ matrix.target.target }})
+          version: ${{ needs.prepare-release.outputs.version }}+${{ matrix.target.target }}
+          version-type: release
+          loaders: ${{ matrix.target.loader }}
+          game-versions: ${{ matrix.target.game_version }}
+          game-version-filter: none
+          changelog: Release notes at https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          retry-attempts: 1
+          fail-mode: fail
