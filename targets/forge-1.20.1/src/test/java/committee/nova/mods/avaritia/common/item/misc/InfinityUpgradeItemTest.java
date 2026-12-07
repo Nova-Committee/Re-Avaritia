@@ -3,25 +3,20 @@ package committee.nova.mods.avaritia.common.item.misc;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class InfinityUpgradeItemTest {
@@ -41,50 +36,47 @@ class InfinityUpgradeItemTest {
     void makeStackAndPlayer() {
         player = mock(Player.class);
         abilities = new Abilities();
-        when(player.level()).thenReturn(mock(Level.class));
         when(player.getAbilities()).thenReturn(abilities);
-        when(player.getRandom()).thenReturn(RandomSource.create());
         stack = new ItemStack(Items.FLINT_AND_STEEL);
     }
 
     @Test
-    void chargesEachTierAndBreaksAtTheLimitInTheMainHand() {
+    void chargesEachTierAndKeepsTheExhaustedStack() {
         int limit = stack.getMaxDamage();
         stack.setDamageValue(limit - 6);
 
-        InfinityUpgradeItem.damageUpgrade(stack, 1, player, InteractionHand.MAIN_HAND);
+        InfinityUpgradeItem.damageUpgrade(stack, 1, player);
         assertEquals(limit - 5, stack.getDamageValue());
-        InfinityUpgradeItem.damageUpgrade(stack, 1, player, InteractionHand.MAIN_HAND);
+        InfinityUpgradeItem.damageUpgrade(stack, 1, player);
         assertEquals(limit - 4, stack.getDamageValue());
-        verify(player, never()).broadcastBreakEvent(any(InteractionHand.class));
+        InfinityUpgradeItem.damageUpgrade(stack, 4, player);
 
-        InfinityUpgradeItem.damageUpgrade(stack, 4, player, InteractionHand.MAIN_HAND);
-        assertTrue(stack.isEmpty());
-        verify(player).broadcastBreakEvent(InteractionHand.MAIN_HAND);
+        assertEquals(1, stack.getCount());
+        assertEquals(limit, stack.getDamageValue());
     }
 
     @Test
-    void breaksInsteadOfLeavingNegativeDurabilityAndReportsTheOffHand() {
+    void lastUpgradeClampsDamageWhenItsCostExceedsRemainingDurability() {
         stack.setDamageValue(stack.getMaxDamage() - 1);
 
-        InfinityUpgradeItem.damageUpgrade(stack, 4, player, InteractionHand.OFF_HAND);
+        InfinityUpgradeItem.damageUpgrade(stack, 4, player);
 
-        assertTrue(stack.isEmpty());
-        verify(player).broadcastBreakEvent(InteractionHand.OFF_HAND);
+        assertEquals(1, stack.getCount());
+        assertEquals(stack.getMaxDamage(), stack.getDamageValue());
     }
 
     @Test
-    void removesAlreadyExhaustedLegacyStackEvenWithUnbreaking() {
-        RandomSource random = mock(RandomSource.class);
-        when(player.getRandom()).thenReturn(random);
-        when(random.nextInt(4)).thenReturn(1);
+    void normalizesOverflowAndRemovesOnlyTheUnbreakableFlag() {
         stack.setDamageValue(stack.getMaxDamage() + 3);
-        stack.enchant(Enchantments.UNBREAKING, 3);
+        stack.getOrCreateTag().putBoolean("Unbreakable", true);
+        stack.getOrCreateTag().putString("marker", "keep");
 
-        InfinityUpgradeItem.damageUpgrade(stack, 4, player, InteractionHand.OFF_HAND);
+        InfinityUpgradeItem.normalizeStack(stack);
 
-        assertTrue(stack.isEmpty());
-        verify(player).broadcastBreakEvent(InteractionHand.OFF_HAND);
+        assertFalse(stack.getOrCreateTag().contains("Unbreakable"));
+        assertEquals("keep", stack.getOrCreateTag().getString("marker"));
+        assertEquals(stack.getMaxDamage(), stack.getDamageValue());
+        assertEquals(1, stack.getCount());
     }
 
     @Test
@@ -93,10 +85,23 @@ class InfinityUpgradeItemTest {
         int damage = stack.getMaxDamage() - 1;
         stack.setDamageValue(damage);
 
-        InfinityUpgradeItem.damageUpgrade(stack, 4, player, InteractionHand.MAIN_HAND);
+        InfinityUpgradeItem.damageUpgrade(stack, 4, player);
 
         assertEquals(1, stack.getCount());
         assertEquals(damage, stack.getDamageValue());
-        verify(player, never()).broadcastBreakEvent(any(InteractionHand.class));
+    }
+
+    @Test
+    void unbreakingRollsForEachPointBeforeClamping() {
+        RandomSource random = mock(RandomSource.class);
+        when(player.getRandom()).thenReturn(random);
+        when(random.nextInt(4)).thenReturn(1, 1, 1, 0);
+        stack.enchant(Enchantments.UNBREAKING, 3);
+        stack.setDamageValue(stack.getMaxDamage() - 1);
+
+        InfinityUpgradeItem.damageUpgrade(stack, 4, player);
+
+        assertEquals(stack.getMaxDamage(), stack.getDamageValue());
+        assertEquals(1, stack.getCount());
     }
 }

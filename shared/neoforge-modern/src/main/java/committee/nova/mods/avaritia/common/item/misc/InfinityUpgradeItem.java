@@ -8,14 +8,17 @@ import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.enums.CollectorTier;
 import committee.nova.mods.avaritia.init.registry.enums.CompressorTier;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 
 /**
@@ -29,8 +32,7 @@ public class InfinityUpgradeItem extends ResourceItem {
         super(ModRarities.LEGEND.getValue(), true,
                 ModItems.properties()
                         .durability(16)
-
-                );
+                        .repairable(ModItems.star_fuel.get()));
     }
 
     @Override
@@ -38,11 +40,17 @@ public class InfinityUpgradeItem extends ResourceItem {
         return false;
     }
 
+
     @Override
-    public boolean isCombineRepairable(@NonNull ItemStack stack) {
-        return stack.is(ModItems.star_fuel.get());
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
+        normalizeStack(stack);
     }
 
+    static void normalizeStack(ItemStack stack) {
+        if (stack.has(DataComponents.UNBREAKABLE)) {
+            stack.remove(DataComponents.UNBREAKABLE);
+        }
+    }
 
     @Override
     public @NotNull InteractionResult useOn(@NotNull UseOnContext pContext) {
@@ -52,6 +60,13 @@ public class InfinityUpgradeItem extends ResourceItem {
         var tile = pContext.getLevel().getBlockEntity(pContext.getClickedPos());
         var player = pContext.getPlayer();
         var itemInHand = pContext.getItemInHand();
+        if (player instanceof ServerPlayer && player.isCrouching()
+                && (tile instanceof NeutronCollectorTile || tile instanceof NeutronCompressorTile)) {
+            normalizeStack(itemInHand);
+            if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
+                return InteractionResult.FAIL;
+            }
+        }
         if (tile instanceof NeutronCompressorTile compressorTile && player instanceof ServerPlayer serverPlayer && serverPlayer.isCrouching()) {
             switch (compressorTile.getTier()) {
                 case DEFAULT -> {
@@ -59,10 +74,7 @@ public class InfinityUpgradeItem extends ResourceItem {
                     level.setBlockAndUpdate(blockpos, ModBlocks.dense_neutron_compressor.get().withPropertiesOf(blockstate));
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
                     compressorTile.setSideConfiguration(compressorTile.getSideConfiguration());
-                    itemInHand.setDamageValue(itemInHand.getDamageValue() + 1);
-                    if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
-                        itemInHand.shrink(1);
-                    }
+                    itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 case DENSE -> {
@@ -70,10 +82,7 @@ public class InfinityUpgradeItem extends ResourceItem {
                     level.setBlockAndUpdate(blockpos, ModBlocks.denser_neutron_compressor.get().withPropertiesOf(blockstate));
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
                     compressorTile.setSideConfiguration(compressorTile.getSideConfiguration());
-                    itemInHand.setDamageValue(itemInHand.getDamageValue() + 1);
-                    if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
-                        itemInHand.shrink(1);
-                    }
+                    itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 case DENSER -> {
@@ -81,10 +90,7 @@ public class InfinityUpgradeItem extends ResourceItem {
                     level.setBlockAndUpdate(blockpos, ModBlocks.densest_neutron_compressor.get().withPropertiesOf(blockstate));
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
                     compressorTile.setSideConfiguration(compressorTile.getSideConfiguration());
-                    itemInHand.setDamageValue(itemInHand.getDamageValue() + 1);
-                    if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
-                        itemInHand.shrink(1);
-                    }
+                    itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 default -> {
@@ -98,10 +104,7 @@ public class InfinityUpgradeItem extends ResourceItem {
                     level.setBlockAndUpdate(blockpos, ModBlocks.dense_neutron_collector.get().withPropertiesOf(blockstate));
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
                     collectorTile.setSideConfiguration(collectorTile.getSideConfiguration());
-                    itemInHand.setDamageValue(itemInHand.getDamageValue() + 1);
-                    if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
-                        itemInHand.shrink(1);
-                    }
+                    itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 case DENSE -> {
@@ -109,10 +112,7 @@ public class InfinityUpgradeItem extends ResourceItem {
                     level.setBlockAndUpdate(blockpos, ModBlocks.denser_neutron_collector.get().withPropertiesOf(blockstate));
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
                     collectorTile.setSideConfiguration(collectorTile.getSideConfiguration());
-                    itemInHand.setDamageValue(itemInHand.getDamageValue() + 1);
-                    if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
-                        itemInHand.shrink(1);
-                    }
+                    itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 case DENSER -> {
@@ -120,10 +120,7 @@ public class InfinityUpgradeItem extends ResourceItem {
                     level.setBlockAndUpdate(blockpos, ModBlocks.densest_neutron_collector.get().withPropertiesOf(blockstate));
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
                     collectorTile.setSideConfiguration(collectorTile.getSideConfiguration());
-                    itemInHand.setDamageValue(itemInHand.getDamageValue() + 1);
-                    if (itemInHand.getDamageValue() >= itemInHand.getMaxDamage()) {
-                        itemInHand.shrink(1);
-                    }
+                    itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 default -> {

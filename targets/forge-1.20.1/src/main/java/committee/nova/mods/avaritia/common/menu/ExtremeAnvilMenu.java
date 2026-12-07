@@ -54,11 +54,13 @@ public class ExtremeAnvilMenu extends AnvilMenu {
     protected void onTake(@NotNull Player pPlayer, @NotNull ItemStack pStack) {
         // Preserve the loader event contract; the extreme anvil itself never takes damage.
         ForgeHooks.onAnvilRepair(pPlayer, pStack, this.inputSlots.getItem(0), this.inputSlots.getItem(1));
+        // Clearing the left slot recalculates the result and can reset the material cost.
+        int materialCost = this.repairItemCountCost;
         this.inputSlots.setItem(0, ItemStack.EMPTY);
-        if (this.repairItemCountCost > 0) {
+        if (materialCost > 0) {
             ItemStack itemstack = this.inputSlots.getItem(1);
-            if (!itemstack.isEmpty() && itemstack.getCount() > this.repairItemCountCost) {
-                itemstack.shrink(this.repairItemCountCost);
+            if (!itemstack.isEmpty() && itemstack.getCount() > materialCost) {
+                itemstack.shrink(materialCost);
                 this.inputSlots.setItem(1, itemstack);
             } else {
                 this.inputSlots.setItem(1, ItemStack.EMPTY);
