@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.init.config;
 
+import committee.nova.mods.avaritia.common.entity.BlackHoleLifecycle;
+
 
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModContainer;
@@ -36,6 +38,10 @@ public class ModConfig {
     public static final ModConfigSpec.DoubleValue growthSoulFarmland;
     public static final ModConfigSpec.IntValue bladeSlashDamage;
     public static final ModConfigSpec.IntValue bladeSlashRadius;
+    public static final ModConfigSpec.IntValue endestPearlAbsorptionLimit;
+    public static final ModConfigSpec.IntValue endestPearlEntityRadius;
+    public static final ModConfigSpec.IntValue endestPearlBlockRadius;
+    public static final ModConfigSpec.IntValue endestPearlSuctionSpeed;
 
     public static final ModConfigSpec.BooleanValue enableProjectESingularityCountBoost;
     public static final ModConfigSpec.IntValue neutronPileEmc;
@@ -101,6 +107,16 @@ public class ModConfig {
         growthSoulFarmland = buildDouble(common, "Growth soul farmland rate", 0.8, 0.0, 1.0, "Growth soul farmland rate");
         bladeSlashDamage = buildInt(common, "BladeSlash Damage", 200, 0, Integer.MAX_VALUE, "Damage of BladeSlash for Crystal Sword");
         bladeSlashRadius = buildInt(common, "BladeSlash Radius", 10, 5, 100, "Radius of BladeSlash for Crystal Sword");
+        endestPearlAbsorptionLimit = common.comment("Blocks, dropped items and mobs swallowed before the black hole evaporates. One block, item or mob counts as one.")
+                .translation("config.avaritia.endest_pearl_absorption_limit").defineInRange("endest_pearl_absorption_limit", BlackHoleLifecycle.DEFAULT_LIMIT, 1, BlackHoleLifecycle.MAX_LIMIT);
+        endestPearlEntityRadius = common.comment("Spherical radius for pulling mobs and dropped items, in blocks.")
+                .translation("config.avaritia.endest_pearl_entity_radius").defineInRange("endest_pearl_entity_radius", BlackHoleLifecycle.DEFAULT_ENTITY_RADIUS, 1, BlackHoleLifecycle.MAX_ENTITY_RADIUS);
+        endestPearlBlockRadius = common.comment("Spherical radius for tearing away eligible blocks. Set to zero to disable block suction.")
+                .translation("config.avaritia.endest_pearl_block_radius").defineInRange("endest_pearl_block_radius", BlackHoleLifecycle.DEFAULT_BLOCK_RADIUS, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS);
+        endestPearlSuctionSpeed = common.comment("Black hole pull and debris flight speed, in percent.")
+                .translation("config.avaritia.endest_pearl_suction_speed")
+                .defineInRange("endest_pearl_suction_speed", BlackHoleLifecycle.DEFAULT_SPEED_PERCENT,
+                        BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT);
         common.pop();
         common.push("emc");
         enableProjectESingularityCountBoost = buildBoolean(common, "config.avaritia.enable_projecte_singularity_count_boost", true, "config.avaritia.enable_projecte_singularity_count_boost.tooltip");

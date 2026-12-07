@@ -1,5 +1,7 @@
 {
     "advancements.avaritia.start.title":  "歡迎來到無盡貪婪：重生！",
+    "config.avaritia.endest_pearl_suction_speed": "黑洞吸入速度（%）",
+    "config.avaritia.endest_pearl_suction_speed.tooltip": "調整牽引加速度和碎塊吸入速度，預設為 160。",
     "advancements.avaritia.start.desc":  "",
     "advancements.avaritia.compressed_crafting_table.desc":  "獲得壓縮工作台",
     "advancements.avaritia.compressed_crafting_table.title":  "初次接觸",

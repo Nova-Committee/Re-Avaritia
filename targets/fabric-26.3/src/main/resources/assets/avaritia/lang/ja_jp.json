@@ -11,6 +11,8 @@
     "gui.avaritia.craft.drop":  "クラフトでドロップ",
     "gui.avaritia.renameChannel.tip1":  "改名：「%s」",
     "tooltip.avaritia.tool.infinity_shield_normal":  "通常",
+    "config.avaritia.endest_pearl_suction_speed": "ブラックホールの吸引速度（%）",
+    "config.avaritia.endest_pearl_suction_speed.tooltip": "吸引加速度と破片の移動速度を調整します。既定値は 160 です。",
     "tooltip.avaritia.tool.infinity_shield_defending":  "防御",
     "tooltip.avaritia.tool.infinity_shield_definite_defending":  "究極防御",
     "tooltip.avaritia.tool.infinity_shield_float":  "浮遊",

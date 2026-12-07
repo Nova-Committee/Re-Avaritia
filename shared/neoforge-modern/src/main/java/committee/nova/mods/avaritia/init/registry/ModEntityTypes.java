@@ -30,6 +30,11 @@ public class ModEntityTypes {
             () -> EntityType.Builder.<GapingVoidEntity>of(GapingVoidEntity::new, MobCategory.MISC)
                     .build(key("gaping_void")));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<BlackHoleDebris>> BLACK_HOLE_DEBRIS = ENTITY_TYPES.register("black_hole_debris",
+            () -> EntityType.Builder.<BlackHoleDebris>of(BlackHoleDebris::new, MobCategory.MISC)
+                    .sized(0.0F, 0.0F).noSave().clientTrackingRange(8).updateInterval(1)
+                    .build(key("black_hole_debris")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<HeavenArrowEntity>> HEAVEN_ARROW = ENTITY_TYPES.register("heaven_arrow",
             () -> EntityType.Builder.<HeavenArrowEntity>of(HeavenArrowEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)

@@ -13,6 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 class AvaritiaShadersTest {
 
     @Test
+    @DisplayName("black hole tests reversed world depth without writing it")
+    void blackHoleTestsReversedDepth() {
+        assertEquals(CompareOp.GREATER_THAN_OR_EQUAL, AvaritiaShaders.BLACK_HOLE_DEPTH.depthTest());
+        assertFalse(AvaritiaShaders.BLACK_HOLE_DEPTH.writeDepth());
+    }
+
+    @Test
     @DisplayName("item effect overlay tests depth without writing it")
     void itemEffectOverlayDoesNotWriteDepth() {
         assertEquals(CompareOp.GREATER_THAN_OR_EQUAL, AvaritiaShaders.ITEM_EFFECT_OVERLAY_DEPTH.depthTest());

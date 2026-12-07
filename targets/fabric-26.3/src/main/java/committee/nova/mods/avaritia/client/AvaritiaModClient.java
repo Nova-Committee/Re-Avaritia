@@ -110,6 +110,7 @@ public final class AvaritiaModClient implements ClientModInitializer {
         EntityRenderers.register(ModEntities.IMMORTAL.get(), ItemEntityRenderer::new);
         EntityRenderers.register(ModEntities.ENDER_PEARL.get(), ThrownItemRenderer::new);
         EntityRenderers.register(ModEntities.GAPING_VOID.get(), GapingVoidRender::new);
+        EntityRenderers.register(ModEntities.BLACK_HOLE_DEBRIS.get(), BlackHoleDebrisRenderer::new);
         EntityRenderers.register(ModEntities.HEAVEN_ARROW.get(), HeavenArrowRender::new);
         EntityRenderers.register(ModEntities.NEUTRON_ARROW.get(), NeutronArrowRender::new);
         EntityRenderers.register(ModEntities.HEAVEN_SUB_ARROW.get(), HeavenSubArrowRender::new);

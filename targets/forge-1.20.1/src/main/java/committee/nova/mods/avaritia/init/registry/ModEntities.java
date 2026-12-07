@@ -44,6 +44,11 @@ public class ModEntities {
                     .updateInterval(1)
                     .build(new ResourceLocation(Const.MOD_ID, "gaping_void").toString()));
 
+    public static final RegistryObject<EntityType<BlackHoleDebris>> BLACK_HOLE_DEBRIS = ENTITIES.register("black_hole_debris",
+            () -> EntityType.Builder.<BlackHoleDebris>of(BlackHoleDebris::new, MobCategory.MISC)
+                    .sized(0.0F, 0.0F).noSave().clientTrackingRange(8).updateInterval(1)
+                    .build(new ResourceLocation(Const.MOD_ID, "black_hole_debris").toString()));
+
     public static final RegistryObject<EntityType<HeavenArrowEntity>> HEAVEN_ARROW = ENTITIES.register("heaven_arrow",
             () -> EntityType.Builder.<HeavenArrowEntity>of(HeavenArrowEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)
@@ -153,6 +158,7 @@ public class ModEntities {
         EntityRenderers.register(ModEntities.IMMORTAL.get(), ItemEntityRenderer::new);
         EntityRenderers.register(ModEntities.ENDER_PEARL.get(), ThrownItemRenderer::new);
         EntityRenderers.register(ModEntities.GAPING_VOID.get(), GapingVoidRender::new);
+        EntityRenderers.register(ModEntities.BLACK_HOLE_DEBRIS.get(), BlackHoleDebrisRenderer::new);
         EntityRenderers.register(ModEntities.HEAVEN_ARROW.get(), HeavenArrowRender::new);
         EntityRenderers.register(ModEntities.NEUTRON_ARROW.get(),NeutronArrowRender::new);
         EntityRenderers.register(ModEntities.HEAVEN_SUB_ARROW.get(), HeavenSubArrowRender::new);

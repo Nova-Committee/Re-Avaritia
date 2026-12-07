@@ -104,8 +104,7 @@ public final class AvaritiaShaderUniforms {
         COSMIC_ARMOR(1.0F),
         HELL(0.0F),
         ETERNAL(0.0F),
-        UNSTABLE(0.0F),
-        BLACK_HOLE(0.0F);
+        UNSTABLE(0.0F);
 
         private final float substrateAlpha;
 
@@ -132,9 +131,6 @@ public final class AvaritiaShaderUniforms {
             }
             if (pipeline == AvaritiaShaders.UNSTABLE_SHADER) {
                 return UNSTABLE;
-            }
-            if (pipeline == AvaritiaShaders.BLACK_HOLE_SHADER) {
-                return BLACK_HOLE;
             }
             return null;
         }

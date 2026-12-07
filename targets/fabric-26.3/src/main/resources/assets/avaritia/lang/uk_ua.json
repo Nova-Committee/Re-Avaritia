@@ -1,5 +1,7 @@
 {
     "advancements.avaritia.start.title":  "Вітаємо у Re:Avaritia!",
+    "config.avaritia.endest_pearl_suction_speed": "Швидкість втягування чорною дірою (%)",
+    "config.avaritia.endest_pearl_suction_speed.tooltip": "Змінює прискорення втягування і швидкість уламків. Типове значення — 160.",
     "advancements.avaritia.start.desc":  "",
     "advancements.avaritia.compressed_crafting_table.desc":  "Змайструйте стиснений верстак",
     "advancements.avaritia.compressed_crafting_table.title":  "Перший контакт",

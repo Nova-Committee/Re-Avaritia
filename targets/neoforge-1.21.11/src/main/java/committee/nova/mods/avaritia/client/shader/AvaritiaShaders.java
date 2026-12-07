@@ -34,6 +34,7 @@ public class AvaritiaShaders {
     public static RenderPipeline ETERNAL_SHADER;
     public static RenderPipeline UNSTABLE_SHADER;
     public static RenderPipeline BLACK_HOLE_SHADER;
+    public static RenderPipeline BLACK_HOLE_SHADOW_SHADER;
     public static RenderPipeline COMPRESSED_CHEST_GUI;
 
     public static void onRegisterShaders(RegisterRenderPipelinesEvent event) {
@@ -52,12 +53,28 @@ public class AvaritiaShaders {
         HELL_SHADER = registerItemPipeline(event, "hell", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS);
         ETERNAL_SHADER = registerItemPipeline(event, "eternal", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS);
         UNSTABLE_SHADER = registerItemPipeline(event, "unstable", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS);
-        BLACK_HOLE_SHADER = registerPipeline(event, "black_hole", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS);
+        BLACK_HOLE_SHADER = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(Const.rl("black_hole"))
+                .withVertexShader(Const.rl("core/black_hole"))
+                .withFragmentShader(Const.rl("core/black_hole"))
+                .withBlend(BlendFunction.TRANSLUCENT)
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withDepthWrite(false)
+                .withCull(false)
+                .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+                .build();
+        event.registerPipeline(BLACK_HOLE_SHADER);
+        BLACK_HOLE_SHADOW_SHADER = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                .withLocation(Const.rl("black_hole_shadow"))
+                .withVertexShader(Const.rl("core/black_hole"))
+                .withFragmentShader(Const.rl("core/black_hole_shadow"))
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withDepthWrite(true)
+                .withCull(false)
+                .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+                .build();
+        event.registerPipeline(BLACK_HOLE_SHADOW_SHADER);
         AvaritiaRenderTypes.reloadEffectTypes();
-    }
-
-    private static RenderPipeline registerPipeline(RegisterRenderPipelinesEvent event, String name, VertexFormat vertexFormat, VertexFormat.Mode mode) {
-        return registerPipeline(event, name, name, vertexFormat, mode);
     }
 
     private static RenderPipeline registerItemPipeline(RegisterRenderPipelinesEvent event, String name, VertexFormat vertexFormat, VertexFormat.Mode mode) {
