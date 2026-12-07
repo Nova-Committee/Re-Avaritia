@@ -215,6 +215,9 @@ public class AvaritiaLanguageProvider implements DataProvider {
         language.addProperty("gui.avaritia.infinity_ring.spawn.unsafe", zh ? "请先站在安全的位置。" : "Stand in a safe spot first.");
         language.addProperty("gui.avaritia.infinity_ring.spawn.waiting", zh ? "正在获取…" : "Checking ring spawn…");
         language.addProperty("message.avaritia.infinity_ring.no_safe_spawn", zh ? "戒指出生点和默认平台均不安全，无法进入。" : "Neither the ring spawn nor its default platform is safe.");
+        language.addProperty("message.avaritia.infinity_ring.create_debug", zh ? "调试世界无法创建个人维度。" : "Personal dimensions cannot be created in a debug world.");
+        language.addProperty("message.avaritia.infinity_ring.create_no_safe_spawn", zh ? "个人维度已创建，但无法建成安全的保护平台。你仍在当前维度。" : "The personal dimension was created, but a safe platform could not be prepared. You stayed in your current dimension.");
+        language.addProperty("message.avaritia.infinity_ring.travel_rejected", zh ? "进入个人维度的传送被拒绝。可再次使用戒指尝试进入。" : "Travel to the personal dimension was rejected. Try using the ring again.");
         language.addProperty("message.avaritia.infinity_ring.spawn_fallback", zh ? "已保存的戒指出生点不安全，已落到默认平台。" : "The saved ring spawn is unsafe. Entered at the default platform.");
         language.addProperty("gui.avaritia.infinity_ring.search_players", zh ? "搜索玩家" : "Search players");
         language.addProperty("gui.avaritia.infinity_ring.no_matching_players", zh ? "没有匹配的玩家。" : "No matching players.");

@@ -93,7 +93,8 @@ public final class DynamicDimensions {
     }
 
     @SuppressWarnings("deprecation")
-    public static ServerLevel getOrCreate(MinecraftServer server, ResourceKey<Level> key, Supplier<LevelStem> stem) {
+    public static ServerLevel getOrCreate(MinecraftServer server, ResourceKey<Level> key, boolean mobSpawning,
+                                          Supplier<LevelStem> stem) {
         Map<ResourceKey<Level>, ServerLevel> levels = server.forgeGetWorldMap();
         ServerLevel existing = levels.get(key);
         if (existing != null) {
@@ -103,7 +104,7 @@ public final class DynamicDimensions {
         if (isClosing(key)) {
             return null;
         }
-        return create(server, levels, key, stem);
+        return create(server, levels, key, mobSpawning, stem);
     }
 
     public static boolean isClosing(ResourceKey<Level> key) {
@@ -112,7 +113,7 @@ public final class DynamicDimensions {
 
     @SuppressWarnings("deprecation")
     private static ServerLevel create(MinecraftServer server, Map<ResourceKey<Level>, ServerLevel> levels,
-                                      ResourceKey<Level> key, Supplier<LevelStem> stemFactory) {
+                                      ResourceKey<Level> key, boolean mobSpawning, Supplier<LevelStem> stemFactory) {
         ResourceKey<LevelStem> stemKey = ResourceKey.create(Registries.LEVEL_STEM, key.location());
         LevelStem stem = stemFactory.get();
         Registry<LevelStem> registry = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM);
@@ -124,11 +125,13 @@ public final class DynamicDimensions {
         ChunkProgressListener listener = server.progressListenerFactory.create(11);
         Executor executor = server.executor;
         WorldData worldData = server.getWorldData();
+        PersonalLevelData personal = new PersonalLevelData(worldData, worldData.overworldData());
+        personal.setMobSpawning(mobSpawning);
         ServerLevel level = new ServerLevel(
                 server,
                 executor,
                 server.storageSource,
-                new PersonalLevelData(worldData, worldData.overworldData()),
+                personal,
                 key,
                 stem,
                 listener,

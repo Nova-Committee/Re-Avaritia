@@ -135,6 +135,10 @@ public final class InfinityRingDimensions {
             return false;
         }
         MinecraftServer server = player.level().getServer();
+        if (server.getWorldData().isDebugWorld()) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.create_debug"));
+            return false;
+        }
         InfinityRingSavedData data = InfinityRingSavedData.get(server);
         if (data.hasDimension(player.getUUID())) {
             player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.already_exists"));
@@ -151,10 +155,17 @@ public final class InfinityRingDimensions {
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, server.overworld(), level);
         }
-        settings.spawn = Optional.of(buildSpawn(level, terrain));
+        BlockPos anchor = buildSpawn(level, terrain);
+        settings.spawn = Optional.of(anchor);
+        InfinityRingSpawnPoint point = new InfinityRingSpawnPoint(anchor.getX() + 0.5, anchor.getY() + 1.0,
+                anchor.getZ() + 0.5, player.getYRot(), player.getXRot());
+        boolean prepared = InfinityRingInitialPlatform.prepare(level, player, point);
         data.create(player.getUUID(), settings);
-        teleportToPersonalSpawn(player, level, settings, true);
-        return true;
+        if (!prepared) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.create_no_safe_spawn"));
+            return false;
+        }
+        return teleportToPoint(player, level, point);
     }
 
     public static void travelOwn(ServerPlayer player) {
@@ -173,7 +184,7 @@ public final class InfinityRingDimensions {
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, server.overworld(), level);
         }
-        teleportToPersonalSpawn(player, level, settings, !isPersonal(player.level()));
+        teleportToPersonalSpawn(player, level, settings);
     }
 
     public static boolean visit(ServerPlayer actor, String ownerName) {
@@ -196,7 +207,7 @@ public final class InfinityRingDimensions {
             return false;
         }
         ServerLevel level = getOrCreateLevel(server, owner.get());
-        return teleportToPersonalSpawn(actor, level, settings, !isPersonal(actor.level()));
+        return teleportToPersonalSpawn(actor, level, settings);
     }
 
     public static boolean addFriend(ServerPlayer actor, UUID target, String name) {
@@ -402,17 +413,6 @@ public final class InfinityRingDimensions {
         }
     }
 
-    private static void rememberReturn(ServerPlayer player) {
-        InfinityRingSavedData.get(player.level().getServer()).rememberReturn(player.getUUID(),
-                new InfinityRingSavedData.TravelPoint(
-                        player.level().dimension(),
-                        player.getX(),
-                        player.getY(),
-                        player.getZ(),
-                        player.getYRot(),
-                        player.getXRot()));
-    }
-
     private static void teleportReturn(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         InfinityRingSavedData.TravelPoint point = InfinityRingSavedData.get(server).takeReturn(player.getUUID());
@@ -480,9 +480,10 @@ public final class InfinityRingDimensions {
         return start;
     }
 
-    private static boolean teleportToPersonalSpawn(ServerPlayer player, ServerLevel level, InfinityRingSettings settings,
-                                                    boolean saveReturn) {
+    private static boolean teleportToPersonalSpawn(ServerPlayer player, ServerLevel level,
+                                                    InfinityRingSettings settings) {
         InfinityRingSpawnPoint point = settings.customSpawn.orElse(null);
+        boolean usedFallback = false;
         if (point == null || !point.isSafe(level, player, true)) {
             BlockPos anchor = settings.spawn.orElseGet(() -> defaultSpawn(level, settings.terrain));
             InfinityRingSpawnPoint fallback = new InfinityRingSpawnPoint(anchor.getX() + 0.5, anchor.getY() + 1.0,
@@ -491,16 +492,30 @@ public final class InfinityRingDimensions {
                 player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.no_safe_spawn"));
                 return false;
             }
-            if (point != null) {
-                player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_fallback"));
-            }
+            usedFallback = point != null;
             point = fallback;
         }
-        if (saveReturn) {
-            rememberReturn(player);
+        boolean arrived = teleportToPoint(player, level, point);
+        if (arrived && usedFallback) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_fallback"));
         }
-        return player.teleportTo(level, point.x(), point.y(), point.z(),
+        return arrived;
+    }
+
+    private static boolean teleportToPoint(ServerPlayer player, ServerLevel level, InfinityRingSpawnPoint point) {
+        InfinityRingSavedData.TravelPoint origin = isPersonal(player.level()) ? null
+                : new InfinityRingSavedData.TravelPoint(player.level().dimension(), player.getX(), player.getY(),
+                        player.getZ(), player.getYRot(), player.getXRot());
+        boolean moved = player.teleportTo(level, point.x(), point.y(), point.z(),
                 Set.of(), point.yaw(), point.pitch(), false);
+        if (!moved || player.level() != level) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.travel_rejected"));
+            return false;
+        }
+        if (origin != null) {
+            InfinityRingSavedData.get(level.getServer()).rememberReturn(player.getUUID(), origin);
+        }
+        return true;
     }
 
     private static BlockPos defaultSpawn(ServerLevel level, InfinityRingSettings.Terrain terrain) {

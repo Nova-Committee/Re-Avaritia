@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.dimension.DynamicDimensions;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingDimensions;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingKeys;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSavedData;
@@ -23,7 +24,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -211,6 +214,72 @@ public final class InfinityRingLifecycleGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
     public static void flatArrivalSurvivesReturnVisitAndReload(GameTestHelper helper) {
         checkTerrainArrivals(helper, InfinityRingSettings.Terrain.FLAT);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400)
+    public static void firstFlatArrivalRepairsUnsafeGround(GameTestHelper helper) {
+        ServerPlayer owner = ringPlayer(helper, "IRRepair");
+        BlockPos source = owner.blockPosition();
+        ResourceKey<Level> key = InfinityRingKeys.levelKey(owner.getUUID());
+        ServerLevel personal = DynamicDimensions.getOrCreate(owner.server, key, false,
+                () -> DynamicDimensions.flatStem(owner.server, false));
+        BlockPos floor = new BlockPos(0, personal.getMinBuildHeight() + 3, 0);
+        personal.setBlock(floor, Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
+        personal.setBlock(floor.above(), Blocks.STONE.defaultBlockState(), 3);
+        personal.setBlock(floor.above(2), Blocks.STONE.defaultBlockState(), 3);
+        personal.setBlock(floor.offset(2, 0, 0), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+
+        helper.assertTrue(InfinityRingDimensions.create(owner, InfinityRingSettings.Terrain.FLAT,
+                        InfinityRingSettings.TimeMode.DAY, InfinityRingSettings.WeatherMode.CLEAR,
+                        InfinityRingSettings.Access.PRIVATE, false, false),
+                "creation should build the safety platform and complete the transfer");
+        helper.assertTrue(owner.level() == personal, "the player should arrive during creation");
+        helper.assertTrue(owner.blockPosition().equals(floor.above()), "arrival should use the repaired anchor");
+        helper.assertTrue(personal.getSharedSpawnPos().equals(floor), "the personal level's anchor should match the repaired floor");
+        helper.assertTrue(personal.getBlockState(floor.offset(1, 0, -1)).is(Blocks.OBSIDIAN), "platform corner is solid");
+        helper.assertTrue(personal.isEmptyBlock(floor.above()) && personal.isEmptyBlock(floor.above(2)),
+                "the platform should have two free blocks above it");
+        helper.assertTrue(personal.getBlockState(floor.offset(2, 0, 0)).is(Blocks.GOLD_BLOCK),
+                "the repair should stay within the platform's footprint");
+        InfinityRingDimensions.travelOwn(owner);
+        helper.assertTrue(owner.level() == helper.getLevel() && owner.blockPosition().equals(source),
+                "the confirmed arrival should preserve the original return location");
+        finish(helper, owner);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400)
+    public static void rejectedFirstTravelKeepsTheExistingReturn(GameTestHelper helper) {
+        ServerPlayer owner = ringPlayer(helper, "IRDenied");
+        InfinityRingSavedData data = InfinityRingSavedData.get(owner.server);
+        var previous = new InfinityRingSavedData.TravelPoint(Level.OVERWORLD, 70, 81, -12, 20, 0);
+        data.rememberReturn(owner.getUUID(), previous);
+        var blocker = new BlockRingTravel(owner);
+        MinecraftForge.EVENT_BUS.register(blocker);
+        boolean arrived;
+        try {
+            arrived = InfinityRingDimensions.create(owner, InfinityRingSettings.Terrain.FLAT,
+                    InfinityRingSettings.TimeMode.DAY, InfinityRingSettings.WeatherMode.CLEAR,
+                    InfinityRingSettings.Access.PRIVATE, false, false);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(blocker);
+        }
+        helper.assertFalse(arrived, "an engine-vetoed transfer must report failure");
+        helper.assertTrue(owner.level() == helper.getLevel(), "the player must stay in the source world");
+        helper.assertTrue(previous.equals(data.peekReturn(owner.getUUID())), "a rejected travel must preserve the prior return");
+        helper.assertTrue(data.hasDimension(owner.getUUID()), "the created dimension should remain available for a retry");
+        InfinityRingDimensions.travelOwn(owner);
+        helper.assertTrue(owner.level().dimension().equals(InfinityRingKeys.levelKey(owner.getUUID())),
+                "the owner should be able to retry after the travel veto is released");
+        finish(helper, owner);
+    }
+
+    public record BlockRingTravel(ServerPlayer owner) {
+        @SubscribeEvent
+        public void onTravel(EntityTravelToDimensionEvent event) {
+            if (event.getEntity() == owner && event.getDimension().equals(InfinityRingKeys.levelKey(owner.getUUID()))) {
+                event.setCanceled(true);
+            }
+        }
     }
 
     private static void checkTerrainArrivals(GameTestHelper helper, InfinityRingSettings.Terrain terrain) {
