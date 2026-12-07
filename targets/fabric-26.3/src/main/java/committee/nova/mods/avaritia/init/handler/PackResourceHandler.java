@@ -1,8 +1,11 @@
 package committee.nova.mods.avaritia.init.handler;
 
+import com.mojang.serialization.Lifecycle;
 import committee.nova.mods.avaritia.Const;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
@@ -22,8 +25,22 @@ import java.util.Map;
 /** Supplies this mod's required resources and the optional bundled art pack using vanilla packs. */
 public final class PackResourceHandler {
     private static final Set<String> RESOURCE_MODS = new LinkedHashSet<>(Set.of(Const.MOD_ID));
+    private static final Identifier INFINITY_DAMAGE_FILE =
+            Identifier.fromNamespaceAndPath(Const.MOD_ID, "damage_type/infinity.json");
 
     private PackResourceHandler() {}
+
+    private static String builtinPackPrefix(String modId) {
+        return "mod/" + modId + "/";
+    }
+
+    public static RegistrationInfo builtinDamageRegistration(RegistrationInfo original, Identifier file, String packId) {
+        // Use the winning resource's pack ID so a world datapack can still mark an override experimental.
+        if (INFINITY_DAMAGE_FILE.equals(file) && packId.startsWith(builtinPackPrefix(Const.MOD_ID))) {
+            return new RegistrationInfo(original.knownPackInfo(), Lifecycle.stable());
+        }
+        return original;
+    }
 
     public static void registerResources(String modId) {
         RESOURCE_MODS.add(modId);
@@ -35,7 +52,7 @@ public final class PackResourceHandler {
             int index = 0;
             for (Path root : mod.getRootPaths()) {
                 if (!Files.isDirectory(root.resolve(type.getDirectory()))) continue;
-                String packId = "mod/" + modId + "/" + index++;
+                String packId = builtinPackPrefix(modId) + index++;
                 // 26.3 起 Pack 构造改为 PackLocationInfo + ResourcesSupplier + PackSelectionConfig。
                 Pack pack = Pack.readMetaAndCreate(
                         new PackLocationInfo(packId, Component.literal(mod.getMetadata().getName()),
