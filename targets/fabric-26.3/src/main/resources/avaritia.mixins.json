@@ -30,6 +30,7 @@
     "SingularityPlayerListMixin",
     "SingularityIngredientMixin",
     "RegistryBuiltinPackSourceMixin",
+    "RegistryResourceLifecycleMixin",
     "RegistryRarityNamesMixin",
     "GameplayLivingEntityMixin",
     "GameplayPlayerMixin",
