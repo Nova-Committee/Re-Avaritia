@@ -60,11 +60,12 @@ public class AvaritiaConfigScreen extends Screen {
     }
 
     private void initConfigEntries() {
-        addCategoryHeader("config.avaritia.category.tools");
-
+        addCategoryHeader("config.avaritia.category.general");
         addBooleanEntry("is_merge_matter_cluster", ModConfig.isMergeMatterCluster,
                 Component.translatable("config.avaritia.is_merge_matter_cluster.tooltip"),
                 ModConfig.isMergeMatterCluster::set, ModConfig.isMergeMatterCluster);
+
+        addCategoryHeader("config.avaritia.category.tools");
         addIntEntry("sword_range_damage", ModConfig.swordRangeDamage, 100, 100000,
                 Component.translatable("config.avaritia.sword_range_damage.tooltip"),
                 ModConfig.swordRangeDamage::set, ModConfig.swordRangeDamage);
@@ -88,6 +89,12 @@ public class AvaritiaConfigScreen extends Screen {
         addIntEntry("sub_arrow_damage", ModConfig.subArrowDamage, 100, 100000,
                 Component.translatable("config.avaritia.sub_arrow_damage.tooltip"),
                 ModConfig.subArrowDamage::set, ModConfig.subArrowDamage);
+        addIntEntry("blade_slash_damage", ModConfig.bladeSlashDamage, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.blade_slash_damage.tooltip"),
+                ModConfig.bladeSlashDamage::set, ModConfig.bladeSlashDamage);
+        addIntEntry("blade_slash_radius", ModConfig.bladeSlashRadius, 5, 100,
+                Component.translatable("config.avaritia.blade_slash_radius.tooltip"),
+                ModConfig.bladeSlashRadius::set, ModConfig.bladeSlashRadius);
         addIntEntry("axe_chain_count", ModConfig.axeChainCount, 16, 128,
                 Component.translatable("config.avaritia.axe_chain_count.tooltip"),
                 ModConfig.axeChainCount::set, ModConfig.axeChainCount);
@@ -97,18 +104,8 @@ public class AvaritiaConfigScreen extends Screen {
         addIntEntry("shovel_break_range", ModConfig.shovelBreakRange, 2, 32,
                 Component.translatable("config.avaritia.shovel_break_range.tooltip"),
                 ModConfig.shovelBreakRange::set, ModConfig.shovelBreakRange);
-        addIntEntry("singularity_time_required", ModConfig.singularityTimeRequired, 0, Integer.MAX_VALUE,
-                Component.translatable("config.avaritia.singularity_time_required.tooltip"),
-                ModConfig.singularityTimeRequired::set, ModConfig.singularityTimeRequired);
-        addDoubleEntry("growth_soul_farmland", ModConfig.growthSoulFarmland, 0.0, 1.0,
-                Component.translatable("config.avaritia.growth_soul_farmland.tooltip"),
-                ModConfig.growthSoulFarmland::set, ModConfig.growthSoulFarmland);
-        addIntEntry("blade_slash_damage", ModConfig.bladeSlashDamage, 0, Integer.MAX_VALUE,
-                Component.translatable("config.avaritia.blade_slash_damage.tooltip"),
-                ModConfig.bladeSlashDamage::set, ModConfig.bladeSlashDamage);
-        addIntEntry("blade_slash_radius", ModConfig.bladeSlashRadius, 5, 100,
-                Component.translatable("config.avaritia.blade_slash_radius.tooltip"),
-                ModConfig.bladeSlashRadius::set, ModConfig.bladeSlashRadius);
+
+        addCategoryHeader("config.avaritia.category.black_hole");
         addIntEntry("endest_pearl_absorption_limit", ModConfig.endestPearlAbsorptionLimit, 1, BlackHoleLifecycle.MAX_LIMIT,
                 Component.translatable("config.avaritia.endest_pearl_absorption_limit.tooltip"),
                 ModConfig.endestPearlAbsorptionLimit::set, ModConfig.endestPearlAbsorptionLimit);
@@ -123,44 +120,18 @@ public class AvaritiaConfigScreen extends Screen {
                 Component.translatable("config.avaritia.endest_pearl_suction_speed.tooltip"),
                 ModConfig.endestPearlSuctionSpeed::set, ModConfig.endestPearlSuctionSpeed);
 
-        addCategoryHeader("config.avaritia.category.emc");
-        addIntEntry("neutron_pile_emc", ModConfig.neutronPileEmc, 0, Integer.MAX_VALUE,
-                Component.translatable("config.avaritia.neutron_pile_emc.tooltip"),
-                ModConfig.neutronPileEmc::set, ModConfig.neutronPileEmc);
-        addIntEntry("blaze_cube_emc", ModConfig.blazeCubeEmc, 0, Integer.MAX_VALUE,
-                Component.translatable("config.avaritia.blaze_cube_emc.tooltip"),
-                ModConfig.blazeCubeEmc::set, ModConfig.blazeCubeEmc);
-        addIntEntry("vanilla_totem_emc", ModConfig.vanillaTotemEmc, 0, Integer.MAX_VALUE,
-                Component.translatable("config.avaritia.vanilla_totem_emc.tooltip"),
-                ModConfig.vanillaTotemEmc::set, ModConfig.vanillaTotemEmc);
-        addBooleanEntry("enable_projecte_singularity_count_boost", ModConfig.enableProjectESingularityCountBoost,
-                Component.translatable("config.avaritia.enable_projecte_singularity_count_boost.tooltip"),
-                ModConfig.enableProjectESingularityCountBoost::set, ModConfig.enableProjectESingularityCountBoost);
-
-        addCategoryHeader("config.avaritia.category.channel");
+        addCategoryHeader("config.avaritia.category.machines_storage");
+        addIntEntry("singularity_time_required", ModConfig.singularityTimeRequired, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.singularity_time_required.tooltip"),
+                ModConfig.singularityTimeRequired::set, ModConfig.singularityTimeRequired);
         addIntEntry("max_channels_pre_player", ModConfig.MAX_CHANNELS_PRE_PLAYER, 4, 64,
                 Component.translatable("config.avaritia.max_channels_pre_player.tooltip"),
                 ModConfig.MAX_CHANNELS_PRE_PLAYER::set, ModConfig.MAX_CHANNELS_PRE_PLAYER);
         addIntEntry("max_public_channels", ModConfig.MAX_PUBLIC_CHANNELS, 32, 1024,
                 Component.translatable("config.avaritia.max_public_channels.tooltip"),
                 ModConfig.MAX_PUBLIC_CHANNELS::set, ModConfig.MAX_PUBLIC_CHANNELS);
-        addIntEntry("channel_fast_update_rate", ModConfig.CHANNEL_FAST_UPDATE_RATE, 1, 40,
-                Component.translatable("config.avaritia.channel_fast_update_rate.tooltip"),
-                ModConfig.CHANNEL_FAST_UPDATE_RATE::set, ModConfig.CHANNEL_FAST_UPDATE_RATE);
-        addIntEntry("channel_full_update_rate", ModConfig.CHANNEL_FULL_UPDATE_RATE, 20, 1200,
-                Component.translatable("config.avaritia.channel_full_update_rate.tooltip"),
-                ModConfig.CHANNEL_FULL_UPDATE_RATE::set, ModConfig.CHANNEL_FULL_UPDATE_RATE);
 
-        addCategoryHeader("config.avaritia.category.misc");
-        addBooleanEntry("use_advance_tooltips", ModConfig.useAdvanceTooltips,
-                Component.translatable("config.avaritia.use_advance_tooltips.tooltip"),
-                ModConfig.useAdvanceTooltips::set, ModConfig.useAdvanceTooltips);
-        addDoubleEntry("endless_item_entity_speed", ModConfig.immortalItemEntitySpeed, 1.0, 50.0,
-                Component.translatable("config.avaritia.endless_item_entity_speed.tooltip"),
-                ModConfig.immortalItemEntitySpeed::set, ModConfig.immortalItemEntitySpeed);
-        addDoubleEntry("endless_item_entity_range", ModConfig.immortalItemEntityRange, 1.0, 10000.0,
-                Component.translatable("config.avaritia.endless_item_entity_range.tooltip"),
-                ModConfig.immortalItemEntityRange::set, ModConfig.immortalItemEntityRange);
+        addCategoryHeader("config.avaritia.category.equipment");
         addDoubleEntry("infinity_elytra_flying_speed", ModConfig.infinityElytraFlyingSpeed, 0.0, 100.0,
                 Component.translatable("config.avaritia.infinity_elytra_flying_speed.tooltip"),
                 ModConfig.infinityElytraFlyingSpeed::set, ModConfig.infinityElytraFlyingSpeed);
@@ -194,6 +165,8 @@ public class AvaritiaConfigScreen extends Screen {
         addDoubleEntry("boot_speed_sprinting_multiplier", ModConfig.bootSpeedSprintingMultiplier, 0.01, 1.0,
                 Component.translatable("config.avaritia.boot_speed_sprinting_multiplier.tooltip"),
                 ModConfig.bootSpeedSprintingMultiplier::set, ModConfig.bootSpeedSprintingMultiplier);
+
+        addCategoryHeader("config.avaritia.category.companions");
         addBooleanEntry("wolf_enabled", ModConfig.neutronWolfArmorEnabled,
                 Component.translatable("config.avaritia.wolf_enabled.tooltip"),
                 ModConfig.neutronWolfArmorEnabled::set, ModConfig.neutronWolfArmorEnabled);
@@ -224,6 +197,25 @@ public class AvaritiaConfigScreen extends Screen {
         addDoubleEntry("nautilus_speed_bonus", ModConfig.neutronNautilusSpeedBonus, 0.0, 10.0,
                 Component.translatable("config.avaritia.nautilus_speed_bonus.tooltip"),
                 ModConfig.neutronNautilusSpeedBonus::set, ModConfig.neutronNautilusSpeedBonus);
+
+        addCategoryHeader("config.avaritia.category.world");
+        addDoubleEntry("growth_soul_farmland", ModConfig.growthSoulFarmland, 0.0, 1.0,
+                Component.translatable("config.avaritia.growth_soul_farmland.tooltip"),
+                ModConfig.growthSoulFarmland::set, ModConfig.growthSoulFarmland);
+
+        addCategoryHeader("config.avaritia.category.emc");
+        addBooleanEntry("enable_projecte_singularity_count_boost", ModConfig.enableProjectESingularityCountBoost,
+                Component.translatable("config.avaritia.enable_projecte_singularity_count_boost.tooltip"),
+                ModConfig.enableProjectESingularityCountBoost::set, ModConfig.enableProjectESingularityCountBoost);
+        addIntEntry("neutron_pile_emc", ModConfig.neutronPileEmc, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.neutron_pile_emc.tooltip"),
+                ModConfig.neutronPileEmc::set, ModConfig.neutronPileEmc);
+        addIntEntry("blaze_cube_emc", ModConfig.blazeCubeEmc, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.blaze_cube_emc.tooltip"),
+                ModConfig.blazeCubeEmc::set, ModConfig.blazeCubeEmc);
+        addIntEntry("vanilla_totem_emc", ModConfig.vanillaTotemEmc, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.vanilla_totem_emc.tooltip"),
+                ModConfig.vanillaTotemEmc::set, ModConfig.vanillaTotemEmc);
     }
 
     private void resetToDefaults() {

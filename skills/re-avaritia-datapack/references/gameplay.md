@@ -4,56 +4,54 @@ Start the exact game and loader once to generate the server's configuration. Sto
 
 | Target | Config file | Sword blacklist location |
 | --- | --- | --- |
-| [Forge 1.20.1](targets.md#forge-1201) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools.config.avaritia]` |
-| [Fabric 1.20.1](targets.md#fabric-1201) and [Fabric 26.3](targets.md#fabric-263) | `config/avaritia-common.json` | Top-level `tools/config.avaritia.sword_attack_entity_blacklist` |
+| [Forge 1.20.1](targets.md#forge-1201) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
+| [Fabric 1.20.1](targets.md#fabric-1201) and [Fabric 26.3](targets.md#fabric-263) | `config/avaritia-common.json` | `sword_attack_entity_blacklist` in the `tools` object |
 | [NeoForge 1.21.1](targets.md#neoforge-1211) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 | [NeoForge 1.21.11](targets.md#neoforge-12111) and [NeoForge 26.1.2](targets.md#neoforge-2612) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 | [NeoForge 26.3](targets.md#neoforge-263) | `config/avaritia-local.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 
-Forge 1.20.1 uses nested TOML sections for the dotted keys. The axe count lives directly under `[tools]`.
+The categorized configuration uses the same setting names on all loaders. At first startup, existing values move to the new sections and take effect immediately. If both forms are present, values under the new paths take precedence. The first original file is copied to a sibling ending in `.pre-categories.bak`.
 
-```toml
-[tools]
-"Axe Chain Count" = 64
-
-[tools.config.avaritia]
-sword_attack_entity_blacklist = ["minecraft:zombie", "minecraft:chest_minecart"]
-sword_attack_range = 32
-```
-
-Both Fabric targets use literal top-level keys. Merge these entries into the existing JSON object.
+For Fabric, merge the fields into the corresponding objects.
 
 ```json
 {
-  "tools/config.avaritia.sword_attack_entity_blacklist": ["minecraft:zombie", "minecraft:chest_minecart"],
-  "tools/config.avaritia.sword_attack_range": 32,
-  "tools/Axe Chain Count": 64
+  "tools": {
+    "sword_attack_entity_blacklist": ["minecraft:zombie", "minecraft:chest_minecart"],
+    "sword_attack_range": 32,
+    "axe_chain_count": 64
+  },
+  "black_hole": {
+    "endest_pearl_absorption_limit": 256,
+    "endest_pearl_entity_radius": 8,
+    "endest_pearl_block_radius": 8,
+    "endest_pearl_suction_speed": 160
+  }
 }
 ```
 
-NeoForge 1.21.1 uses the following mix of short keys and quoted names.
-
-```toml
-[tools]
-sword_attack_entity_blacklist = ["minecraft:zombie", "minecraft:chest_minecart"]
-"Sword Attack Range" = 32
-"Axe Chain Count" = 64
-```
-
-On NeoForge 1.21.11, 26.1.2 and 26.3 use the short names.
+For Forge and NeoForge, use TOML sections.
 
 ```toml
 [tools]
 sword_attack_entity_blacklist = ["minecraft:zombie", "minecraft:chest_minecart"]
 sword_attack_range = 32
 axe_chain_count = 64
+
+[black_hole]
+endest_pearl_absorption_limit = 256
+endest_pearl_entity_radius = 8
+endest_pearl_block_radius = 8
+endest_pearl_suction_speed = 160
 ```
+
+The two black hole radii are measured in blocks. Set `endest_pearl_block_radius` to `0` to disable block suction. The speed is a percentage from 25 to 300.
 
 ## Settings used by custom packs
 
-- The Forge 1.20.1 and Fabric configs expose `singularity_time_required` using the same prefix as their sword-range key. On NeoForge 1.21.1 use `"Singularity Time Required"` under `[tools]`. The singularity loader on these targets uses the configured value when both `timeCost` and its legacy alias are absent. On NeoForge 1.21.11 and both 26.x NeoForge targets the JSON codec defaults to 240 ticks. Set a positive `timeCost` in the JSON when specifying a custom time on any target. [Definition fields](datapack.md#singularity-fields)
-- With `enable_projecte_singularity_count_boost` enabled, a loaded ProjectE raises the generated singularity input count to at least `10000`. NeoForge 1.21.11 and both 26.x NeoForge targets also check for the `equivox` mod ID. The option is under `[emc.config.avaritia]` on Forge 1.20.1 and NeoForge 1.21.1, under `[emc]` on the later NeoForge targets, and is the top-level `emc/config.avaritia.enable_projecte_singularity_count_boost` key on Fabric. This affects generated singularity recipes. A standalone compressor recipe has its own `inputCount`. [Fabric count resolver](../../../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/core/singularity/Singularity.java#L187) · [Modern NeoForge count resolver](../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/core/singularity/Singularity.java#L225) · [Config sources](targets.md)
-- The declared defaults are 32 for sword area range, 10000 for configured range damage, 64 for axe chain count, and 8 for each of pickaxe and shovel area range. Look up the exact key in the target `ModConfig` before changing it. For instance, NeoForge 1.21.1 has `"Sword Range Damage"`, `"PickAxe Break Range"` and `"Shovel Break Range"` in `[tools]`, while NeoForge 1.21.11 uses `sword_range_damage`, `pickaxe_break_range` and `shovel_break_range` in that section. Mode switching, mining geometry, target checks and drop handling are Java behavior. [NeoForge 1.21.1 config](../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/init/config/ModConfig.java#L83) · [NeoForge 1.21.11 config](../../../targets/neoforge-1.21.11/src/main/java/committee/nova/mods/avaritia/init/config/ModConfig.java#L71)
+- `singularity_time_required` is in `machines_storage`. Forge 1.20.1, both Fabric targets and NeoForge 1.21.1 use this value when the definition omits `timeCost` and its legacy alias. The JSON codec for NeoForge 1.21.11 and both 26.x NeoForge targets defaults to 240 ticks. Set a positive `timeCost` in a datapack definition to specify a custom time. [Definition fields](datapack.md#singularity-fields)
+- The `emc` setting `enable_projecte_singularity_count_boost` raises the generated singularity input count to at least `10000` with ProjectE loaded. NeoForge 1.21.11 and both 26.x NeoForge targets also check for the `equivox` mod ID. A standalone compressor recipe has its own `inputCount`. [Fabric count resolver](../../../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/core/singularity/Singularity.java#L187) · [Modern NeoForge count resolver](../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/core/singularity/Singularity.java#L225) · [Config sources](targets.md)
+- The `tools` defaults are `sword_attack_range = 32`, `sword_range_damage = 10000`, `axe_chain_count = 64`, `pickaxe_break_range = 8`, and `shovel_break_range = 8`. Mode switching, mining geometry, target checks and drop handling are implemented in Java. [Target sources](targets.md)
 
 ## Infinity Sword and Shield
 

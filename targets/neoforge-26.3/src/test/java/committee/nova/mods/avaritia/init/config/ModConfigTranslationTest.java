@@ -20,13 +20,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModConfigTranslationTest {
-    private static final Path ENGLISH_LANGUAGE = Path.of("src/generated/resources/assets/avaritia/lang/en_us.json");
+    private static final Path LANGUAGE_DIR = Path.of("src/generated/resources/assets/avaritia/lang");
     private static final Pattern CONFIG_PATH = Pattern.compile("[a-z][a-z0-9]*(?:_[a-z0-9]+)*");
 
     @Test
     void configPathsTranslationsAndCommentsStaySeparated() throws Exception {
         List<ModConfigSpec.ConfigValue<?>> values = configValues();
-        assertEquals(52, values.size(), "新增配置项时应同步验证配置路径与翻译键");
+        assertEquals(47, values.size(), "新增配置项时应同步验证配置路径与翻译键");
 
         for (ModConfigSpec.ConfigValue<?> value : values) {
             List<String> path = value.getPath();
@@ -46,15 +46,17 @@ class ModConfigTranslationTest {
 
     @Test
     void everyConfigEntryHasTitleAndDescriptionTranslations() throws Exception {
-        JsonObject english;
-        try (Reader reader = Files.newBufferedReader(ENGLISH_LANGUAGE, StandardCharsets.UTF_8)) {
-            english = JsonParser.parseReader(reader).getAsJsonObject();
-        }
-
-        for (ModConfigSpec.ConfigValue<?> value : configValues()) {
-            String translationKey = value.getSpec().getTranslationKey();
-            assertTrue(english.has(translationKey), "缺少配置标题翻译: " + translationKey);
-            assertTrue(english.has(translationKey + ".tooltip"), "缺少配置描述翻译: " + translationKey);
+        for (String language : List.of("en_us", "zh_cn")) {
+            JsonObject labels;
+            try (Reader reader = Files.newBufferedReader(LANGUAGE_DIR.resolve(language + ".json"), StandardCharsets.UTF_8)) {
+                labels = JsonParser.parseReader(reader).getAsJsonObject();
+            }
+            for (ModConfigSpec.ConfigValue<?> value : configValues()) {
+                String label = value.getSpec().getTranslationKey();
+                assertTrue(labels.has(label), language + " 缺少标题 " + label);
+                assertTrue(labels.has(label + ".tooltip"), language + " 缺少说明 " + label);
+                assertTrue(labels.has("config.avaritia.category." + value.getPath().getFirst()), language + " 缺少分类 " + value.getPath());
+            }
         }
     }
 

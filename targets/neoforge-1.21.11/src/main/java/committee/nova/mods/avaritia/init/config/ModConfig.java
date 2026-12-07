@@ -4,6 +4,7 @@ import committee.nova.mods.avaritia.common.entity.BlackHoleLifecycle;
 
 import net.minecraft.resources.Identifier;
 import java.util.List;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -35,20 +36,12 @@ public class ModConfig {
     public static final ModConfigSpec.IntValue endestPearlEntityRadius;
     public static final ModConfigSpec.IntValue endestPearlBlockRadius;
     public static final ModConfigSpec.IntValue endestPearlSuctionSpeed;
-
     public static final ModConfigSpec.IntValue neutronPileEmc;
     public static final ModConfigSpec.IntValue blazeCubeEmc;
     public static final ModConfigSpec.IntValue vanillaTotemEmc;
     public static final ModConfigSpec.BooleanValue enableProjectESingularityCountBoost;
-
-    public static final ModConfigSpec.IntValue CHANNEL_FAST_UPDATE_RATE;
-    public static final ModConfigSpec.IntValue CHANNEL_FULL_UPDATE_RATE;
     public static final ModConfigSpec.IntValue MAX_CHANNELS_PRE_PLAYER;
     public static final ModConfigSpec.IntValue MAX_PUBLIC_CHANNELS;
-
-    public static final ModConfigSpec.BooleanValue useAdvanceTooltips;
-    public static final ModConfigSpec.DoubleValue immortalItemEntityRange;
-    public static final ModConfigSpec.DoubleValue immortalItemEntitySpeed;
     public static final ModConfigSpec.DoubleValue infinityElytraFlyingSpeed;
     public static final ModConfigSpec.DoubleValue infinityElytraFlyingRangeDamage;
     public static final ModConfigSpec.BooleanValue InfinityArmorNightVision;
@@ -60,7 +53,6 @@ public class ModConfig {
     public static final ModConfigSpec.DoubleValue bootSpeedBackwardMultiplier;
     public static final ModConfigSpec.DoubleValue bootSpeedStrafingMultiplier;
     public static final ModConfigSpec.DoubleValue bootSpeedSprintingMultiplier;
-
     public static final ModConfigSpec.BooleanValue neutronWolfArmorEnabled;
     public static final ModConfigSpec.DoubleValue neutronWolfBondRadius;
     public static final ModConfigSpec.DoubleValue neutronWolfMaxRange;
@@ -74,8 +66,11 @@ public class ModConfig {
 
     static {
         ModConfigSpec.Builder common = new ModConfigSpec.Builder();
-        common.push("tools");
+        common.translation("config.avaritia.category.general").push("general");
         isMergeMatterCluster = buildBoolean(common, "is_merge_matter_cluster", true, "Whether to merge matter clusters");
+        common.pop();
+
+        common.translation("config.avaritia.category.tools").push("tools");
         swordRangeDamage = buildInt(common, "sword_range_damage", 10000, 100, 100000, "Range damage dealt by the Infinity Sword's right-click attack");
         swordAttackRange = buildInt(common, "sword_attack_range", 32, 8, 64, "Range of the Infinity Sword's right-click attack");
         swordAttackEntityBlacklist = common
@@ -89,13 +84,14 @@ public class ModConfig {
         isSwordAttackLightning = buildBoolean(common, "is_sword_attack_lightning", false, "Whether the right-click attack summons lightning within its range");
         isSwordAttackEndless = buildBoolean(common, "is_sword_attack_endless", true, "Whether the right-click attack deals infinity damage");
         subArrowDamage = buildInt(common, "sub_arrow_damage", 10000, 100, 100000, "Damage dealt by the Infinity Bow and Crossbow arrow rain");
+        bladeSlashDamage = buildInt(common, "blade_slash_damage", 200, 0, Integer.MAX_VALUE, "Damage dealt by the Crystal Sword's blade slash");
+        bladeSlashRadius = buildInt(common, "blade_slash_radius", 10, 5, 100, "Radius of the Crystal Sword's blade slash");
         axeChainCount = buildInt(common, "axe_chain_count", 64, 16, 128, "Number of logs chained by the Infinity Axe");
         pickAxeBreakRange = buildInt(common, "pickaxe_break_range", 8, 2, 32, "Block-breaking range of the Infinity Pickaxe");
         shovelBreakRange = buildInt(common, "shovel_break_range", 8, 2, 32, "Block-breaking range of the Infinity Shovel");
-        singularityTimeRequired = buildInt(common, "singularity_time_required", 240, 0, Integer.MAX_VALUE, "Default time required to produce a singularity");
-        growthSoulFarmland = buildDouble(common, "growth_soul_farmland", 0.8, 0.0, 1.0, "Growth rate of Soul Farmland");
-        bladeSlashDamage = buildInt(common, "blade_slash_damage", 200, 0, Integer.MAX_VALUE, "Damage dealt by the Crystal Sword's blade slash");
-        bladeSlashRadius = buildInt(common, "blade_slash_radius", 10, 5, 100, "Radius of the Crystal Sword's blade slash");
+        common.pop();
+
+        common.translation("config.avaritia.category.black_hole").push("black_hole");
         endestPearlAbsorptionLimit = common.comment("Blocks, dropped items and mobs swallowed before the black hole evaporates. One block, item or mob counts as one.")
                 .translation("config.avaritia.endest_pearl_absorption_limit").defineInRange("endest_pearl_absorption_limit", BlackHoleLifecycle.DEFAULT_LIMIT, 1, BlackHoleLifecycle.MAX_LIMIT);
         endestPearlEntityRadius = common.comment("Spherical radius for pulling mobs and dropped items, in blocks.")
@@ -108,25 +104,13 @@ public class ModConfig {
                         BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT);
         common.pop();
 
-        common.push("emc");
-        neutronPileEmc = buildInt(common, "neutron_pile_emc", 512, 0, Integer.MAX_VALUE, "EMC value of a Neutron Pile");
-        blazeCubeEmc = buildInt(common, "blaze_cube_emc", 30568, 0, Integer.MAX_VALUE, "EMC value of a Blaze Cube");
-        vanillaTotemEmc = buildInt(common, "vanilla_totem_emc", 1000, 0, Integer.MAX_VALUE, "EMC value of a Totem of Undying");
-        enableProjectESingularityCountBoost = buildBoolean(common, "enable_projecte_singularity_count_boost", true,
-                "Whether ProjectE or Equivox raises singularity recipe counts to at least 10000 items");
-        common.pop();
-
-        common.push("channel");
-        CHANNEL_FAST_UPDATE_RATE = buildInt(common, "channel_fast_update_rate", 1, 1, 40, "Fast update interval for channels");
-        CHANNEL_FULL_UPDATE_RATE = buildInt(common, "channel_full_update_rate", 40, 20, 1200, "Full update interval for channels");
+        common.translation("config.avaritia.category.machines_storage").push("machines_storage");
+        singularityTimeRequired = buildInt(common, "singularity_time_required", 240, 0, Integer.MAX_VALUE, "Default time required to produce a singularity");
         MAX_CHANNELS_PRE_PLAYER = buildInt(common, "max_channels_pre_player", 16, 4, 64, "Maximum number of channels per player");
         MAX_PUBLIC_CHANNELS = buildInt(common, "max_public_channels", 128, 32, 1024, "Maximum number of public channels");
         common.pop();
 
-        common.push("misc");
-        useAdvanceTooltips = buildBoolean(common, "use_advance_tooltips", false, "Enables advanced tooltips for development purposes");
-        immortalItemEntityRange = buildDouble(common, "endless_item_entity_range", 1000, 1, 10000, "Tracking range of immortal item entities");
-        immortalItemEntitySpeed = buildDouble(common, "endless_item_entity_speed", 3, 1, 50, "Tracking speed of immortal item entities");
+        common.translation("config.avaritia.category.equipment").push("equipment");
         infinityElytraFlyingSpeed = buildDouble(common, "infinity_elytra_flying_speed", 1.5, 0, 100, "Flight speed of the Infinity Elytra");
         infinityElytraFlyingRangeDamage = buildDouble(common, "infinity_elytra_flying_damage_range", 100, 0, 10000, "Damage radius of Infinity Elytra flight collisions");
         InfinityArmorNightVision = buildBoolean(common, "infinity_helmet_night_vision", true, "Whether the Infinity Helmet grants night vision");
@@ -139,6 +123,9 @@ public class ModConfig {
         bootSpeedBackwardMultiplier = buildDouble(common, "boot_speed_backward_multiplier", 0.25, 0.01, 1.0, "Infinity Boots speed multiplier while moving backward");
         bootSpeedStrafingMultiplier = buildDouble(common, "boot_speed_strafing_multiplier", 0.45, 0.01, 1.0, "Infinity Boots speed multiplier while strafing");
         bootSpeedSprintingMultiplier = buildDouble(common, "boot_speed_sprinting_multiplier", 0.2, 0.01, 1.0, "Additional Infinity Boots speed while sprinting");
+        common.pop();
+
+        common.translation("config.avaritia.category.companions").push("companions");
         neutronWolfArmorEnabled = buildBoolean(common, "wolf_enabled", true, "Whether the Neutron Wolf Armor grants its bond and totem mechanics");
         neutronWolfBondRadius = buildDouble(common, "wolf_bond_radius", 5.0, 0.0, 64.0, "Radius around its owner in which the wolf is unharmed and can absorb a lethal hit");
         neutronWolfMaxRange = buildDouble(common, "wolf_max_range", 25.0, 1.0, 128.0, "Distance at which damage reduction stops decaying");
@@ -150,11 +137,26 @@ public class ModConfig {
         neutronNautilusWaterDamageReduction = buildDouble(common, "nautilus_water_damage_reduction", 0.99, 0.0, 1.0, "Damage reduction while an armored nautilus is in water");
         neutronNautilusSpeedBonus = buildDouble(common, "nautilus_speed_bonus", 0.5, 0.0, 10.0, "Extra movement speed multiplier granted by the nautilus armor");
         common.pop();
+
+        common.translation("config.avaritia.category.world").push("world");
+        growthSoulFarmland = buildDouble(common, "growth_soul_farmland", 0.8, 0.0, 1.0, "Growth rate of Soul Farmland");
+        common.pop();
+
+        common.translation("config.avaritia.category.emc").push("emc");
+        enableProjectESingularityCountBoost = buildBoolean(common, "enable_projecte_singularity_count_boost", true,
+                "Whether ProjectE or Equivox raises singularity recipe counts to at least 10000 items");
+        neutronPileEmc = buildInt(common, "neutron_pile_emc", 512, 0, Integer.MAX_VALUE, "EMC value of a Neutron Pile");
+        blazeCubeEmc = buildInt(common, "blaze_cube_emc", 30568, 0, Integer.MAX_VALUE, "EMC value of a Blaze Cube");
+        vanillaTotemEmc = buildInt(common, "vanilla_totem_emc", 1000, 0, Integer.MAX_VALUE, "EMC value of a Totem of Undying");
+        common.pop();
+
         COMMON = common.build();
     }
 
     public static void register(ModContainer modContainer) {
-        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ModConfig.COMMON);
+        String file = "avaritia-common.toml";
+        TomlConfigMigration.migrate(FMLPaths.CONFIGDIR.get().resolve(file), COMMON.getValues(), ConfigFileMigration.Format.NEOFORGE);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ModConfig.COMMON, file);
     }
 
     private static ModConfigSpec.BooleanValue buildBoolean(ModConfigSpec.Builder builder, String path, boolean defaultValue, String comment) {
