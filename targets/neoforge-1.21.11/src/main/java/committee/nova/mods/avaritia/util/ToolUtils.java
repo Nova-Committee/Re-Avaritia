@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.util;
 
+import committee.nova.mods.avaritia.common.net.ToolFilterStorage;
 import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -199,36 +200,25 @@ public class ToolUtils {
      * @param startPos 起始坐标
      * @param range    挖掘范围
      */
-    public static void destroyMaterialBlocks(ServerPlayer player, BlockPos startPos, int range) {
+    public static void destroyMaterialBlocks(ServerPlayer player, BlockPos startPos, int range, ItemStack tool) {
         ServerLevel world = player.level();
-
         int halfRange = range / 2;
         BlockPos minPos = startPos.offset(-halfRange, -halfRange, -halfRange);
         BlockPos maxPos = startPos.offset(halfRange, halfRange, halfRange);
-
+        AreaToolFilter filter = new AreaToolFilter(ToolFilterStorage.read(tool));
         Set<ItemStack> drops = Sets.newHashSet();
 
         for (BlockPos pos : BlockPos.betweenClosed(minPos, maxPos)) {
+            if (pos.equals(startPos)) {
+                continue;
+            }
             BlockPos currentPos = pos.immutable();
             BlockState state = world.getBlockState(currentPos);
-
-            if (state.getBlock().canHarvestBlock(state, world, currentPos, player)) {
-
-                List<ItemStack> blockDrops = Block.getDrops(state, world, currentPos, null);
-                if (!blockDrops.isEmpty()) {
-                    drops.addAll(blockDrops);
-                } else {
-                    var blockKey = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-                    Item blockItem = BuiltInRegistries.ITEM.getValue(blockKey);
-                    if (blockItem != Items.AIR && blockItem != null) drops.add(new ItemStack(blockItem));
-                }
-
-                world.destroyBlock(currentPos, false, player);
+            if (!state.isAir() && state.getBlock().canHarvestBlock(state, world, currentPos, player)
+                    && filter.harvest(world, player, currentPos, state, drops)) {
                 world.playSound(null, currentPos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.5F, 1.0F);
             }
         }
-
-        // 将所有掉落物合并为物质团
         ClustersUtils.spawnClusters(world, player, drops);
     }
 
@@ -591,17 +581,9 @@ public class ToolUtils {
     /***
      * Axe
      ***/
-    public static boolean canHarvest(BlockPos pos, Level world) {
-        if (!isLogOrLeaves(world, pos)) {
-            return false;
-        }
-
-        BlockState state = world.getBlockState(pos);
-        if (state.getProperties().stream().anyMatch(p -> p.equals(RotatedPillarBlock.AXIS))) {
-            return state.getValue(RotatedPillarBlock.AXIS).equals(Direction.Axis.Y);
-        }
-
-        return true;
+    public static boolean canHarvest(BlockState state) {
+        return (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES))
+                && (!state.hasProperty(RotatedPillarBlock.AXIS) || state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y);
     }
 
 
@@ -612,41 +594,20 @@ public class ToolUtils {
      * @param world    世界
      * @param pos      点击坐标
      */
-    public static void destroyTree(Player player, ServerLevel world, BlockPos pos, BlockState state) {
-
+    public static void destroyTree(Player player, ServerLevel world, BlockPos pos, ItemStack tool) {
         int maxBlocks = ModConfig.axeChainCount.get();
-
         List<BlockPos> connectedLogs = getConnectedLogs(world, pos);
+        AreaToolFilter filter = new AreaToolFilter(ToolFilterStorage.read(tool));
         Set<ItemStack> drops = Sets.newHashSet();
-        int blockCount = 0; // 记录已砍伐的方块数量
-
+        int blockCount = 0;
         for (BlockPos logPos : connectedLogs) {
-            // 如果已达到最大砍伐数量，则停止砍伐
             if (blockCount >= maxBlocks) {
                 break;
             }
-
-            BlockState logState = world.getBlockState(logPos);
-            List<ItemStack> blockDrops = Block.getDrops(logState, world, logPos, null);
-
-            if (!blockDrops.isEmpty()) {
-                drops.addAll(blockDrops);
-            } else {
-                var blockKey = BuiltInRegistries.BLOCK.getKey(logState.getBlock());
-                Item blockItem = BuiltInRegistries.ITEM.getValue(blockKey);
-                if (blockItem != Items.AIR && blockItem != null) {
-                    drops.add(new ItemStack(blockItem));
-                }
+            if (!logPos.equals(pos) && filter.harvest(world, player, logPos, world.getBlockState(logPos), drops)) {
+                blockCount++;
             }
-
-            // 破坏方块并播放音效
-            world.levelEvent(2001, logPos, Block.getId(logState));
-            destroy(world, player, logPos);
-
-            blockCount++; // 增加已砍伐数量
         }
-
-        // 将所有掉落物合并为物质团
         ClustersUtils.spawnClusters(world, player, drops);
     }
 

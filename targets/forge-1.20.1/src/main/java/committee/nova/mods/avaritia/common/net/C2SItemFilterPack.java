@@ -1,12 +1,9 @@
 package committee.nova.mods.avaritia.common.net;
 
-import committee.nova.mods.avaritia.api.iface.IFilterItem;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.function.Supplier;
 
@@ -40,37 +37,10 @@ public class C2SItemFilterPack {
     public void run(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
-            if (player.getMainHandItem().getItem() instanceof IFilterItem) {
-                var tag = player.getMainHandItem().getOrCreateTag();
-                switch (action) {
-                    case 0 -> {
-                        if (tag.contains("filters")) {
-                            if (!tag.getCompound("filters").contains(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString())) {
-                                tag.getCompound("filters")
-                                        .put(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(), stack.serializeNBT());
-                            }
-                        } else {
-                            CompoundTag filters = new CompoundTag();
-                            filters.put(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(), stack.serializeNBT());
-                            tag.put("filters", filters);
-                        }
-
-                    }
-                    case 1 -> {
-                        CompoundTag filters = tag.getCompound("filters");
-                        if (filters.contains(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString())) {
-                            filters.remove(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
-                        }
-                    }
-                    case 2 -> {
-                        CompoundTag filters = tag.getCompound("filters");
-                        filters.getAllKeys().forEach(filters::remove);
-                    }
-                }
-
+            if (player != null && ToolFilterStorage.apply(player.getMainHandItem(), stack, action)) {
+                player.getInventory().setChanged();
+                player.containerMenu.broadcastChanges();
             }
-
         });
         ctx.get().setPacketHandled(true);
     }

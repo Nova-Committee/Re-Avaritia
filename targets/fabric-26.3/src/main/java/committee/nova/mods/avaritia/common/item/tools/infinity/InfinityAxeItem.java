@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.item.tools.infinity;
 
+import committee.nova.mods.avaritia.api.iface.IFilterItem;
 import committee.nova.mods.avaritia.api.iface.ISwitchable;
 import committee.nova.mods.avaritia.api.iface.IUndamageable;
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -38,7 +39,7 @@ import static committee.nova.mods.avaritia.util.ToolUtils.destroyTree;
  * Date: 2022/5/15 17:11
  * Version: 1.0
  */
-public class InfinityAxeItem extends Item implements ISwitchable, IUndamageable {
+public class InfinityAxeItem extends Item implements ISwitchable, IUndamageable, IFilterItem {
     private static final ToolMaterial INFINITY_MATERIAL = new ToolMaterial(
             BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 9999, 100.0F, 100.0F, 9999,
             TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("avaritia", "infinity_tool_materials")));
@@ -68,8 +69,8 @@ public class InfinityAxeItem extends Item implements ISwitchable, IUndamageable 
 
     @Override
     public boolean mineBlock(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockState state, @NotNull BlockPos pos, @NotNull LivingEntity miningEntity) {
-        if (level instanceof ServerLevel serverLevel && isActive(stack, "infinity_axe_range") && canHarvest(pos, serverLevel) && miningEntity instanceof ServerPlayer player) {
-            destroyTree(player, serverLevel, pos, state);
+        if (level instanceof ServerLevel serverLevel && isActive(stack, "infinity_axe_range") && canHarvest(state) && miningEntity instanceof ServerPlayer player) {
+            destroyTree(player, serverLevel, pos, stack);
         }
         return false;
     }

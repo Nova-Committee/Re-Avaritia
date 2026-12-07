@@ -437,6 +437,13 @@
   "key.avaritia.categories": "Avaritia キーバインド",
   "key.avaritia.config": "Avaritia 設定を開く",
   "key.avaritia.filter": "フィルタースクリーンを開く",
+  "gui.avaritia.tool_filter.title": "インフィニティツールフィルター",
+  "gui.avaritia.tool_filter.add": "追加",
+  "gui.avaritia.tool_filter.remove": "削除",
+  "gui.avaritia.tool_filter.blacklist": "ブラックリスト",
+  "gui.avaritia.tool_filter.whitelist": "ホワイトリスト",
+  "gui.avaritia.tool_filter.blacklist.tooltip": "範囲採掘では登録したブロックとドロップを除外します。直接狙ったブロックは通常どおり採掘します。",
+  "gui.avaritia.tool_filter.whitelist.tooltip": "範囲採掘では登録したブロック、または登録したアイテムを落とすブロックを採掘します。直接狙ったブロックは通常どおりです。",
   "key.avaritia.neutron_ring": "リング画面を開く",
 
   "rarity.cosmic.name": "コズミック",
