@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.init.mixins;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingKeys;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSavedData;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSettings;
+import committee.nova.mods.avaritia.common.dimension.PersonalLevelData;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -41,6 +42,9 @@ public abstract class NaturalSpawnerMixin {
     }
 
     private static boolean avaritia$isNaturalSpawningDisabled(ServerLevel level) {
+        if (level.getLevelData() instanceof PersonalLevelData personal) {
+            return !personal.allowsNaturalSpawning();
+        }
         UUID owner = InfinityRingKeys.ownerOf(level.dimension()).orElse(null);
         if (owner == null) {
             return false;

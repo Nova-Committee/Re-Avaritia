@@ -141,6 +141,10 @@ public final class InfinityRingDimensions {
         if (!holdingRing(player)) {
             return false;
         }
+        if (player.server.getWorldData().isDebugWorld()) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.create_debug"));
+            return false;
+        }
         InfinityRingSavedData data = InfinityRingSavedData.get(player.server);
         if (data.hasDimension(player.getUUID())
                 || DynamicDimensions.isClosing(InfinityRingKeys.levelKey(player.getUUID()))) {
@@ -169,10 +173,15 @@ public final class InfinityRingDimensions {
         if (personal != null) {
             personal.setSpawn(LevelData.RespawnData.of(level.dimension(), spawn, 0.0F, 0.0F));
         }
-        settings.defaultSpawn = Optional.of(defaultAt(spawn.getY() + 1));
+        InfinityRingSpawnPoint point = defaultAt(spawn.getY() + 1);
+        settings.defaultSpawn = Optional.of(point);
+        boolean prepared = InfinityRingInitialPlatform.prepare(level, player, point);
         data.create(player.getUUID(), settings);
-        teleportToPersonalSpawn(player, level, settings);
-        return true;
+        if (!prepared) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.create_no_safe_spawn"));
+            return false;
+        }
+        return teleportToPoint(player, level, point);
     }
 
     public static void travelOwn(ServerPlayer player) {
@@ -423,20 +432,6 @@ public final class InfinityRingDimensions {
         }
     }
 
-    private static void rememberReturn(ServerPlayer player) {
-        if (isPersonal(player.level())) {
-            return;
-        }
-        InfinityRingSavedData.get(player.server).rememberReturn(player.getUUID(),
-                new InfinityRingSavedData.TravelPoint(
-                        player.level().dimension(),
-                        player.getX(),
-                        player.getY(),
-                        player.getZ(),
-                        player.getYRot(),
-                        player.getXRot()));
-    }
-
     private static void teleportReturn(ServerPlayer player) {
         InfinityRingSavedData.TravelPoint point = InfinityRingSavedData.get(player.server).takeReturn(player.getUUID());
         ServerLevel dest = point == null ? null : player.server.getLevel(point.dimension());
@@ -507,8 +502,10 @@ public final class InfinityRingDimensions {
         return start;
     }
 
-    private static boolean teleportToPersonalSpawn(ServerPlayer player, ServerLevel level, InfinityRingSettings settings) {
+    private static boolean teleportToPersonalSpawn(ServerPlayer player, ServerLevel level,
+                                                    InfinityRingSettings settings) {
         InfinityRingSpawnPoint point = settings.spawn.orElse(null);
+        boolean usedFallback = false;
         if (point == null || !point.isSafe(level, player, true)) {
             InfinityRingSpawnPoint fallback = settings.defaultSpawn.orElseGet(() -> defaultAt(
                     settings.terrain == InfinityRingSettings.Terrain.FLAT
@@ -517,13 +514,30 @@ public final class InfinityRingDimensions {
                 player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_unavailable"));
                 return false;
             }
-            if (point != null) {
-                player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_fallback"));
-            }
+            usedFallback = point != null;
             point = fallback;
         }
-        rememberReturn(player);
-        return player.teleportTo(level, point.x(), point.y(), point.z(), Set.of(), point.yaw(), point.pitch(), true);
+        boolean arrived = teleportToPoint(player, level, point);
+        if (arrived && usedFallback) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_fallback"));
+        }
+        return arrived;
+    }
+
+    private static boolean teleportToPoint(ServerPlayer player, ServerLevel level, InfinityRingSpawnPoint point) {
+        InfinityRingSavedData.TravelPoint origin = isPersonal(player.level()) ? null
+                : new InfinityRingSavedData.TravelPoint(player.level().dimension(), player.getX(), player.getY(),
+                        player.getZ(), player.getYRot(), player.getXRot());
+        boolean moved = player.teleportTo(level, point.x(), point.y(), point.z(),
+                Set.of(), point.yaw(), point.pitch(), true);
+        if (!moved || player.level() != level) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.travel_rejected"));
+            return false;
+        }
+        if (origin != null) {
+            InfinityRingSavedData.get(player.server).rememberReturn(player.getUUID(), origin);
+        }
+        return true;
     }
 
     private static InfinityRingSpawnPoint defaultAt(double feetY) {

@@ -18,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.dimension.LevelStem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -132,6 +131,10 @@ public final class InfinityRingDimensions {
         if (!holdingRing(player)) {
             return false;
         }
+        if (player.server.getWorldData().isDebugWorld()) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.create_debug"));
+            return false;
+        }
         InfinityRingSavedData data = InfinityRingSavedData.get(player.server);
         if (data.hasDimension(player.getUUID())
                 || DynamicDimensions.isClosing(InfinityRingKeys.levelKey(player.getUUID()))) {
@@ -145,23 +148,27 @@ public final class InfinityRingDimensions {
         settings.access = access;
         settings.generateStructures = generateStructures;
         settings.mobSpawning = mobSpawning;
-        LevelStem stem = DynamicDimensions.stemFor(player.server, terrain, generateStructures);
-        settings.defaultSpawn = defaultSpawn(stem.type().value().minY(), terrain);
-        // Chunk generation consults the owner's natural-spawning setting.
-        data.create(player.getUUID(), settings);
-        ServerLevel level = DynamicDimensions.getOrCreate(player.server, InfinityRingKeys.levelKey(player.getUUID()), () -> stem);
+        ServerLevel level = DynamicDimensions.getOrCreate(player.server, InfinityRingKeys.levelKey(player.getUUID()),
+                mobSpawning, () -> DynamicDimensions.stemFor(player.server, terrain, generateStructures));
         if (level == null) {
-            data.removeOwner(player.getUUID());
             return false;
         }
+        settings.defaultSpawn = defaultSpawn(level.getMinBuildHeight(), terrain);
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, player.server.overworld());
         }
-        BlockPos spawn = buildSpawn(level, terrain);
+        InfinityRingSpawnPoint point = settings.defaultSpawn;
+        BlockPos anchor = BlockPos.containing(point.x(), point.y(), point.z()).below();
+        buildSpawn(level, terrain, anchor);
+        boolean prepared = InfinityRingInitialPlatform.prepare(level, player, point);
         // Initialize this dimension without a permanent spawn-region ticket or a global broadcast.
-        level.serverLevelData.setSpawn(spawn, 0.0F);
-        teleportToPersonalSpawn(player, level, settings, true);
-        return true;
+        level.serverLevelData.setSpawn(anchor, 0.0F);
+        data.create(player.getUUID(), settings);
+        if (!prepared) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.create_no_safe_spawn"));
+            return false;
+        }
+        return teleportToPoint(player, level, point);
     }
 
     public static void travelOwn(ServerPlayer player) {
@@ -182,7 +189,7 @@ public final class InfinityRingDimensions {
         if (level.getLevelData() instanceof PersonalLevelData personal) {
             personal.apply(settings, player.server.overworld());
         }
-        teleportToPersonalSpawn(player, level, settings, !isPersonal(player.level()));
+        teleportToPersonalSpawn(player, level, settings);
     }
 
     public static boolean visit(ServerPlayer actor, String ownerName) {
@@ -208,7 +215,7 @@ public final class InfinityRingDimensions {
             return false;
         }
         ServerLevel level = getOrCreateLevel(actor.server, owner.get());
-        return level != null && teleportToPersonalSpawn(actor, level, settings, !isPersonal(actor.level()));
+        return level != null && teleportToPersonalSpawn(actor, level, settings);
     }
 
     public static boolean addFriend(ServerPlayer actor, UUID target, String name) {
@@ -356,7 +363,8 @@ public final class InfinityRingDimensions {
         InfinityRingSettings settings = InfinityRingSavedData.get(server).settings(owner);
         InfinityRingSettings.Terrain terrain = settings == null ? InfinityRingSettings.Terrain.VOID : settings.terrain;
         boolean generateStructures = settings == null || settings.generateStructures;
-        return DynamicDimensions.getOrCreate(server, key,
+        boolean mobSpawning = settings == null || settings.mobSpawning;
+        return DynamicDimensions.getOrCreate(server, key, mobSpawning,
                 () -> DynamicDimensions.stemFor(server, terrain, generateStructures));
     }
 
@@ -412,17 +420,6 @@ public final class InfinityRingDimensions {
                 teleportReturn(occupant);
             }
         }
-    }
-
-    private static void rememberReturn(ServerPlayer player) {
-        InfinityRingSavedData.get(player.server).rememberReturn(player.getUUID(),
-                new InfinityRingSavedData.TravelPoint(
-                        player.level().dimension(),
-                        player.getX(),
-                        player.getY(),
-                        player.getZ(),
-                        player.getYRot(),
-                        player.getXRot()));
     }
 
     private static void teleportReturn(ServerPlayer player) {
@@ -500,8 +497,9 @@ public final class InfinityRingDimensions {
     }
 
     private static boolean teleportToPersonalSpawn(ServerPlayer player, ServerLevel level,
-                                                    InfinityRingSettings settings, boolean trackReturn) {
+                                                    InfinityRingSettings settings) {
         InfinityRingSpawnPoint destination = settings.spawn;
+        boolean usedFallback = false;
         if (destination == null || !destination.isSafe(level, player, true)) {
             InfinityRingSpawnPoint fallback = settings.defaultSpawn;
             if (fallback == null) {
@@ -511,15 +509,28 @@ public final class InfinityRingDimensions {
                 player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_unavailable"));
                 return false;
             }
-            if (destination != null) {
-                player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_fallback"));
-            }
+            usedFallback = destination != null;
             destination = fallback;
         }
-        if (trackReturn) {
-            rememberReturn(player);
+        boolean arrived = teleportToPoint(player, level, destination);
+        if (arrived && usedFallback) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.spawn_fallback"));
         }
-        player.teleportTo(level, destination.x(), destination.y(), destination.z(), destination.yaw(), destination.pitch());
+        return arrived;
+    }
+
+    private static boolean teleportToPoint(ServerPlayer player, ServerLevel level, InfinityRingSpawnPoint point) {
+        InfinityRingSavedData.TravelPoint origin = isPersonal(player.level()) ? null
+                : new InfinityRingSavedData.TravelPoint(player.level().dimension(), player.getX(), player.getY(),
+                        player.getZ(), player.getYRot(), player.getXRot());
+        player.teleportTo(level, point.x(), point.y(), point.z(), point.yaw(), point.pitch());
+        if (player.level() != level) {
+            player.sendSystemMessage(Component.translatable("message.avaritia.infinity_ring.travel_rejected"));
+            return false;
+        }
+        if (origin != null) {
+            InfinityRingSavedData.get(player.server).rememberReturn(player.getUUID(), origin);
+        }
         return true;
     }
 
@@ -529,26 +540,21 @@ public final class InfinityRingDimensions {
         return new InfinityRingSpawnPoint(0.5, feetY, 0.5, 0.0F, 0.0F);
     }
 
-    private static BlockPos buildSpawn(ServerLevel level, InfinityRingSettings.Terrain terrain) {
+    private static void buildSpawn(ServerLevel level, InfinityRingSettings.Terrain terrain, BlockPos anchor) {
         if (terrain == InfinityRingSettings.Terrain.FLAT) {
-            BlockPos origin = BlockPos.ZERO;
-            level.getChunkAt(origin);
-            int feet = (int) Math.floor(standingFeetY(level, origin));
-            return new BlockPos(0, Math.max(level.getMinBuildHeight(), feet - 1), 0);
+            return;
         }
-        BlockPos origin = SPAWN_ORIGIN;
         if (terrain == InfinityRingSettings.Terrain.VOID) {
-            placePlatform(level, origin, 2);
-            return origin;
+            placePlatform(level, anchor, 2);
+            return;
         }
-        placePlatform(level, origin, 4);
-        BlockPos sapling = origin.offset(3, 1, 0);
+        placePlatform(level, anchor, 4);
+        BlockPos sapling = anchor.offset(3, 1, 0);
         BlockState oak = Blocks.OAK_SAPLING.defaultBlockState();
         level.setBlock(sapling, oak, 3);
         if (oak.getBlock() instanceof SaplingBlock saplingBlock) {
             saplingBlock.advanceTree(level, sapling, oak, level.random);
         }
-        return origin;
     }
 
     private static void placePlatform(ServerLevel level, BlockPos origin, int radius) {
