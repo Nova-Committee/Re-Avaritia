@@ -4,8 +4,6 @@ plugins {
 }
 
 group = mod_group_id
-version = "${mc_version}-${mod_version}-${mod_version_tag}"
-base { archivesName = "${mod_name}-${mod_platform}" }
 
 repositories {
     mavenCentral()

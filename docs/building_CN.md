@@ -29,9 +29,9 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
 ```
 
-每个目标的主 JAR 位于 `targets/<目标>/build/libs/`，文件名形如 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>-<渠道>.jar`。带 `-sources`、`-javadoc` 或 `-api` 后缀的是部分目标提供的辅助产物。Fabric 26.3 使用无混淆的 Minecraft，主 JAR 由 `jar` 任务生成。Fabric 1.20.1 使用 `remapJar`。
+每个目标在 `targets/<目标>/build/libs/` 生成 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>.jar`。七端共用根 `gradle.properties` 中的 `mod_version`。部分目标提供辅助产物，文件名在 `.jar` 前保留 `-sources`、`-javadoc` 或 `-api`。Fabric 26.3 使用无混淆的 Minecraft，主 JAR 由 `jar` 生成。Fabric 1.20.1 使用 `remapJar`。
 
-[构建工作流](../.github/workflows/build.yml) 和根配置使用同一份[目标清单](../gradle/targets.tsv)。每个 CI 作业选择一个节点，构建、测试并归档 JAR 与 JUnit XML。用 `./scripts/build-targets.sh --matrix` 查看 CI 矩阵，或用 `./scripts/build-targets.sh forge-1.20.1` 构建该目标。历史发布工作流见[维护分支](#维护分支)。
+[构建工作流](../.github/workflows/build.yml) 和根配置使用同一份[目标清单](../gradle/targets.tsv)。每个作业构建一个目标并归档 JAR 与 JUnit XML。推送 `pilot/stonecutter`、`main` 或以 `v` 加数字开头的发布标签会触发构建。PR 和手动运行也可触发。发版时从对应标签的构建归档取七个主 JAR。历史自动发布工作流见[维护分支](#维护分支)。用 `./scripts/build-targets.sh --matrix` 查看 CI 矩阵，或用 `./scripts/build-targets.sh forge-1.20.1` 构建该目标。
 
 ## 源码归属
 
@@ -75,7 +75,7 @@ gradle.projectsEvaluated {
 
 ## Forge 附属模组依赖
 
-为 Forge 1.20.1 的 ForgeGradle 附属模组配置仓库后，将 `avaritia_version` 设为完整产物版本，例如 `1.20.1-1.4.4-release`。
+为 Forge 1.20.1 的 ForgeGradle 附属模组配置仓库后，将 `avaritia_version` 设为 Maven 坐标中的版本，例如 `1.20.1-1.4.5-release`。
 
 ```groovy
 repositories { maven { url 'https://maven.nova-committee.cn/releases' } }

@@ -7,12 +7,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.116'
 }
 
-version = minecraft_version + "-" + mod_version + "-" + mod_version_tag
 group = mod_group_id
-
-base {
-    archivesName = mod_name + "-" + mod_loader
-}
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -241,6 +236,7 @@ neoForge.ideSyncTask generateModMetadata
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
+            version = "${project.minecraft_version}-${project.version}-${project.maven_version_suffix}"
             from components.java
         }
     }

@@ -3,11 +3,7 @@ plugins {
     id "maven-publish"
 }
 
-version = mc_version + "-" + mod_version + "-" + mod_version_tag
 group = mod_group_id
-base {
-    archivesName = mod_name + "-" + mod_platform
-}
 
 compileJava.options.encoding = 'UTF-8'
 tasks.withType(JavaCompile).configureEach {
@@ -420,7 +416,7 @@ publishing {
         maven(MavenPublication) {
             groupId = project.group
             artifactId = project.mod_id + "-" + project.mod_platform
-            version = project.version
+            version = "${project.mc_version}-${project.version}-${project.maven_version_suffix}"
 
             artifact jar
             artifact sourcesJar
