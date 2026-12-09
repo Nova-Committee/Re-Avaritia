@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.gametest;
 import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingDimensions;
+import committee.nova.mods.avaritia.common.dimension.InfinityRingKeys;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSavedData;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSettings;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSpawnPoint;
@@ -12,11 +13,15 @@ import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -74,6 +79,36 @@ public final class InfinityRingSpawnGameTests {
             data.removeOwner(owner);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void privateTravelUsesLiveAccessPolicy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var visitor = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ring-visitor"),
+                ClientInformation.createDefault());
+        UUID owner = UUID.randomUUID();
+        var destination = InfinityRingKeys.levelKey(owner);
+        var data = InfinityRingSavedData.get(level.getServer());
+        helper.assertTrue(!travelAllowed(visitor, destination), "missing settings must fail closed");
+        var settings = new InfinityRingSettings();
+        settings.access = InfinityRingSettings.Access.FRIENDS;
+        data.create(owner, settings);
+        try {
+            helper.assertTrue(!travelAllowed(visitor, destination), "unlisted visitor must be denied");
+            settings.players.put(visitor.getUUID(), InfinityRingSettings.Role.VISITOR);
+            helper.assertTrue(travelAllowed(visitor, destination), "listed visitor must be allowed");
+            settings.banned.add(visitor.getUUID());
+            helper.assertTrue(!travelAllowed(visitor, destination), "the ban must take precedence");
+            helper.assertTrue(travelAllowed(visitor, Level.NETHER), "non-personal worlds must be unaffected");
+            helper.assertTrue(visitor.level() == level && !visitor.isRemoved(), "policy checks cannot alter entity registration");
+        } finally {
+            data.removeOwner(owner);
+        }
+        helper.succeed();
+    }
+
+    private static boolean travelAllowed(ServerPlayer player, ResourceKey<Level> destination) {
+        return !NeoForge.EVENT_BUS.post(new EntityTravelToDimensionEvent(player, destination)).isCanceled();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)

@@ -190,7 +190,8 @@ public final class InfinityRingGameTests {
             InfinityRingSavedData.get(owner.level().getServer()).touch();
             helper.assertTrue(!settings.canEnter(visitor.getUUID(), owner.getUUID()),
                     "banned actors cannot enter");
-            InfinityRingDimensions.evictIfUnauthorized(visitor);
+            helper.assertTrue(InfinityRingDimensions.ban(owner, owner.getUUID(), visitor.getGameProfile().name()),
+                    "the owner should be able to enforce the ban on the current occupant");
             helper.assertTrue(!visitor.level().dimension().equals(personal.dimension()),
                     "ban must evict an occupant immediately");
             cleanup(owner);

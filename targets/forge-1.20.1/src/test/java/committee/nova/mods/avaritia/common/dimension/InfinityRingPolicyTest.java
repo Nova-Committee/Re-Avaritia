@@ -6,6 +6,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 class InfinityRingPolicyTest {
     private static final UUID OWNER = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -31,6 +36,47 @@ class InfinityRingPolicyTest {
         SharedConstants.tryDetectVersion();
         try (MockedStatic<NetworkHooks> ignored = mockStatic(NetworkHooks.class)) {
             Bootstrap.bootStrap();
+        }
+    }
+
+    @Test
+    void queuedArrivalsCoalesceAndRecheckTheRegisteredPlayer() {
+        MinecraftServer server = mock(MinecraftServer.class);
+        ServerLevel personal = mock(ServerLevel.class);
+        ServerPlayer visitor = mock(ServerPlayer.class);
+        var key = InfinityRingKeys.levelKey(OWNER);
+        var data = new InfinityRingSavedData();
+        var settings = new InfinityRingSettings();
+        settings.access = InfinityRingSettings.Access.FRIENDS;
+        data.create(OWNER, settings);
+        when(server.getLevel(key)).thenReturn(personal);
+        when(personal.dimension()).thenReturn(key);
+        when(personal.getServer()).thenReturn(server);
+        when(personal.getPlayerByUUID(ACTOR)).thenReturn(visitor);
+        when(visitor.getUUID()).thenReturn(ACTOR);
+        when(visitor.level()).thenReturn(personal);
+        when(visitor.isAlive()).thenReturn(true);
+        try (var saves = mockStatic(InfinityRingSavedData.class);
+             var transfers = mockStatic(InfinityRingDimensions.class)) {
+            saves.when(() -> InfinityRingSavedData.get(server)).thenReturn(data);
+            InfinityRingAccess.checkAfterArrival(visitor);
+            InfinityRingAccess.checkAfterArrival(visitor);
+            settings.players.put(ACTOR, InfinityRingSettings.Role.VISITOR);
+            InfinityRingAccess.finishServerTick(server);
+            transfers.verifyNoInteractions();
+
+            settings.players.remove(ACTOR);
+            InfinityRingAccess.checkAfterArrival(visitor);
+            InfinityRingAccess.checkAfterArrival(visitor);
+            transfers.verifyNoInteractions();
+            InfinityRingAccess.finishServerTick(server);
+            InfinityRingAccess.finishServerTick(server);
+            transfers.verify(() -> InfinityRingDimensions.teleportReturn(visitor));
+
+            when(visitor.isRemoved()).thenReturn(true);
+            InfinityRingAccess.checkAfterArrival(visitor);
+            InfinityRingAccess.finishServerTick(server);
+            transfers.verifyNoMoreInteractions();
         }
     }
 
