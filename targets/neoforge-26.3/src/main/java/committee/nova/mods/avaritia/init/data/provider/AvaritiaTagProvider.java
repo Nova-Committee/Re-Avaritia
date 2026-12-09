@@ -10,6 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -171,7 +172,13 @@ public class AvaritiaTagProvider implements DataProvider {
                         itemKey(ModBlocks.neutron.get().asItem())
                 );
                 tag(Tags.Items.NUGGETS).add(itemKey(ModItems.neutron_nugget.get()), itemKey(ModItems.infinity_nugget.get()));
-                tag(Tags.Items.INGOTS).add(itemKey(ModItems.neutron_ingot.get()), itemKey(ModItems.infinity_ingot.get()), itemKey(ModItems.crystal_matrix_ingot.get()));
+                tag(ItemTags.create(Identifier.fromNamespaceAndPath("c", "ingots/infinity"))).add(itemKey(ModItems.infinity_ingot.get()));
+                tag(ItemTags.create(Identifier.fromNamespaceAndPath("c", "ingots/crystal_matrix"))).add(itemKey(ModItems.crystal_matrix_ingot.get()));
+                tag(ItemTags.create(Identifier.fromNamespaceAndPath("twilightforest", "banned_uncrafting_ingredients"))).add(
+                    itemKey(ModItems.infinity_ingot.get()),
+                    itemKey(ModItems.neutron_ingot.get()),
+                    itemKey(ModItems.crystal_matrix_ingot.get())
+                );
                 tag(Tags.Items.STORAGE_BLOCKS).add(itemKey(ModBlocks.neutron.get()), itemKey(ModBlocks.crystal_matrix.get()), itemKey(ModBlocks.infinity.get()));
                 tag(Tags.Items.GEMS).add(itemKey(ModBlocks.crystal_matrix.get()));
 

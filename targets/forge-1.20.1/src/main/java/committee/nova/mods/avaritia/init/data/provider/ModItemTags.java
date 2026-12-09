@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.IntrinsicHolderTagsProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.Tags;
@@ -49,7 +50,16 @@ public class ModItemTags extends IntrinsicHolderTagsProvider<Item> {
         tag(ModTags.NEUTRON_NUGGET).add(ModItems.neutron_nugget.get());
         tag(ModTags.NEUTRON_INGOT).add(ModItems.neutron_ingot.get());
         tag(Tags.Items.NUGGETS).add(ModItems.neutron_nugget.get(), ModItems.infinity_nugget.get());
-        tag(Tags.Items.INGOTS).add(ModItems.neutron_ingot.get(), ModItems.infinity_ingot.get(), ModItems.crystal_matrix_ingot.get());
+        tag(ItemTags.create(new ResourceLocation("c", "ingots/infinity"))).add(ModItems.infinity_ingot.get());
+        tag(ItemTags.create(new ResourceLocation("c", "ingots/neutronium"))).add(ModItems.neutron_ingot.get());
+        tag(ItemTags.create(new ResourceLocation("c", "ingots/crystal_matrix"))).add(ModItems.crystal_matrix_ingot.get());
+        tag(ItemTags.create(new ResourceLocation("forge", "ingots/infinity"))).add(ModItems.infinity_ingot.get());
+        tag(ItemTags.create(new ResourceLocation("forge", "ingots/crystal_matrix"))).add(ModItems.crystal_matrix_ingot.get());
+        tag(ItemTags.create(new ResourceLocation("twilightforest", "banned_uncrafting_ingredients"))).add(
+            ModItems.infinity_ingot.get(),
+            ModItems.neutron_ingot.get(),
+            ModItems.crystal_matrix_ingot.get()
+        );
         tag(Tags.Items.STORAGE_BLOCKS).add(ModBlocks.neutron.get().asItem(), ModBlocks.crystal_matrix.get().asItem(), ModBlocks.infinity.get().asItem());
         tag(Tags.Items.GEMS).add(ModBlocks.crystal_matrix.get().asItem());
         tag(ItemTags.FREEZE_IMMUNE_WEARABLES).add(ModItems.infinity_helmet.get());

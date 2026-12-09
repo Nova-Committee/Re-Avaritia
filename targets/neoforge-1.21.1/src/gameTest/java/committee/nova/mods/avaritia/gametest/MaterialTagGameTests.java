@@ -5,10 +5,15 @@ import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 @GameTestHolder(Const.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -19,8 +24,19 @@ public final class MaterialTagGameTests {
     @GameTest(template = "portable_ui_empty")
     public static void commonMaterialIngredientsMatch(GameTestHelper helper) {
         helper.assertTrue(new ItemStack(ModItems.infinity_nugget.get()).is(Tags.Items.NUGGETS), "Infinity nugget must match the common nugget tag");
-        helper.assertTrue(new ItemStack(ModItems.infinity_ingot.get()).is(Tags.Items.INGOTS), "Infinity ingot must match the common ingot tag");
-        helper.assertTrue(new ItemStack(ModItems.crystal_matrix_ingot.get()).is(Tags.Items.INGOTS), "Crystal matrix ingot must match the common ingot tag");
+        helper.assertTrue(new ItemStack(Items.IRON_INGOT).is(Tags.Items.INGOTS), "Iron must match the common ingot tag");
+        var bannedUncraftingIngredients = ItemTags.create(ResourceLocation.fromNamespaceAndPath("twilightforest", "banned_uncrafting_ingredients"));
+        for (var ingot : List.of(ModItems.infinity_ingot.get(), ModItems.neutron_ingot.get(), ModItems.crystal_matrix_ingot.get())) {
+            var stack = new ItemStack(ingot);
+            helper.assertTrue(!stack.is(Tags.Items.INGOTS), "High-tier ingot must be outside the common ingot tag: " + stack);
+            helper.assertTrue(stack.is(bannedUncraftingIngredients), "High-tier ingot must be banned from uncrafting outputs: " + stack);
+        }
+        helper.assertTrue(new ItemStack(ModItems.infinity_ingot.get()).is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/infinity"))),
+                "Missing dedicated c tag for infinity ingot");
+        helper.assertTrue(new ItemStack(ModItems.neutron_ingot.get()).is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/neutronium"))),
+                "Missing dedicated c tag for neutron ingot");
+        helper.assertTrue(new ItemStack(ModItems.crystal_matrix_ingot.get()).is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/crystal_matrix"))),
+                "Missing dedicated c tag for crystal_matrix ingot");
         for (var block : new net.minecraft.world.level.block.Block[]{ModBlocks.neutron.get(), ModBlocks.crystal_matrix.get(), ModBlocks.infinity.get()}) {
             helper.assertTrue(new ItemStack(block).is(Tags.Items.STORAGE_BLOCKS), "Storage block item must match the common storage tag");
             helper.assertTrue(block.defaultBlockState().is(Tags.Blocks.STORAGE_BLOCKS), "Storage block must match the common block tag");
