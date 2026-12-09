@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.gametest;
 import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.dimension.DynamicDimensions;
+import committee.nova.mods.avaritia.common.dimension.InfinityRingAccess;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingDimensions;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingKeys;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingSavedData;
@@ -80,6 +81,43 @@ public final class InfinityRingLifecycleGameTests {
                             || owner.server.getLevel(InfinityRingKeys.levelKey(owner.getUUID())) != null,
                     "owner dimension should still exist after evicting the visitor");
             finish(helper, owner, visitor);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void arrivalChecksRunAfterRegistrationAndReadCurrentAccess(GameTestHelper helper) {
+        ServerPlayer owner = ringPlayer(helper, "IROwnArrival");
+        ServerPlayer visitor = ringPlayer(helper, "IRGstArrival");
+        var returnPoint = new InfinityRingSavedData.TravelPoint(visitor.level().dimension(),
+                visitor.getX(), visitor.getY(), visitor.getZ(), visitor.getYRot(), visitor.getXRot());
+        helper.assertTrue(InfinityRingDimensions.create(owner,
+                InfinityRingSettings.Terrain.VOID, InfinityRingSettings.TimeMode.DAY,
+                InfinityRingSettings.WeatherMode.CLEAR, InfinityRingSettings.Access.FRIENDS),
+                "the owner can create and enter a friends-only level");
+        helper.runAfterDelay(2, () -> {
+            var personal = owner.serverLevel();
+            var data = InfinityRingSavedData.get(owner.server);
+            var settings = data.settings(owner.getUUID());
+            helper.assertFalse(InfinityRingAccess.canTravel(visitor, personal), "unlisted visitors must be denied");
+            settings.players.put(visitor.getUUID(), InfinityRingSettings.Role.VISITOR);
+            helper.assertTrue(InfinityRingAccess.canTravel(visitor, personal), "listed visitors must be allowed");
+            data.rememberReturn(visitor.getUUID(), returnPoint);
+            visitor.teleportTo(personal, owner.getX(), owner.getY(), owner.getZ(), 0.0F, 0.0F);
+            helper.assertTrue(visitor.level() == personal, "the authorized visitor must arrive normally");
+            InfinityRingAccess.checkAfterArrival(visitor);
+            InfinityRingAccess.checkAfterArrival(visitor);
+            settings.players.remove(visitor.getUUID());
+            helper.assertTrue(visitor.level() == personal && data.peekReturn(visitor.getUUID()).equals(returnPoint),
+                    "arrival notifications must not transfer the player inline or consume their return point");
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(visitor.level() == helper.getLevel(), "tick-end check must enforce current access");
+                helper.assertTrue(Math.abs(visitor.getX() - returnPoint.x()) < 0.01
+                                && Math.abs(visitor.getZ() - returnPoint.z()) < 0.01,
+                        "the visitor must return to the remembered point");
+                helper.assertTrue(data.peekReturn(visitor.getUUID()) == null, "the return point was used once");
+                helper.assertTrue(owner.level() == personal, "the owner must stay in the personal level");
+                finish(helper, owner, visitor);
+            });
         });
     }
 

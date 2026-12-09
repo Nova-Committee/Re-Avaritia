@@ -357,15 +357,6 @@ public final class InfinityRingDimensions {
         });
     }
 
-    public static void evictIfUnauthorized(ServerPlayer player) {
-        InfinityRingKeys.ownerOf(player.level().dimension()).ifPresent(owner -> {
-            InfinityRingSettings settings = InfinityRingSavedData.get(player.server).settings(owner);
-            if (settings == null || !settings.canEnter(player.getUUID(), owner)) {
-                teleportReturn(player);
-            }
-        });
-    }
-
     public static List<String> friendNames(MinecraftServer server, InfinityRingSettings settings) {
         GameProfileCache cache = server.getProfileCache();
         List<String> names = new ArrayList<>();
@@ -396,7 +387,7 @@ public final class InfinityRingDimensions {
         }
     }
 
-    private static void teleportReturn(ServerPlayer player) {
+    static void teleportReturn(ServerPlayer player) {
         InfinityRingSavedData.TravelPoint point = InfinityRingSavedData.get(player.server).takeReturn(player.getUUID());
         ServerLevel dest = point == null ? null : player.server.getLevel(point.dimension());
         if (dest == null || InfinityRingKeys.isPersonal(dest.dimension())) {

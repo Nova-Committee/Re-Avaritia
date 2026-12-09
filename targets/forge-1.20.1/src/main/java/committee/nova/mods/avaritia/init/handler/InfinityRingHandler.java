@@ -2,13 +2,16 @@ package committee.nova.mods.avaritia.init.handler;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.dimension.DynamicDimensions;
+import committee.nova.mods.avaritia.common.dimension.InfinityRingAccess;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingDimensions;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingKeys;
 import committee.nova.mods.avaritia.common.net.S2CUpdateDimensionsPack;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,9 +29,30 @@ public final class InfinityRingHandler {
     }
 
     @SubscribeEvent
+    public static void onTravel(EntityTravelToDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !InfinityRingAccess.canTravel(player, event.getDimension())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            InfinityRingAccess.checkAfterArrival(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            InfinityRingAccess.finishServerTick(event.getServer());
+        }
+    }
+
+    @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            InfinityRingDimensions.evictIfUnauthorized(player);
+            InfinityRingAccess.checkAfterArrival(player, event.getLevel().dimension());
         }
     }
 
@@ -44,6 +68,6 @@ public final class InfinityRingHandler {
                 S2CUpdateDimensionsPack.addTo(player, key);
             }
         });
-        InfinityRingDimensions.evictIfUnauthorized(player);
+        InfinityRingAccess.checkAfterArrival(player);
     }
 }

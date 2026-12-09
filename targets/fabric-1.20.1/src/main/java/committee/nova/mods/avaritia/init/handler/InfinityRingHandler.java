@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.init.handler;
 
+import committee.nova.mods.avaritia.common.dimension.InfinityRingAccess;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingDimensions;
 import committee.nova.mods.avaritia.common.dimension.InfinityRingKeys;
 import committee.nova.mods.avaritia.common.item.misc.NeutronRingLegacyRecovery;
@@ -17,7 +18,7 @@ public final class InfinityRingHandler {
     }
 
     public static void onJoin(ServerPlayer player) {
-        InfinityRingDimensions.evictIfUnauthorized(player);
+        InfinityRingAccess.checkAfterArrival(player);
     }
 
     public static void onLogin(ServerPlayer player) {
@@ -27,6 +28,6 @@ public final class InfinityRingHandler {
             }
         });
         NeutronRingLegacyRecovery.recoverAll(player);
-        InfinityRingDimensions.evictIfUnauthorized(player);
+        InfinityRingAccess.checkAfterArrival(player);
     }
 }
