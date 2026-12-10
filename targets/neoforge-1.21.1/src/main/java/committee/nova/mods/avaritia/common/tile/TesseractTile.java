@@ -53,12 +53,10 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, I
     @Nullable
     private UUID channelOwner;
     private int channelID = -1;
-    private boolean waterlogged;
     private final Set<UUID> channelSelectors = new HashSet<>();
 
     public TesseractTile(BlockPos pos, BlockState state) {
         super(ModTileEntities.tesseract_tile.get(), pos, state);
-        onBlockStateChange();
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TesseractTile tile) {
@@ -70,15 +68,9 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, I
             if (tile.channelID >= 0) {
                 tile.clearChannel();
             }
-        } else if (tile.waterlogged) {
+        } else if (state.getValue(BlockStateProperties.WATERLOGGED)) {
             channel.addFluid(new FluidStack(Fluids.WATER, 1_000));
         }
-    }
-
-    public void onBlockStateChange() {
-        BlockState state = getBlockState();
-        waterlogged = state.hasProperty(BlockStateProperties.WATERLOGGED)
-                && state.getValue(BlockStateProperties.WATERLOGGED);
     }
 
     public ServerChannel getChannel() {

@@ -114,7 +114,7 @@ public final class Issue451GameTests {
         } finally {
             menu.setCarried(ItemStack.EMPTY);
             player.containerMenu = player.inventoryMenu;
-            channel.removeListener(player);
+            channel.removeListener(player, menu);
             channel.removeEnergy((long) channel.getFEAmount());
             manager.tryRemoveChannel(player.getUUID(), 0);
             BATTERY.extractEnergy(400, false);

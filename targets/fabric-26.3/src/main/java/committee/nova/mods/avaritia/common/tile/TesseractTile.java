@@ -4,6 +4,7 @@ import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.tile.BaseTileEntity;
 import committee.nova.mods.avaritia.api.util.lang.Localizable;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
+import committee.nova.mods.avaritia.common.menu.TesseractChannelMenu;
 import committee.nova.mods.avaritia.common.net.channel.ChannelAction;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelActionPack;
 import committee.nova.mods.avaritia.core.channel.*;
@@ -60,7 +61,6 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, c
     private UUID channelOwner;
     @Getter
     private int channelID = -1;
-    private boolean waterlogged = false;
     private final HashSet<ServerPlayer> channelSelectors = new HashSet<>();
 
     private ServerChannel channel = NullChannel.INSTANCE;
@@ -70,23 +70,16 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, c
     public TesseractTile(BlockPos pos, BlockState state) {
         super(ModTileEntities.tesseract_tile.get(), pos, state);
         this.slotIndex = -2;
-        onBlockStateChange();
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TesseractTile blockEntity) {
         if (level.isClientSide()) return;
         blockEntity.bindChannel();
-        blockEntity.onBlockStateChange();
         if (blockEntity.channel.isRemoved()) {
             if (blockEntity.channelID >= 0) blockEntity.setChannel(null, -1);
         } else {
-            if (blockEntity.waterlogged) blockEntity.channel.addFluid(new FluidStack(Fluids.WATER, 1000));
+            if (state.getValue(BlockStateProperties.WATERLOGGED)) blockEntity.channel.addFluid(new FluidStack(Fluids.WATER, 1000));
         }
-    }
-
-    public void onBlockStateChange() {
-        BlockState state = getBlockState();
-        waterlogged = state.getValue(BlockStateProperties.WATERLOGGED);
     }
 
     @Override
@@ -182,7 +175,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, c
         this.channelOwner = channelOwner;
         this.channelID = channelID;
         this.setChanged();
-        channelSelectors.forEach(player -> ServerChannelManager.sendChannelSet(player, owner, channelOwner, channelID));
+        activeSelectors().forEach(player -> ServerChannelManager.sendChannelSet(player, owner, channelOwner, channelID));
         this.channel = ServerChannelManager.getInstance().getChannel(channelOwner, channelID);
     }
 
@@ -200,7 +193,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, c
         this.channelID = -1;
         this.channelOwner = null;
         this.setChanged();
-        channelSelectors.forEach(player -> NetworkHandler.CHANNEL.sendTo(player, new S2CChannelActionPack(ChannelAction.SET, (byte) -1, "", -1)));
+        activeSelectors().forEach(player -> NetworkHandler.CHANNEL.sendTo(player, new S2CChannelActionPack(ChannelAction.SET, (byte) -1, "", -1)));
         this.channel = NullChannel.INSTANCE;
     }
 
@@ -209,6 +202,12 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, c
         if (channelID < 0) return;
         if (actor.getUUID().equals(channelOwner) || channelOwner.equals(Const.AVARITIA_FAKE_PLAYER.id()))
             ServerChannelManager.getInstance().renameChannel(new ChannelInfo(channelOwner, channelID), name);
+    }
+
+    private HashSet<ServerPlayer> activeSelectors() {
+        channelSelectors.removeIf(player -> !(player.containerMenu instanceof TesseractChannelMenu menu)
+                || menu.terminal != this || player.level().getServer().getPlayerList().getPlayer(player.getUUID()) != player);
+        return channelSelectors;
     }
 
     @Override

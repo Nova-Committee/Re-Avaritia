@@ -1,7 +1,7 @@
 package committee.nova.mods.avaritia.core.chest;
 
 import committee.nova.mods.avaritia.Const;
-import committee.nova.mods.avaritia.init.config.ModConfig;
+import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -10,7 +10,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -24,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -72,19 +72,8 @@ public class ServerChestManager {
     private final HashMap<UUID, HashMap<UUID, ServerChestHandler>> chestList = new HashMap<>();
 
     @SubscribeEvent
-    public void onTick(TickEvent.ServerTickEvent event) {
-        MinecraftServer server = event.getServer();
-        if (server == null) return;
-        int tickCount = server.getTickCount();
-        if (tickCount % ModConfig.CHANNEL_FULL_UPDATE_RATE.get() == 0)
-            chestList.forEach((uuid, map) -> map.forEach((id, chestHandler) -> chestHandler.sendFullUpdate()));
-        else if (tickCount % ModConfig.CHANNEL_FAST_UPDATE_RATE.get() == 0)
-            chestList.forEach((uuid, map) -> map.forEach((id, channel) -> channel.sendUpdate()));
-    }
-
-    @SubscribeEvent
     public void onLevelSave(LevelEvent.Save event) {
-        if (!event.getLevel().isClientSide()) save(event.getLevel().getServer());
+        if (event.getLevel() == server.overworld()) save(server);
     }
 
     @SubscribeEvent
@@ -131,26 +120,17 @@ public class ServerChestManager {
     }
 
     private void save(MinecraftServer server) {
-        if (!loadSuccess) return;
-        try {
-            chestList.forEach((uuid, channels) -> {
-                File user = new File(saveDataPath, uuid.toString());
-                if (!user.exists()) user.mkdir();
-                channels.forEach((id, channel) -> {
-                    File channelDat = new File(user, id.toString() + ".dat");
-                    try {
-                        if (!channelDat.exists()) channelDat.createNewFile();
-                        NbtIo.writeCompressed(channel.buildData(), channelDat);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                    Const.LOGGER.debug(Component.translatable("info.avaritia.infinity_chest.save_success", uuid, id, "").getString());
-                });
-            });
-
-        } catch (Exception e) {
-            throw new RuntimeException("在保存数据的时候出错了！ 什么情况呢？", e);
-        }
+        if (this.server != server || !loadSuccess) return;
+        chestList.forEach((owner, channels) -> channels.forEach((id, channel) -> {
+            if (!channel.isDirtyForSave()) return;
+            var path = saveDataPath.toPath().resolve(owner.toString()).resolve(id.toString() + ".dat");
+            try {
+                AtomicStorageFile.write(path, temporary -> NbtIo.writeCompressed(channel.buildData(), temporary.toFile()));
+                channel.markSaved();
+            } catch (IOException | RuntimeException exception) {
+                Const.LOGGER.error("Failed to save chest data at {}", path, exception);
+            }
+        }));
     }
 
     public ServerChestHandler getChest(UUID ownerUUID, UUID chestId) {
@@ -170,7 +150,11 @@ public class ServerChestManager {
             playerChannels = new HashMap<>();
             chestList.put(uuid, playerChannels);
         }
-        playerChannels.putIfAbsent(chestId, new ServerChestHandler());
+        playerChannels.computeIfAbsent(chestId, ignored -> {
+            var chest = new ServerChestHandler();
+            chest.markCreated();
+            return chest;
+        });
         Const.LOGGER.debug(Component.translatable("info.avaritia.infinity_chest.add_success", uuid, chestId, "").getString());
     }
 
@@ -183,12 +167,15 @@ public class ServerChestManager {
         if (!list.containsKey(chestId)) return false;
         ServerChestHandler channel = list.get(chestId);
         if (!channel.isEmpty()) return false;
-        if (list.remove(chestId) != null) {
-            channel.setRemoved();
-            File file = new File(saveDataPath, channelOwner + "/" + chestId + ".dat");
-            file.delete();
-            return true;
+        if (!loadSuccess) return false;
+        try {
+            Files.deleteIfExists(saveDataPath.toPath().resolve(channelOwner.toString()).resolve(chestId + ".dat"));
+        } catch (IOException exception) {
+            Const.LOGGER.error("Failed to delete empty chest {}", chestId, exception);
+            return false;
         }
-        return false;
+        list.remove(chestId);
+        channel.setRemoved();
+        return true;
     }
 }

@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.core.name;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.common.net.channel.ChannelState;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
 import committee.nova.mods.avaritia.common.net.chest.S2CInfinityChestStatePack;
@@ -9,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -22,6 +24,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.io.File;
+import java.io.IOException;
 
 /**
  * @author cnlimiter
@@ -56,7 +59,8 @@ public class NameCacheManager {
 
 
 
-    public CompoundTag userCache;
+    private CompoundTag userCache;
+    private boolean dirtyForSave;
     private File saveDataPath;
     private boolean loadSuccess = true;
     private final MinecraftServer server;
@@ -69,23 +73,44 @@ public class NameCacheManager {
 
     @SubscribeEvent
     public void onLevelSave(LevelEvent.Save event) {
-        if (!event.getLevel().isClientSide()) this.save(event.getLevel().getServer());
+        if (event.getLevel() == server.overworld()) this.save();
     }
 
     @SubscribeEvent
     public void onServerDown(ServerStoppingEvent event) {
-        this.save(event.getServer());
+        this.save();
         MinecraftForge.EVENT_BUS.unregister(this);
         instance = null;
     }
 
     @SubscribeEvent
     public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
-        this.userCache.getCompound("nameCache").putString(event.getEntity().getUUID().toString(), event.getEntity().getGameProfile().getName());
-        NetworkHandler.CHANNEL.send(PacketDistributor.ALL.noArg(), new S2CChannelStatePack(ChannelState.NAME, userCache));
-        NetworkHandler.CHANNEL.send(PacketDistributor.ALL.noArg(), new S2CInfinityChestStatePack(ChannelState.NAME, userCache));
-        if (!loadSuccess)
-            event.getEntity().sendSystemMessage(Component.translatable("info.avaritia.channel.load_error"));
+        if (event.getEntity() instanceof ServerPlayer player) syncOnJoin(player);
+    }
+
+    private void syncOnJoin(ServerPlayer player) {
+        CompoundTag names = userCache.getCompound("nameCache");
+        String id = player.getUUID().toString();
+        String name = player.getGameProfile().getName();
+        boolean changed = !name.equals(names.getString(id));
+        if (changed) {
+            names.putString(id, name);
+            dirtyForSave = true;
+        }
+        CompoundTag snapshot = userCache.copy();
+        sendNames(player, snapshot);
+        if (changed) {
+            for (ServerPlayer recipient : server.getPlayerList().getPlayers()) {
+                if (recipient != player) sendNames(recipient, snapshot);
+            }
+        }
+        if (!loadSuccess) player.sendSystemMessage(Component.translatable("info.avaritia.channel.load_error"));
+    }
+
+    private void sendNames(ServerPlayer recipient, CompoundTag snapshot) {
+        var target = PacketDistributor.PLAYER.with(() -> recipient);
+        NetworkHandler.CHANNEL.send(target, new S2CChannelStatePack(ChannelState.NAME, snapshot));
+        NetworkHandler.CHANNEL.send(target, new S2CInfinityChestStatePack(ChannelState.NAME, snapshot));
     }
 
     private void load() {
@@ -96,24 +121,25 @@ public class NameCacheManager {
             File userCacheFile = new File(saveDataPath, "UserCache.dat");
             if (userCacheFile.exists() && userCacheFile.isFile()) {
                 this.userCache = NbtIo.readCompressed(userCacheFile);
-                if (!this.userCache.contains("nameCache")) this.initializeNameCache();
+                if (!(userCache.get("nameCache") instanceof CompoundTag)) initializeNameCache();
             } else {
                 this.initializeNameCache();
             }
         } catch (Exception e) {
             loadSuccess = false;
-            throw new RuntimeException("在加载数据的时候出错了！ 本次游戏将不会保存数据！", e);
+            initializeNameCache();
+            Const.LOGGER.error("Failed to load player names; saving is disabled for this run", e);
         }
     }
 
-    private void save(MinecraftServer server) {
-        if (!loadSuccess) return;
+    private void save() {
+        if (!loadSuccess || !dirtyForSave) return;
+        var path = saveDataPath.toPath().resolve("UserCache.dat");
         try {
-            File userCache = new File(saveDataPath, "UserCache.dat");
-            if (!userCache.exists()) userCache.createNewFile();
-            NbtIo.writeCompressed(this.userCache, userCache);
-        } catch (Exception e) {
-            throw new RuntimeException("在保存数据的时候出错了！ 什么情况呢？", e);
+            AtomicStorageFile.write(path, temporary -> NbtIo.writeCompressed(userCache, temporary.toFile()));
+            dirtyForSave = false;
+        } catch (IOException | RuntimeException exception) {
+            Const.LOGGER.error("Failed to save player names at {}", path, exception);
         }
     }
 

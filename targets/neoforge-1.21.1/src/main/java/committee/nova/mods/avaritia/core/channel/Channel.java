@@ -202,7 +202,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 storageItems.replace(itemId, Long.MAX_VALUE);
                 itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
                 return (int) remainingSpaces;
             }
         } else {
@@ -233,7 +233,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 storageFluids.replace(fluidId, Long.MAX_VALUE);
                 fluidStack.setAmount(fluidStack.getAmount() - (int) remainingSpaces);
-                onFluidChanged(fluidId, false);
+                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
                 return (int) remainingSpaces;
             }
         } else {
@@ -259,7 +259,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageItems.replace(itemId, Long.MAX_VALUE);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
                 return remainingSpaces;
             }
         } else {
@@ -284,7 +284,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageFluids.replace(fluidId, Long.MAX_VALUE);
-                onFluidChanged(fluidId, false);
+                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
                 return remainingSpaces;
             }
         } else {
@@ -310,7 +310,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageEnergies.replace(FORGE_ENERGY_ID, Long.MAX_VALUE);
-                onEnergyChanged(FORGE_ENERGY_ID, false);
+                if (remainingSpaces > 0) onEnergyChanged(FORGE_ENERGY_ID, false);
                 return (int) remainingSpaces;
             }
         } else {
@@ -335,7 +335,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageEnergies.replace(FORGE_ENERGY_ID, Long.MAX_VALUE);
-                onEnergyChanged(FORGE_ENERGY_ID, false);
+                if (remainingSpaces > 0) onEnergyChanged(FORGE_ENERGY_ID, false);
                 return remainingSpaces;
             }
         } else {
@@ -360,7 +360,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageEnergies.replace(energyId, Long.MAX_VALUE);
-                onEnergyChanged(energyId, false);
+                if (remainingSpaces > 0) onEnergyChanged(energyId, false);
                 return remainingSpaces;
             }
         } else {
@@ -387,10 +387,10 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 storageItems.remove(itemId);
                 itemStack.setCount(itemStack.getCount() + (int) storageCount);
                 onItemChanged(itemId, true);
-            } else if (remainingSpaces < -count) {
+            } else if (remainingSpaces < -(long) count) {
                 storageItems.replace(itemId, Long.MAX_VALUE);
                 itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
             } else {
                 storageItems.replace(itemId, storageCount - count);
                 itemStack.setCount(itemStack.getCount() + count);
@@ -399,7 +399,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
         } else {
             if (count < 0) {
                 if (getChannelSize() >= maxChannelSize) return;
-                storageItems.put(itemId, (long) -count);
+                storageItems.put(itemId, -(long) count);
                 itemStack.setCount(itemStack.getCount() + count);
                 onItemChanged(itemId, true);
             }
@@ -416,10 +416,10 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 storageFluids.remove(fluidId);
                 fluidStack.setAmount(fluidStack.getAmount() + (int) storageCount);
                 onFluidChanged(fluidId, true);
-            } else if (remainingSpaces < -count) {
+            } else if (remainingSpaces < -(long) count) {
                 storageFluids.replace(fluidId, Long.MAX_VALUE);
                 fluidStack.setAmount(fluidStack.getAmount() - (int) remainingSpaces);
-                onFluidChanged(fluidId, false);
+                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
             } else {
                 storageFluids.replace(fluidId, storageCount - count);
                 fluidStack.setAmount(fluidStack.getAmount() + count);
@@ -428,7 +428,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
         } else {
             if (count < 0) {
                 if (getChannelSize() >= maxChannelSize) return;
-                storageFluids.put(fluidId, (long) -count);
+                storageFluids.put(fluidId, -(long) count);
                 fluidStack.setAmount(fluidStack.getAmount() + count);
                 onFluidChanged(fluidId, true);
             }
@@ -597,7 +597,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 remainingStack = stack.copy();
                 remainingStack.setCount(stack.getCount() - (int) remainingSpaces);
             }
-            if (!simulate) onItemChanged(itemId, false);
+            if (!simulate && remainingSpaces > 0) onItemChanged(itemId, false);
         } else {
             if (getChannelSize() >= maxChannelSize) return stack;
             if (!simulate) {
@@ -682,7 +682,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 if (action == FluidAction.EXECUTE) {
                     storageFluids.replace(fluidId, Long.MAX_VALUE);
-                    onFluidChanged(fluidId, false);
+                    if (remainingSpaces > 0) onFluidChanged(fluidId, false);
                 }
                 return (int) remainingSpaces;
             }
@@ -753,7 +753,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 if (!simulate) {
                     storageEnergies.replace(FORGE_ENERGY_ID, Long.MAX_VALUE);
-                    onEnergyChanged(FORGE_ENERGY_ID, false);
+                    if (remainingSpaces > 0) onEnergyChanged(FORGE_ENERGY_ID, false);
                 }
                 return (int) remainingSpaces;
             }

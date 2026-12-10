@@ -8,6 +8,7 @@ import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,15 +28,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 
 public class ServerChestHandler extends ChestHandler {
     private static final int MINECRAFT_1_20_1_DATA_VERSION = 3465;
-    private final Map<ItemSuper, Long> changedItems = new HashMap<>();
-    private final Set<ServerPlayer> players = new HashSet<>();
+    private final StorageViewers<ItemSuper> viewers = new StorageViewers<>(this::sendUpdate);
+    private boolean dirtyForSave;
     @Nullable
     private MinecraftServer server;
     private boolean removed;
@@ -55,7 +56,8 @@ public class ServerChestHandler extends ChestHandler {
     @Override
     public void onItemChanged(ItemSuper item, boolean listChanged) {
         super.onItemChanged(item, listChanged);
-        changedItems.put(item, storageItems.getOrDefault(item, 0L));
+        dirtyForSave = true;
+        viewers.changed(item);
     }
 
     public void initialize(CompoundTag data) {
@@ -151,37 +153,37 @@ public class ServerChestHandler extends ChestHandler {
         return separator < 0 ? legacyKey : legacyKey.substring(0, separator);
     }
 
-    public void addListener(ServerPlayer player) {
-        players.add(player);
-        PacketDistributor.sendToPlayer(player, new S2CInfinityChestStatePack(ChannelState.FULL, snapshot(storageItems)));
+    public void addListener(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!removed && viewers.add(player, menu)) {
+            PacketDistributor.sendToPlayer(player, new S2CInfinityChestStatePack(ChannelState.FULL, snapshot(storageItems)));
+        }
     }
 
-    public void removeListener(ServerPlayer player) {
-        players.remove(player);
+    public void removeListener(ServerPlayer player, AbstractContainerMenu menu) {
+        viewers.remove(player, menu);
     }
 
-    public void sendUpdate() {
-        if (changedItems.isEmpty()) {
-            return;
-        }
-        if (!players.isEmpty()) {
-            Collection<ItemSuper> changed = snapshot(changedItems);
-            players.forEach(player -> PacketDistributor.sendToPlayer(player,
-                    new S2CInfinityChestStatePack(ChannelState.COMMON, changed)));
-        }
-        changedItems.clear();
+    public StorageViewers.ManualUpdate manualUpdate() {
+        return viewers.manualUpdate();
     }
 
-    public void sendFullUpdate() {
-        if (changedItems.isEmpty()) {
-            return;
-        }
-        if (!players.isEmpty()) {
-            Collection<ItemSuper> snapshot = snapshot(storageItems);
-            players.forEach(player -> PacketDistributor.sendToPlayer(player,
-                    new S2CInfinityChestStatePack(ChannelState.FULL, snapshot)));
-        }
-        changedItems.clear();
+    private void sendUpdate(List<ServerPlayer> recipients, Set<ItemSuper> changes) {
+        Collection<ItemSuper> changed = new ArrayList<>(changes.size());
+        changes.forEach(item -> changed.add(item.copyWithCount(storageItems.getOrDefault(item, 0L))));
+        var packet = new S2CInfinityChestStatePack(ChannelState.COMMON, changed);
+        recipients.forEach(player -> PacketDistributor.sendToPlayer(player, packet));
+    }
+
+    boolean isDirtyForSave() {
+        return dirtyForSave;
+    }
+
+    void markCreated() {
+        dirtyForSave = true;
+    }
+
+    void markSaved() {
+        dirtyForSave = false;
     }
 
     private static Collection<ItemSuper> snapshot(Map<ItemSuper, Long> items) {
@@ -207,7 +209,7 @@ public class ServerChestHandler extends ChestHandler {
     }
 
     public void setRemoved() {
-        players.clear();
+        viewers.clear();
         removed = true;
     }
 

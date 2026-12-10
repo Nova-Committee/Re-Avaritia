@@ -3,13 +3,16 @@ package committee.nova.mods.avaritia.core.channel;
 import committee.nova.mods.avaritia.common.net.channel.ChannelState;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * @Project: Avaritia
@@ -19,11 +22,8 @@ import java.util.HashSet;
  */
 public class ServerChannel extends Channel {
 
-    private final HashSet<String> changedItems = new HashSet<>();
-    private final HashSet<String> changedFluids = new HashSet<>();
-    private final HashSet<String> changedEnergy = new HashSet<>();
-    private boolean nameChanged = false;
-    private final HashSet<ServerPlayer> players = new HashSet<>();
+    private final StorageViewers<Change> viewers = new StorageViewers<>(this::sendUpdate);
+    private boolean dirtyForSave;
     private boolean removed = false;
 
 
@@ -31,7 +31,8 @@ public class ServerChannel extends Channel {
     }
 
     public ServerChannel(String name) {
-        this.setName(name);
+        super.setName(name);
+        dirtyForSave = true;
     }
 
     public ServerChannel(CompoundTag dat) {
@@ -41,22 +42,25 @@ public class ServerChannel extends Channel {
     @Override
     public void onItemChanged(String itemId, boolean listChanged) {
         super.onItemChanged(itemId, listChanged);
-        changedItems.add(itemId);
+        dirtyForSave = true;
+        if (viewers.hasViewers()) viewers.changed(new Change(Kind.ITEM, itemId));
     }
 
     @Override
     public void onFluidChanged(String fluidId, boolean listChanged) {
         super.onFluidChanged(fluidId, listChanged);
-        changedFluids.add(fluidId);
+        dirtyForSave = true;
+        if (viewers.hasViewers()) viewers.changed(new Change(Kind.FLUID, fluidId));
     }
 
     @Override
     public void onEnergyChanged(String energyId, boolean listChanged) {
-        changedEnergy.add(energyId);
+        dirtyForSave = true;
+        if (viewers.hasViewers()) viewers.changed(new Change(Kind.ENERGY, energyId));
     }
 
     public void initialize(CompoundTag dat) {
-        if (dat.contains("name")) this.setName(dat.getString("name"));
+        if (dat.contains("name")) super.setName(dat.getString("name"));
         storageItems.clear();
         if (dat.contains("items")) {
             CompoundTag items = dat.getCompound("items");
@@ -81,70 +85,69 @@ public class ServerChannel extends Channel {
         if (dat.contains("energies")) {
             CompoundTag energies = dat.getCompound("energies");
             energies.getAllKeys().forEach(energy -> {
-                if (energies.getLong(energy) > 0 && ForgeRegistries.ITEMS.containsKey(new ResourceLocation(energy))) {
+                if (energies.getLong(energy) > 0) {
                     storageEnergies.put(energy, energies.getLong(energy));
                 }
             });
         }
     }
 
-    public void addListener(ServerPlayer player) {
-        players.add(player);
-        NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new S2CChannelStatePack(ChannelState.FULL, buildData()));
-    }
-
-    public void removeListener(ServerPlayer player) {
-        players.remove(player);
-    }
-
-    public void sendUpdate() {
-        if (!hasChanged()) return;
-        if (!players.isEmpty()) {
-            CompoundTag tag = new CompoundTag();
-
-            CompoundTag items = new CompoundTag();
-            changedItems.forEach(itemId -> items.putLong(itemId, storageItems.getOrDefault(itemId, 0L)));
-            tag.put("items", items);
-
-            CompoundTag fluids = new CompoundTag();
-            changedFluids.forEach(fluidId -> fluids.putLong(fluidId, storageFluids.getOrDefault(fluidId, 0L)));
-            tag.put("fluids", fluids);
-
-            CompoundTag energies = new CompoundTag();
-            changedEnergy.forEach(energyId -> energies.putLong(energyId, storageEnergies.getOrDefault(energyId, 0L)));
-            tag.put("energies", energies);
-
-            if (nameChanged) tag.putString("name", getName());
-
-            players.forEach(player -> NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new S2CChannelStatePack(ChannelState.COMMON, tag)));
+    public void addListener(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!removed && viewers.add(player, menu)) {
+            NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new S2CChannelStatePack(ChannelState.FULL, buildData()));
         }
-        resetChanged();
     }
 
-    private boolean hasChanged() {
-        return !changedItems.isEmpty() || !changedFluids.isEmpty() || !changedEnergy.isEmpty() || nameChanged;
+    public void removeListener(ServerPlayer player, AbstractContainerMenu menu) {
+        viewers.remove(player, menu);
     }
 
-    private void resetChanged() {
-        changedItems.clear();
-        changedFluids.clear();
-        changedEnergy.clear();
-        nameChanged = false;
+    public StorageViewers.ManualUpdate manualUpdate() {
+        return viewers.manualUpdate();
     }
 
-    public void sendFullUpdate() {
-        if (!hasChanged()) return;
-        if (!players.isEmpty()) {
-            players.forEach(player -> NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new S2CChannelStatePack(ChannelState.FULL, buildData())));
+    private void sendUpdate(List<ServerPlayer> recipients, Set<Change> changes) {
+        CompoundTag tag = new CompoundTag();
+        CompoundTag items = new CompoundTag();
+        CompoundTag fluids = new CompoundTag();
+        CompoundTag energies = new CompoundTag();
+        for (Change change : changes) {
+            String id = change.id();
+            switch (change.kind()) {
+                case ITEM -> items.putLong(id, storageItems.getOrDefault(id, 0L));
+                case FLUID -> fluids.putLong(id, storageFluids.getOrDefault(id, 0L));
+                case ENERGY -> energies.putLong(id, storageEnergies.getOrDefault(id, 0L));
+                case NAME -> tag.putString("name", getName());
+            }
         }
-        changedItems.clear();
+        tag.put("items", items);
+        tag.put("fluids", fluids);
+        tag.put("energies", energies);
+        var packet = new S2CChannelStatePack(ChannelState.COMMON, tag);
+        recipients.forEach(player -> NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet));
+    }
+
+    boolean isDirtyForSave() {
+        return dirtyForSave;
+    }
+
+    void markSaved() {
+        dirtyForSave = false;
     }
 
     @Override
     public void setName(String channelName) {
-        nameChanged = true;
+        String previous = getName();
         super.setName(channelName);
+        if (!getName().equals(previous)) {
+            dirtyForSave = true;
+            viewers.changed(new Change(Kind.NAME, ""));
+        }
     }
+
+    private enum Kind { ITEM, FLUID, ENERGY, NAME }
+
+    private record Change(Kind kind, String id) {}
 
     public CompoundTag buildData() {
         CompoundTag items = new CompoundTag();
@@ -166,7 +169,7 @@ public class ServerChannel extends Channel {
     }
 
     public void setRemoved() {
-        players.clear();
+        viewers.clear();
         this.removed = true;
     }
 }

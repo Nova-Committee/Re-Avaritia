@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.core.channel;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.menu.TesseractChannelMenu;
 import committee.nova.mods.avaritia.common.net.channel.ChannelAction;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelActionPack;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelListPack;
@@ -132,8 +133,13 @@ public final class ServerChannelManager {
         if (channel.isRemoved()) {
             return false;
         }
-        channel.setName(requestedName);
-        sendAction(reference.owner(), ChannelAction.ADD, reference.id(), channel.getName());
+        String previous = channel.getName();
+        try (var update = channel.manualUpdate()) {
+            channel.setName(requestedName);
+        }
+        if (!previous.equals(channel.getName())) {
+            sendAction(reference.owner(), ChannelAction.ADD, reference.id(), channel.getName());
+        }
         return true;
     }
 
@@ -168,7 +174,7 @@ public final class ServerChannelManager {
     private void sendAction(UUID owner, ChannelAction action, int id, String name) {
         selectors.forEach((playerId, terminalOwner) -> {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-            if (player != null) {
+            if (player != null && player.containerMenu instanceof TesseractChannelMenu) {
                 byte type = listType(player, terminalOwner, owner);
                 if (type >= 0) {
                     PacketDistributor.sendToPlayer(player, new S2CChannelActionPack(action, type, id, name));

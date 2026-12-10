@@ -100,7 +100,7 @@ public class InfinityChestBlock extends BaseEntityBlock implements EntityBlock {
             }
             ServerChestManager manager = ServerChestManager.getInstance();
             if (manager != null && tile.getOwner() != null) {
-                manager.getOrCreateChest(tile.getOwner(), tile.getChannelID());
+                manager.ensurePlacedChest(tile.getOwner(), tile.getChannelID());
             }
         }
     }

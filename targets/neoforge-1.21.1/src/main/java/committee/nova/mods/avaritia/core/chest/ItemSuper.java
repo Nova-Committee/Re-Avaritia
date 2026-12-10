@@ -46,9 +46,31 @@ public class ItemSuper {
     private final int hashCode;
 
     public ItemSuper(ItemStack stack, long realCount) {
-        this.stack = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        this(stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1), realCount,
+                ItemStack.hashItemAndComponents(stack));
+    }
+
+    private ItemSuper(ItemStack stack, long realCount, int hashCode) {
+        this.stack = stack;
         this.realCount = realCount;
-        this.hashCode = ItemStack.hashItemAndComponents(this.stack);
+        this.hashCode = hashCode;
+    }
+
+    /** Temporary lookup key. The caller must never keep it after the lookup. */
+    static ItemSuper lookup(ItemStack stack) {
+        return new ItemSuper(stack, 0L, ItemStack.hashItemAndComponents(stack));
+    }
+
+    boolean isEmpty() {
+        return stack.isEmpty();
+    }
+
+    ItemStack stackWithCount(int count) {
+        return stack.copyWithCount(count);
+    }
+
+    int maxStackSize() {
+        return stack.getMaxStackSize();
     }
 
     /**
@@ -64,11 +86,11 @@ public class ItemSuper {
             return null;
         }
 
-        return new ItemSuper(stack.copy(), stack.getCount());
+        return new ItemSuper(stack, stack.getCount());
     }
 
     public ItemSuper copyWithCount(long realCount){
-        return new ItemSuper(stack, realCount);
+        return new ItemSuper(stack, realCount, hashCode);
     }
 
     public boolean hasComponents() {

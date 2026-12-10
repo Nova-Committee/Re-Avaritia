@@ -44,7 +44,7 @@ public class ClientChestHandler extends ChestHandler {
             long count = items.getLong(itemId);
             if (count <= 0L) {
                 if (storageItems.containsKey(itemId)) {
-                    storageItems.remove(itemId);
+                    setStoredAmount(itemId, 0L);
                     nbtDataCache.remove(itemId);
                     fullUpdate.set(true);
                     needRefreshContainer.set(true);
@@ -52,11 +52,11 @@ public class ClientChestHandler extends ChestHandler {
             } else {
                 if (storageItems.containsKey(itemId)) {
                     if (storageItems.get(itemId) != count) {
-                        storageItems.replace(itemId, count);
+                        setStoredAmount(itemId, count);
                         needRefreshContainer.set(true);
                     }
                 } else {
-                    storageItems.put(itemId, count);
+                    setStoredAmount(itemId, count);
                     fullUpdate.set(true);
                     needRefreshContainer.set(true);
                 }

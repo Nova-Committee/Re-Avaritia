@@ -171,7 +171,8 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
     @Override
     protected <T extends BlockEntity> BlockEntityTicker<T> getServerTicker(Level level, BlockState state,
                                                                             BlockEntityType<T> type) {
-        return createTicker(type, ModTileEntities.tesseract_tile.get(), TesseractTile::tick);
+        return state.getValue(WATERLOGGED)
+                ? createTicker(type, ModTileEntities.tesseract_tile.get(), TesseractTile::tick) : null;
     }
 
     @Override
@@ -200,13 +201,6 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
     @Override public FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
     @Override public boolean hasAnalogOutputSignal(BlockState state) { return true; }
     @Override public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) { return 0; }
-
-    @Override
-    public void onBlockStateChange(LevelReader level, BlockPos pos, BlockState oldState, BlockState newState) {
-        if (level.getBlockEntity(pos) instanceof TesseractTile tile) {
-            tile.onBlockStateChange();
-        }
-    }
 
     @Override public @NotNull RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 }

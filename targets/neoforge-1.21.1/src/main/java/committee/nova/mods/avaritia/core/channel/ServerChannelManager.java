@@ -1,11 +1,14 @@
 package committee.nova.mods.avaritia.core.channel;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.menu.TesseractChannelMenu;
 import committee.nova.mods.avaritia.common.net.channel.ChannelAction;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelActionPack;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelListPack;
 import committee.nova.mods.avaritia.init.config.ModConfig;
+import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.util.StorageUtils;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -104,23 +107,13 @@ public final class ServerChannelManager {
         ServerChannelManager current = instance;
         if (current != null && event.getEntity() instanceof ServerPlayer player) {
             current.channelSelectors.remove(player.getUUID());
-            current.channelList.values().forEach(channels -> channels.values()
-                    .forEach(channel -> channel.removeListener(player)));
+            StorageViewers.disconnect(current.server, player);
         }
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        ServerChannelManager current = instance;
-        if (current == null || current.server != event.getServer()) {
-            return;
-        }
-        int tickCount = event.getServer().getTickCount();
-        if (tickCount % ModConfig.CHANNEL_FULL_UPDATE_RATE.get() == 0) {
-            current.channelList.values().forEach(channels -> channels.values().forEach(ServerChannel::sendFullUpdate));
-        } else if (tickCount % ModConfig.CHANNEL_FAST_UPDATE_RATE.get() == 0) {
-            current.channelList.values().forEach(channels -> channels.values().forEach(ServerChannel::sendUpdate));
-        }
+        StorageViewers.tick(event.getServer());
     }
 
     private void load() {
@@ -167,21 +160,17 @@ public final class ServerChannelManager {
     }
 
     private void save() {
-        if (!loadSuccess) {
-            return;
-        }
-        try {
-            Files.createDirectories(saveDataPath);
-            for (var ownerEntry : channelList.entrySet()) {
-                Path ownerPath = saveDataPath.resolve(ownerEntry.getKey().toString());
-                Files.createDirectories(ownerPath);
-                for (var channelEntry : ownerEntry.getValue().entrySet()) {
-                    NbtIo.writeCompressed(channelEntry.getValue().buildData(), ownerPath.resolve(channelEntry.getKey() + ".dat"));
-                }
+        if (!loadSuccess) return;
+        channelList.forEach((owner, channels) -> channels.forEach((id, channel) -> {
+            if (!channel.isDirtyForSave()) return;
+            Path path = saveDataPath.resolve(owner.toString()).resolve(id + ".dat");
+            try {
+                AtomicStorageFile.write(path, temporary -> NbtIo.writeCompressed(channel.buildData(), temporary));
+                channel.markSaved();
+            } catch (IOException | RuntimeException exception) {
+                Const.LOGGER.error("Failed to save channel data at {}", path, exception);
             }
-        } catch (Exception exception) {
-            Const.LOGGER.error("Failed to save Tesseract channels", exception);
-        }
+        }));
     }
 
     public ServerChannel getChannel(UUID owner, int channelId) {
@@ -247,14 +236,15 @@ public final class ServerChannelManager {
         if (channel == null || !channel.isEmpty()) {
             return false;
         }
-        channels.remove(channelId);
-        channel.setRemoved();
-        sendChannelAction(owner, ChannelAction.REMOVE, "", channelId);
         try {
             Files.deleteIfExists(saveDataPath.resolve(owner.toString()).resolve(channelId + ".dat"));
         } catch (IOException exception) {
-            Const.LOGGER.error("Failed to delete empty Tesseract channel {}:{}", owner, channelId, exception);
+            Const.LOGGER.error("Failed to delete empty channel {}", channelId, exception);
+            return false;
         }
+        channels.remove(channelId);
+        channel.setRemoved();
+        sendChannelAction(owner, ChannelAction.REMOVE, "", channelId);
         return true;
     }
 
@@ -264,7 +254,10 @@ public final class ServerChannelManager {
             return;
         }
         String name = normalizeName(requestedName);
-        channel.setName(name);
+        if (name.equals(channel.getName())) return;
+        try (var update = channel.manualUpdate()) {
+            channel.setName(name);
+        }
         sendChannelAction(info.owner(), ChannelAction.ADD, name, info.id());
     }
 
@@ -276,7 +269,7 @@ public final class ServerChannelManager {
     private void sendChannelAction(UUID channelOwner, ChannelAction action, String name, int channelId) {
         for (var selector : channelSelectors.entrySet()) {
             ServerPlayer player = server.getPlayerList().getPlayer(selector.getKey());
-            if (player == null) {
+            if (player == null || !(player.containerMenu instanceof TesseractChannelMenu)) {
                 continue;
             }
             byte list = listFor(player, selector.getValue(), channelOwner);
@@ -312,6 +305,7 @@ public final class ServerChannelManager {
     }
 
     private void release() {
+        StorageViewers.stop(server);
         channelList.values().forEach(channels -> channels.values().forEach(ServerChannel::setRemoved));
         channelList.clear();
         channelSelectors.clear();

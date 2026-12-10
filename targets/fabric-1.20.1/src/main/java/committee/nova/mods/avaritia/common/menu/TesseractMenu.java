@@ -18,6 +18,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -155,7 +156,7 @@ public class TesseractMenu extends AbstractContainerMenu {
         }
 
         this.channel = ServerChannelManager.getInstance().getChannel(channelOwner, channelID);
-        if (!channel.isRemoved()) ((ServerChannel) this.channel).addListener((ServerPlayer) player);
+        if (!channel.isRemoved()) ((ServerChannel) this.channel).addListener((ServerPlayer) player, this);
 
         addSlots(player, player.getInventory());
     }
@@ -164,6 +165,12 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean clickMenuButton(Player pPlayer, int pId) {
+        try (var update = manualStorageUpdate()) {
+            return applyMenuButton(pPlayer, pId);
+        }
+    }
+
+    private boolean applyMenuButton(Player pPlayer, int pId) {
         switch (pId) {
             case 0 -> {
                 if (owner.equals(player.getUUID()) || owner.equals(Const.AVARITIA_FAKE_PLAYER.getId())) {
@@ -208,6 +215,12 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     //本类方法
     public void action(int actionId, String type, String id) {
+        try (var update = manualStorageUpdate()) {
+            applyStorageAction(actionId, type, id);
+        }
+    }
+
+    private void applyStorageAction(int actionId, String type, String id) {
         switch (actionId) {
             case Action.LEFT_CLICK_DUMMY_SLOT -> onLeftClickDummySlot(type, id);
             case Action.Right_CLICK_DUMMY_SLOT -> onRightClickDummySlot(type, id);
@@ -854,6 +867,12 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public void clicked(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
+        try (var update = manualStorageUpdate()) {
+            applySlotClick(pSlotId, pButton, pClickType, pPlayer);
+        }
+    }
+
+    private void applySlotClick(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
         if (pSlotId >= 51) {
             //仅客户端能触发
             String[] object;
@@ -1007,6 +1026,9 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean stillValid(Player player) {
+        if (player instanceof ServerPlayer && tesseractTile != null && !channel.isRemoved()
+                && (tesseractTile.getChannelID() != channelID
+                || !java.util.Objects.equals(tesseractTile.getChannelOwner(), channelOwner))) return false;
         if (channel.isRemoved()) {
             if (panelItemSlotIndex >= 0) {
                 CompoundTag nbt = panelItem.getTag();
@@ -1027,7 +1049,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     @ParametersAreNonnullByDefault
     public void removed(Player player) {
         if (level.isClientSide) return;
-        if (!channel.isRemoved()) ((ServerChannel) channel).removeListener((ServerPlayer) player);
+        if (!channel.isRemoved()) ((ServerChannel) channel).removeListener((ServerPlayer) player, this);
         super.removed(player);
         clearCraftSlots();
         if (panelItemSlotIndex >= 0) {
@@ -1625,6 +1647,10 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     private boolean isSameResul(ItemStack itemStack) {
         return ItemStack.isSameItemSameTags(resultSlots.getItem(0), itemStack) && resultSlots.getItem(0).getCount() == itemStack.getCount();
+    }
+
+    private StorageViewers.ManualUpdate manualStorageUpdate() {
+        return channel instanceof ServerChannel storage ? storage.manualUpdate() : null;
     }
 
 }

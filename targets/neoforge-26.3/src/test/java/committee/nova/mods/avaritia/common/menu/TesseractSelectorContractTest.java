@@ -51,7 +51,7 @@ class TesseractSelectorContractTest {
     @DisplayName("oversized transaction deltas fall back to paged full synchronization")
     void oversizedDeltaUsesPagedFullSync() throws Exception {
         String sync = compact(Files.readString(SYNC));
-        assertTrue(sync.contains("changedItems.size()+changedFluids.size()>SYNC_PAGE_SIZE){sendFullToListeners()"));
+        assertTrue(sync.contains("changedItems.size()+changedFluids.size()>SYNC_PAGE_SIZE){sendFullToListeners(recipients)"));
     }
 
     @Test
