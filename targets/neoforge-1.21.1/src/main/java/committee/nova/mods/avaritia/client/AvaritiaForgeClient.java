@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.client;
 
+import committee.nova.mods.avaritia.util.CompressorRecipeEpoch;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 import com.mojang.blaze3d.platform.InputConstants;
 import committee.nova.mods.avaritia.init.handler.AbilityHandler;
 import committee.nova.mods.avaritia.Const;
@@ -52,6 +54,11 @@ import java.util.TreeSet;
 
 @EventBusSubscriber(modid = Const.MOD_ID, value = Dist.CLIENT)
 public class AvaritiaForgeClient {
+    @SubscribeEvent
+    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+        CompressorRecipeEpoch.clientReloaded();
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         AbilityHandler.clearClientState();

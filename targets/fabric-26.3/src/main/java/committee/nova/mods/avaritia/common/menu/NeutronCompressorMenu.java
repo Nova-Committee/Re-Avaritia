@@ -25,16 +25,11 @@ import org.jetbrains.annotations.NotNull;
  * Version: 1.0
  */
 public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
-    public static final int DATA_PROGRESS = 0;
-    public static final int DATA_MATERIAL_COUNT = 1;
-    public static final int DATA_MATERIALS_REQUIRED = 2;
-    public static final int DATA_TIME_REQUIRED = 3;
-    public static final int DATA_COUNT = 4;
 
     private final ContainerData progressData;
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
-        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(DATA_COUNT));
+        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(CompressorMenuData.SIZE));
     }
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, ItemStackWrapper inventory, BlockPos pos, ContainerData data) {
@@ -90,19 +85,19 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
     }
 
     public int getProgress() {
-        return this.progressData.get(DATA_PROGRESS);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.PROGRESS);
     }
 
     public int getMaterialCount() {
-        return this.progressData.get(DATA_MATERIAL_COUNT);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIAL_COUNT);
     }
 
     public int getMaterialsRequired() {
-        return this.progressData.get(DATA_MATERIALS_REQUIRED);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIALS_REQUIRED);
     }
 
     public int getTimeRequired() {
-        return this.progressData.get(DATA_TIME_REQUIRED);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.TIME_REQUIRED);
     }
 
     public NeutronCompressorTile getTileEntity() {
@@ -112,4 +107,7 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
         return null;
     }
 
+    public boolean isRecipeLocked() {
+        return this.progressData.get(CompressorMenuData.LOCKED) != 0;
+    }
 }

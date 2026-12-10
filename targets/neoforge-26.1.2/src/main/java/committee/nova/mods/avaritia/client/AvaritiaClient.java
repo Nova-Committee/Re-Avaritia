@@ -60,6 +60,7 @@ import committee.nova.mods.avaritia.common.net.C2SElytraSpeedUpPacket;
 import committee.nova.mods.avaritia.common.net.C2SHarnessActionPacket;
 import committee.nova.mods.avaritia.common.net.C2SOpenRingPacket;
 import committee.nova.mods.avaritia.common.net.ClientPacketProxy;
+import committee.nova.mods.avaritia.compat.ClientRecipeMaps;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -298,6 +299,7 @@ public class AvaritiaClient {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         ClientPacketProxy.infinityRingOpen = InfinityRingControlScreen::open;
+        ClientPacketProxy.compressorRecipe = ClientRecipeMaps::compressorRecipe;
         ClientPacketProxy.screenData = tag -> {
             if (Minecraft.getInstance().screen instanceof IDataReceiver receiver) {
                 receiver.receive(tag);

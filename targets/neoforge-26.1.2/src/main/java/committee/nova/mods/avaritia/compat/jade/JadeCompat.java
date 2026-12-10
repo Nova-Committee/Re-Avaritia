@@ -17,6 +17,7 @@ import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import committee.nova.mods.avaritia.init.registry.ModTooltips;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -27,7 +28,9 @@ import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IEntityComponentProvider;
 import snownee.jade.api.ITooltip;
+import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
@@ -40,6 +43,11 @@ import java.text.DecimalFormat;
 @WailaPlugin
 public class JadeCompat implements IWailaPlugin {
     @Override
+    public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(CollectorComponentProvider.INSTANCE, NeutronCollectorBlock.class);
+    }
+
+    @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(CollectorComponentProvider.INSTANCE, NeutronCollectorBlock.class);
         registration.registerBlockComponent(CompressorComponentProvider.INSTANCE, NeutronCompressorBlock.class);
@@ -48,8 +56,17 @@ public class JadeCompat implements IWailaPlugin {
         registration.registerEntityComponent(SpearMarkComponentProvider.INSTANCE, LivingEntity.class);
     }
 
-    public enum CollectorComponentProvider implements IBlockComponentProvider {
+    public enum CollectorComponentProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
+
+        private static final String PROGRESS = "avaritia_collector_progress";
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (accessor.getBlockEntity() instanceof NeutronCollectorTile collector) {
+                data.putInt(PROGRESS, collector.data.get(0));
+            }
+        }
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -57,7 +74,7 @@ public class JadeCompat implements IWailaPlugin {
                 return;
             }
 
-            int progress = collector.data.get(0);
+            int progress = accessor.getServerData().getIntOr(PROGRESS, 0);
             int productionTicks = collector.getProductionTicks();
             if (progress > 0 && productionTicks > 0) {
                 double fraction = (double) Mth.clamp(progress, 0, productionTicks) / productionTicks;

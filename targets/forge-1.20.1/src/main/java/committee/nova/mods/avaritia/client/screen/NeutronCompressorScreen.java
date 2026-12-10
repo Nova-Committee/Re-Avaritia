@@ -57,14 +57,12 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
         this.addRenderableWidget(this.ejectButton);
         this.addRenderableWidget(this.configButton);
 
-        this.lockButton.setMessage(Component.literal(this.isRecipeLocked() ? "🔒" : "🔓"));
     }
 
 
     private void lockRecipe() {
         if (this.minecraft != null && this.minecraft.player != null) {
             NetworkHandler.sendCompressorLockPacket(this.menu.getBlockPos(), !isRecipeLocked());
-            this.lockButton.setMessage(Component.literal(!isRecipeLocked() ? "🔒" : "🔓"));
         }
     }
     private void ejectMaterials() {
@@ -77,10 +75,20 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
 
     private class LockButton extends ImageButton {
         private final List<FormattedCharSequence> tips = new ArrayList<>();
+        private Boolean displayedLock;
 
         public LockButton(int pX, int pY) {
             super(pX, pY, 14, 13, 177, 47, Res.NEUTRON_COMPRESSOR_TEX, pButton -> lockRecipe());
-            if (isRecipeLocked()) {
+            updateLockState();
+        }
+
+        private void updateLockState() {
+            boolean locked = isRecipeLocked();
+            if (displayedLock != null && displayedLock == locked) return;
+            displayedLock = locked;
+            setMessage(Component.literal(locked ? "🔒" : "🔓"));
+            tips.clear();
+            if (locked) {
                 tips.add(Component.translatable("button.avaritia.lock_button_1").withStyle(ChatFormatting.GREEN).getVisualOrderText());
                 tips.add(Component.translatable("button.avaritia.lock_button_2").withStyle(ChatFormatting.GRAY).getVisualOrderText());
             } else {
@@ -92,6 +100,7 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
         @Override
         @ParametersAreNonnullByDefault
         public void renderWidget(GuiGraphics pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
+            updateLockState();
             if (this.isHovered) {
                 if (isRecipeLocked()) pPoseStack.blit(resourceLocation, this.getX(), this.getY(), this.xTexStart + 14 + 1, this.yTexStart + 13 + 1, this.width, this.height, 256, 256);
                 else pPoseStack.blit(resourceLocation, this.getX(), this.getY(), this.xTexStart + 14 + 1, this.yTexStart, this.width, this.height, 256, 256);
@@ -187,10 +196,7 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
     }
 
     public boolean hasRecipe() {
-        if (this.menu.getTileEntity() == null)
-            return false;
-
-        return this.menu.getTileEntity().hasRecipe();
+        return this.menu.getMaterialsRequired() > 0;
     }
 
     public boolean hasMaterialStack() {
@@ -201,57 +207,42 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
     }
 
     public int getProgress() {
-        if (this.menu.getTileEntity() == null)
-            return 0;
-
         return this.menu.getProgress();
     }
 
     public int getMaterialCount() {
-        if (this.menu.getTileEntity() == null)
-            return 0;
-
-        return this.menu.getTileEntity().getMaterialCount();
+        return this.menu.getMaterialCount();
     }
 
     public int getMaterialsRequired() {
-        if (this.menu.getTileEntity() == null)
-            return 0;
-
-        return this.menu.getTileEntity().getMaterialsRequired();
+        return this.menu.getMaterialsRequired();
     }
 
     public int getTimeRequired() {
-        if (this.menu.getTileEntity() == null)
-            return 0;
-
-        return this.menu.getTileEntity().getTimeRequired();
+        return this.menu.getTimeRequired();
     }
 
     public int getMaterialBarScaled(int pixels) {
         int i = Mth.clamp(this.getMaterialCount(), 0, this.getMaterialsRequired());
         int j = this.getMaterialsRequired();
-        return j != 0 && i != 0 ? i * pixels / j : 0;
+        return j != 0 && i != 0 ? (int) ((long) i * pixels / j) : 0;
     }
 
     public int getProgressBarScaled(int pixels) {
         int i = Mth.clamp(this.getProgress(), 0, this.getTimeRequired());
         int j = this.getTimeRequired();
-        return j != 0 && i != 0 ? i * pixels / j : 0;
+        return j != 0 && i != 0 ? (int) ((long) i * pixels / j) : 0;
     }
 
     public boolean isRecipeLocked() {
-        if (this.menu.getTileEntity() == null)
-            return false;
-
-        return this.menu.getTileEntity().isRecipeLocked();
+        return this.menu.isRecipeLocked();
     }
 
     public boolean canEjectMaterials() {
         if (this.menu.getTileEntity() == null)
             return false;
 
-        return this.menu.getTileEntity().getMaterialCount() > 0;
+        return this.getMaterialCount() > 0;
     }
 
 }

@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.util;
 
+import committee.nova.mods.avaritia.common.tile.NeutronCollectorTile;
+import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.common.net.ToolFilterStorage;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -912,6 +914,8 @@ public class ToolUtils {
                     ticker.tick(level, pos, state, be);
                     if (be.isRemoved()) break;
                 }
+                // These machines persist and synchronize their own changes during each tick.
+                if (be instanceof NeutronCompressorTile || be instanceof NeutronCollectorTile) return;
                 be.setChanged();
                 level.sendBlockUpdated(pos, state, state, 3);
             }

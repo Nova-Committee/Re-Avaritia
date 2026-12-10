@@ -39,12 +39,11 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-            var compressor = (NeutronCompressorTile) accessor.getBlockEntity();
+            if (!(accessor.getBlockEntity() instanceof NeutronCompressorTile compressor)) return;
             var recipe = compressor.getActiveRecipe();
 
             if (recipe != null) {
-                var level = accessor.getLevel();
-                var output = recipe.getResultItem(level.registryAccess());
+                var output = recipe.getResultItem(accessor.getLevel().registryAccess());
                 tooltip.add(ModTooltips.COMPRESS.args(output.getCount(), output.getHoverName()).build());
             }
         }
