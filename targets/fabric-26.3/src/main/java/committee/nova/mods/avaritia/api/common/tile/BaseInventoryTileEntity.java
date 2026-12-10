@@ -28,6 +28,18 @@ import org.jetbrains.annotations.Nullable;
  * Version: 1.0
  */
 public abstract class BaseInventoryTileEntity extends BaseTileEntity implements committee.nova.mods.avaritia.core.io.NativeInventory {
+    private long inventoryRevision;
+
+    public final long getInventoryRevision() {
+        return inventoryRevision;
+    }
+
+    @Override
+    public void setChanged() {
+        inventoryRevision++;
+        super.setChanged();
+    }
+
 
     private LockCode lockKey = LockCode.NO_LOCK;
     private int[] automationSlots = committee.nova.mods.avaritia.core.io.NativeInventory.EMPTY_SLOTS;
@@ -53,6 +65,7 @@ public abstract class BaseInventoryTileEntity extends BaseTileEntity implements 
         super.loadAdditional(input);
         this.lockKey = LockCode.fromTag(input);
         this.getInventory().deserialize(input);
+        inventoryRevision++;
     }
 
     @Override

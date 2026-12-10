@@ -1,10 +1,9 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
 import com.google.gson.JsonObject;
-import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRecipeSerializers;
-import committee.nova.mods.avaritia.util.SingularityUtils;
+import committee.nova.mods.avaritia.util.SingularityTemplates;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
@@ -33,14 +32,15 @@ public class EternalSingularityCraftRecipe extends ShapelessTableCraftingRecipe 
         this.count = count;
     }
 
+    public static void invalidate() {
+        INGREDIENTS_LOADED.clear();
+    }
+
     @Override
     public @NotNull NonNullList<Ingredient> getIngredients() {
         if (!INGREDIENTS_LOADED.getOrDefault(this, false)) {
             super.getIngredients().clear();
-            SingularityReloadListener.INSTANCE.getAllSingularities().values()
-                    .stream()
-                    .filter(singularity -> singularity.getIngredient() != Ingredient.EMPTY)
-                    .map(SingularityUtils::getItemForSingularity)
+            SingularityTemplates.get(singularity -> singularity.getIngredient() != Ingredient.EMPTY).stream().map(ItemStack::copy)
                     .map(NbtIngredients::of)
                     .forEach(super.getIngredients()::add);
             if (!originalInputs.isEmpty()) {

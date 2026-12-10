@@ -5,10 +5,9 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.api.common.crafting.TierInput;
-import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRecipeSerializers;
-import committee.nova.mods.avaritia.util.SingularityUtils;
+import committee.nova.mods.avaritia.util.SingularityTemplates;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -43,49 +42,25 @@ public class EternalSingularityCraftRecipe extends ShapelessTableCraftingRecipe 
 
     @Override
     public boolean matches(@NotNull TierInput input, @NotNull Level level) {
-        var ingredients = this.getIngredients();
-        if (ingredients.isEmpty()) return false;
-
-        int singularityCount = SingularityReloadListener.INSTANCE.getAllSingularities().values()
-                .stream()
-                .filter(singularity -> singularity.getIngredient() != Ingredient.EMPTY)
-                .mapToInt(singularity -> 1)
-                .sum();
-
-        boolean[] found = new boolean[singularityCount];
-        int validItems = 0;
-
-        for (int i = 0; i < input.size(); i++) {
-            ItemStack stack = input.getItem(i);
-            if (!stack.isEmpty()) {
-                validItems++;
-                boolean matched = false;
-                int index = 0;
-                for (var singularity : SingularityReloadListener.INSTANCE.getAllSingularities().values()) {
-                    if (singularity.getIngredient() != Ingredient.EMPTY) {
-                        ItemStack singularityStack = SingularityUtils.getItemForSingularity(singularity);
-                        if (ItemStack.isSameItemSameComponents(stack, singularityStack)) {
-                            if (!found[index]) {
-                                found[index] = true;
-                                matched = true;
-                                break;
-                            }
-                        }
-                        index++;
-                    }
-                }
-                if (!matched) {
-                    return false;
+        var templates = SingularityTemplates.get(singularity -> singularity.getIngredient() != Ingredient.EMPTY);
+        if (templates.isEmpty() || !SingularityTemplates.hasExactCount(input.size(), input::getItem, templates.size())) {
+            return false;
+        }
+        boolean[] found = new boolean[templates.size()];
+        for (int slot = 0; slot < input.size(); slot++) {
+            ItemStack stack = input.getItem(slot);
+            if (stack.isEmpty()) continue;
+            boolean matched = false;
+            for (int i = 0; i < templates.size(); i++) {
+                if (!found[i] && ItemStack.isSameItemSameComponents(stack, templates.get(i))) {
+                    found[i] = true;
+                    matched = true;
+                    break;
                 }
             }
+            if (!matched) return false;
         }
-
-        for (boolean b : found) {
-            if (!b) return false;
-        }
-
-
-        return validItems == singularityCount;
+        return true;
     }
 
 
@@ -93,11 +68,7 @@ public class EternalSingularityCraftRecipe extends ShapelessTableCraftingRecipe 
     public @NotNull NonNullList<Ingredient> getIngredients() {
         if (!INGREDIENTS_LOADED.getOrDefault(this, false)) {
             super.getIngredients().clear();
-            SingularityReloadListener.INSTANCE.getAllSingularities()
-                        .values()
-                        .stream()
-                        .filter(singularity -> singularity.getIngredient() != Ingredient.EMPTY)
-                        .map(SingularityUtils::getItemForSingularity)
+            SingularityTemplates.get(singularity -> singularity.getIngredient() != Ingredient.EMPTY).stream().map(ItemStack::copy)
                         .map(Ingredient::of)
                         .forEach(super.getIngredients()::add);
             if (!originalInputs.isEmpty()) {

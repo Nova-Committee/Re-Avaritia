@@ -41,13 +41,12 @@ public class ImmortalItemEntity extends ItemEntity {
         }
 
 
-        if (this.followingPlayer != null && this.followingPlayer.isAlive()) {
+        if (!this.hasPickUpDelay() && this.followingPlayer != null && this.followingPlayer.isAlive()) {
             this.moveToPlayer();
         }
 
 
         this.lifespan = Integer.MAX_VALUE;
-        this.setPickUpDelay(0);
     }
 
 

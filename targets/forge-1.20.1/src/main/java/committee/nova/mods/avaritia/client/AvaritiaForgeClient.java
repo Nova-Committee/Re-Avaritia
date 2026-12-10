@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import committee.nova.mods.avaritia.init.handler.AbilityHandler;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.client.screen.ItemFilterScreen;
 import committee.nova.mods.avaritia.api.iface.IFilterItem;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderBlockScreenEffectEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -52,6 +54,11 @@ import java.util.TreeSet;
  */
 @Mod.EventBusSubscriber(modid = Const.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class AvaritiaForgeClient {
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        AbilityHandler.clearClientState();
+    }
+
     private static final String CATEGORIES = "key.avaritia.categories";
     public static long lastTime = System.currentTimeMillis();
     public static int renderTime = 0;

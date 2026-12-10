@@ -1,14 +1,13 @@
 package committee.nova.mods.avaritia.common.item.tools.crystal;
 
-import com.google.common.collect.Collections2;
 import com.google.common.collect.HashMultimap;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
 import committee.nova.mods.avaritia.api.iface.ITooltip;
 import committee.nova.mods.avaritia.api.util.InventoryUtils;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModToolTiers;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -24,7 +23,6 @@ import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
 
 /**
  * Description:
@@ -34,7 +32,6 @@ import java.util.List;
  */
 public class CrystalShovelItem extends ShovelItem implements ITooltip {
     private static final int HOTBAR_SLOT_COUNT = 9;
-    private static final int HOTBAR_EFFECT_DURATION_TICKS = 4;
 
     public CrystalShovelItem() {
         super(ModToolTiers.CRYSTAL, -25, 0F,
@@ -57,23 +54,8 @@ public class CrystalShovelItem extends ShovelItem implements ITooltip {
     @Override
     public void inventoryTick(@NotNull ItemStack pStack, @NotNull Level pLevel, @NotNull Entity pEntity, int pSlotId, boolean pIsSelected) {
         super.inventoryTick(pStack, pLevel, pEntity, pSlotId, pIsSelected);
-        if (!pLevel.isClientSide && pEntity instanceof Player player) {
-            if (isInHotbar(pSlotId)) {
-                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, HOTBAR_EFFECT_DURATION_TICKS, 2, false, true));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, HOTBAR_EFFECT_DURATION_TICKS, 2, false, true));
-                List<MobEffectInstance> effects = Lists.newArrayList(player.getActiveEffects());
-                for (MobEffectInstance potion : Collections2
-                        .filter(effects, potion ->
-
-                                (
-                                        potion.getEffect().equals(MobEffects.MOVEMENT_SLOWDOWN)
-                                                || potion.getEffect().equals(MobEffects.DIG_SLOWDOWN)
-                                )
-                        )
-                ) {
-                    player.removeEffect(potion.getEffect());
-                }
-            }
+        if (!pLevel.isClientSide && pEntity instanceof Player player && isInHotbar(pSlotId)) {
+            applyPassiveEffects(player);
         }
     }
 
@@ -95,4 +77,23 @@ public class CrystalShovelItem extends ShovelItem implements ITooltip {
     public ICapabilityProvider initCapabilities(ItemStack stack, CompoundTag unused) {
         return ModList.get().isLoaded("curios") ? InventoryUtils.createCurioProvider(stack, unused) : super.initCapabilities(stack, unused);
     }
+    public static void applyPassiveEffects(Player player) {
+        refreshEffect(player, MobEffects.DIG_SPEED);
+        refreshEffect(player, MobEffects.MOVEMENT_SPEED);
+        if (player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+            player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        }
+        if (player.hasEffect(MobEffects.DIG_SLOWDOWN)) {
+            player.removeEffect(MobEffects.DIG_SLOWDOWN);
+        }
+    }
+
+    private static void refreshEffect(Player player, MobEffect effect) {
+        MobEffectInstance current = player.getEffect(effect);
+        if (current == null || (current.getDuration() >= 0 && current.getDuration() <= 45
+                && (current.getAmplifier() < 2 || current.getAmplifier() == 2 && current.getDuration() <= 25))) {
+            player.addEffect(new MobEffectInstance(effect, 45, 2, false, true));
+        }
+    }
+
 }

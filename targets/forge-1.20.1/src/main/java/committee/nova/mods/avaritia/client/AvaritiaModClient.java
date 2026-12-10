@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.client;
 
+import committee.nova.mods.avaritia.api.iface.IDataReceiver;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.api.client.util.ColorUtils;
@@ -18,6 +19,7 @@ import committee.nova.mods.avaritia.client.screen.NeutronRingManageScreen;
 import committee.nova.mods.avaritia.common.net.ClientPacketProxy;
 import committee.nova.mods.avaritia.client.shader.AvaritiaShaders;
 import committee.nova.mods.avaritia.init.registry.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -81,6 +83,11 @@ public class AvaritiaModClient {
         ModTileEntities.onClientSetup();
         ModSearches.onClientSetup();
         ClientPacketProxy.infinityRingOpen = InfinityRingControlScreen::open;
+        ClientPacketProxy.screenData = tag -> {
+            if (Minecraft.getInstance().screen instanceof IDataReceiver receiver) {
+                receiver.receive(tag);
+            }
+        };
         ClientPacketProxy.infinityRingSpawn = InfinityRingControlScreen::acceptSpawn;
         ClientPacketProxy.updateDimensions = InfinityRingClient::applyDimensions;
         ClientPacketProxy.neutronRingOpen = NeutronRingManageScreen::open;

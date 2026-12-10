@@ -105,7 +105,10 @@ public class ToolUtils {
      * Common
      * ***/
     public static boolean canUseTool(BlockState state, Set<TagKey<Block>> keySets) {
-        return keySets.stream().anyMatch(state::is);
+        for (var tag : keySets) {
+            if (state.is(tag)) return true;
+        }
+        return false;
     }
 
     /**
@@ -623,10 +626,10 @@ public class ToolUtils {
     public static void rangeHarvest(ServerLevel serverLevel, Player player, ItemStack stack, BlockPos blockPos, int rang, int height) {
         BlockPos minPos = blockPos.offset(-rang, -height, -rang);
         BlockPos maxPos = blockPos.offset(rang, height, rang);
+        Map<ItemStack, Integer> map = new HashMap<>();
         for (BlockPos pos : BlockPos.betweenClosed(minPos, maxPos)) {
             BlockState state = serverLevel.getBlockState(pos);
             Block block = state.getBlock();
-            Map<ItemStack, Integer> map = new HashMap<>();
             //harvest
             if (block instanceof CropBlock cropBlock) { //common
                 if (cropBlock instanceof BeetrootBlock ? state.getValue(BeetrootBlock.AGE) >= 3 : state.getValue(CropBlock.AGE) >= 7) {
@@ -656,6 +659,8 @@ public class ToolUtils {
                     serverLevel.setBlock(pos, state.setValue(NetherWartBlock.AGE, 0), 11);
                 }
             }
+        }
+        if (!map.isEmpty()) {
             ClustersUtils.spawnClusters(serverLevel, player, map);
         }
     }

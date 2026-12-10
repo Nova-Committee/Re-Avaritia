@@ -49,7 +49,15 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.*;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.server.MinecraftServer;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static net.minecraft.world.entity.LivingEntity.getSlotForHand;
@@ -337,21 +345,38 @@ public class InfinityHandler {
         event.getDrops().add(entity);
     }
 
-    @SubscribeEvent
-    public static void onImmortalDropTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof ItemEntity item) || item instanceof ImmortalItemEntity
-                || !(item.level() instanceof ServerLevel level) || !ImmortalDropTransfer.appliesTo(item, ModTags.IMMORTAL_ITEM)) {
-            return;
-        }
+    private static final Map<MinecraftServer, List<ItemEntity>> PENDING_DROPS = new IdentityHashMap<>();
 
-        ImmortalItemEntity replacement = ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level,
-                item.getX(), item.getY(), item.getZ(), item.getItem().copy());
-        if (replacement != null) {
-            replacement.setDeltaMovement(item.getDeltaMovement());
-            if (ImmortalDropTransfer.replace(item, replacement)) {
-                event.setCanceled(true);
+    @SubscribeEvent
+    public static void onImmortalDropJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof ItemEntity item
+                && !(item instanceof ImmortalItemEntity) && ImmortalDropTransfer.appliesTo(item, ModTags.IMMORTAL_ITEM)) {
+            PENDING_DROPS.computeIfAbsent(level.getServer(), server -> new ArrayList<>()).add(item);
+        }
+    }
+
+    @SubscribeEvent
+    public static void convertImmortalDrops(ServerTickEvent.Pre event) {
+        List<ItemEntity> queued = PENDING_DROPS.remove(event.getServer());
+        if (queued == null) return;
+        for (ItemEntity item : queued) {
+            if (!(item.level() instanceof ServerLevel level) || !item.isAlive() || item.isRemoved()
+                    || !level.isLoaded(item.blockPosition()) || level.getEntity(item.getUUID()) != item
+                    || !ImmortalDropTransfer.appliesTo(item, ModTags.IMMORTAL_ITEM)) {
+                continue;
+            }
+            var replacement = ImmortalItemEntity.create(ModEntities.IMMORTAL.get(), level,
+                    item.getX(), item.getY(), item.getZ(), item.getItem().copy());
+            if (replacement != null) {
+                replacement.restoreFrom(item);
+                replacement.setUnlimitedLifetime();
+                ImmortalDropTransfer.replace(item, replacement);
             }
         }
     }
 
+    @SubscribeEvent
+    public static void clearImmortalDrops(ServerStoppingEvent event) {
+        PENDING_DROPS.remove(event.getServer());
+    }
 }

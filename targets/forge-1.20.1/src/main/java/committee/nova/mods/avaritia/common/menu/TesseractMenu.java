@@ -288,7 +288,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                         }
                         canal.set(true);
                     });
-                else if (type.equals("energy") && id.equals("blackholestorage:forge_energy"))
+                else if (type.equals("energy") && Channel.FORGE_ENERGY_ID.equals(id))
                     carried.getCapability(ForgeCapabilities.ENERGY).ifPresent(iEnergyStorage -> {
                         if (!iEnergyStorage.canReceive() || channel.getFEAmount() == 0) return;
                         int maxInputAmount = Math.min(1000000, channel.getFEAmount());
@@ -519,7 +519,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                         }
                     });
                     //但电不需要防败家，因为不缺嘿嘿嘿。
-                else if (type.equals("energy") && id.equals("blackholestorage:forge_energy"))
+                else if (type.equals("energy") && Channel.FORGE_ENERGY_ID.equals(id))
                     carried.getCapability(ForgeCapabilities.ENERGY).ifPresent(iEnergyStorage -> {
                         if (!iEnergyStorage.canReceive() || channel.getFEAmount() == 0) return;
                         int maxInputAmount = channel.getFEAmount();

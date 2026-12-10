@@ -12,6 +12,7 @@ import committee.nova.mods.avaritia.util.InfinityElytraUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -27,14 +28,19 @@ public abstract class GameplayLivingEntityMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void avaritia$abilities(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
-        AbilityHandler.updateAbilities(entity);
-        NeutronWolfArmorHandler.tick(entity);
         NeutronNautilusArmorHandler.tick(entity);
         if (entity instanceof Player player) InfinityShieldHandler.floatTick(player);
         ItemStack chest = InfinityElytraUtils.getInfinityElytraStack(entity);
         if (chest.getItem() instanceof InfinityElytraItem elytra && entity.isFallFlying())
             elytra.elytraFlightTick(chest, entity, entity.tickCount);
     }
+    @Inject(method = "setItemSlot", at = @At("RETURN"))
+    private void avaritia$wolfArmorChanged(EquipmentSlot slot, ItemStack current, CallbackInfo ci) {
+        if (slot == EquipmentSlot.BODY && (Object) this instanceof Wolf wolf) {
+            NeutronWolfArmorHandler.syncHealthBonus(wolf);
+        }
+    }
+
     @Inject(method = "jumpFromGround", at = @At("TAIL"))
     private void avaritia$jump(CallbackInfo ci) { AbilityHandler.jumpBoost((LivingEntity) (Object) this); }
     // 26.3: server-side damage entry point is hurtServer (hurt() was removed).

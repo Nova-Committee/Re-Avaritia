@@ -13,15 +13,19 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import committee.nova.mods.avaritia.Const;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.UUID;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static committee.nova.mods.avaritia.util.ToolUtils.isPlayerWearing;
 import static net.minecraft.world.entity.EquipmentSlot.*;
@@ -35,38 +39,68 @@ import static net.minecraft.world.entity.EquipmentSlot.*;
 
 public class AbilityHandler {
 
-    public static final Set<String> entitiesWithHelmets = new HashSet<>();
-    public static final Set<String> entitiesWithLeggings = new HashSet<>();
-    public static final Set<String> entitiesWithBoots = new HashSet<>();
-    public static final Map<String, FlightInfo> entitiesWithFlight = new ConcurrentHashMap<>();
+    private static final AttributeModifier BOOT_STEP = new AttributeModifier(Const.rl("avaritia_boots"),
+            1.0625F - 0.6F, AttributeModifier.Operation.ADD_VALUE);
+    private static final AbilityState SERVER = new AbilityState();
+    private static final AbilityState CLIENT = new AbilityState();
+
+    private static final class AbilityState {
+        final Set<UUID> helmets = new HashSet<>();
+        final Set<UUID> leggings = new HashSet<>();
+        final Set<UUID> boots = new HashSet<>();
+        final Map<UUID, FlightInfo> flight = new HashMap<>();
+
+        void clear() {
+            helmets.clear();
+            leggings.clear();
+            boots.clear();
+            flight.clear();
+        }
+    }
+
+    public static void clearServerState() {
+        SERVER.clear();
+    }
+
+    public static void clearClientState() {
+        CLIENT.clear();
+    }
+
+    private static AbilityState state(Player player) {
+        return player.level().isClientSide() ? CLIENT : SERVER;
+    }
+
+    public static FlightInfo flightInfo(Player player) {
+        return state(player).flight.get(player.getUUID());
+    }
+
+
 
 
     
-    public static void updateAbilities(LivingEntity entity) {
-        if (entity instanceof Player player) {
-            String key = player.getGameProfile().name() + ":" + player.level().isClientSide;
+    public static void updateAbilities(Player player) {
+        UUID key = player.getUUID();
 
-            boolean hasHelmet = isPlayerWearing(player, HEAD, item -> item instanceof InfinityArmorItem);
-            boolean hasChest = isPlayerWearing(player, CHEST, item -> item instanceof InfinityArmorItem);
-            boolean hasLeggings = isPlayerWearing(player, LEGS, item -> item instanceof InfinityArmorItem);
-            boolean hasBoots = isPlayerWearing(player, FEET, item -> item instanceof InfinityArmorItem);
+        boolean hasHelmet = isPlayerWearing(player, HEAD, item -> item instanceof InfinityArmorItem);
+        boolean hasChest = isPlayerWearing(player, CHEST, item -> item instanceof InfinityArmorItem);
+        boolean hasLeggings = isPlayerWearing(player, LEGS, item -> item instanceof InfinityArmorItem);
+        boolean hasBoots = isPlayerWearing(player, FEET, item -> item instanceof InfinityArmorItem);
 
 
-            handleHelmetStateChange(player, key, hasHelmet);
-            handleChestStateChange(player, key, hasChest);
-            handleLeggingsStateChange(player, key, hasLeggings);
-            handleBootsStateChange(player, key, hasBoots);
-            if (!player.level().isClientSide && !TrinketsIntegration.find(player,
-                    stack -> stack.getItem() instanceof CrystalShovelItem).isEmpty()) {
-                CrystalShovelItem.applyPassiveEffects(player);
-            }
+        handleHelmetStateChange(player, key, hasHelmet);
+        handleChestStateChange(player, key, hasChest);
+        handleLeggingsStateChange(player, key, hasLeggings);
+        handleBootsStateChange(player, key, hasBoots);
+        if (!player.level().isClientSide && !TrinketsIntegration.find(player,
+                stack -> stack.getItem() instanceof CrystalShovelItem).isEmpty()) {
+            CrystalShovelItem.applyPassiveEffects(player);
         }
     }
-    private static void handleChestStateChange(Player player, String key, boolean hasChest) {
+    private static void handleChestStateChange(Player player, UUID key, boolean hasChest) {
 
         boolean isFlyingGameMode = !PlayerUtils.isPlayingMode(player);
         boolean personalFlight = InfinityRingDimensions.isPersonal(player.level());
-        FlightInfo flightInfo = entitiesWithFlight.computeIfAbsent(key, uuid -> new FlightInfo());
+        FlightInfo flightInfo = state(player).flight.computeIfAbsent(key, uuid -> new FlightInfo());
         if (isFlyingGameMode || hasChest || personalFlight) {
             boolean ownedSource = hasChest || personalFlight;
             if (!flightInfo.hadFlightItem) {
@@ -86,14 +120,19 @@ public class AbilityHandler {
             flightInfo.wasFlyingAllowed = player.getAbilities().mayfly;
             if (hasChest && !player.level().isClientSide()) {
                 boolean clearOmens = ModConfig.infinityChestplateClearsOmens.get();
-                for (MobEffectInstance potion : List.copyOf(player.getActiveEffects())) {
+                List<MobEffectInstance> removed = null;
+                for (MobEffectInstance potion : player.getActiveEffects()) {
                     var effect = potion.getEffect();
                     boolean isOmen = effect.equals(MobEffects.BAD_OMEN)
                             || effect.equals(MobEffects.RAID_OMEN)
                             || effect.equals(MobEffects.TRIAL_OMEN);
                     if (!effect.value().isBeneficial() && (clearOmens || !isOmen)) {
-                        player.removeEffect(effect);
+                        if (removed == null) removed = new ArrayList<>();
+                        removed.add(potion);
                     }
+                }
+                if (removed != null) {
+                    for (MobEffectInstance potion : removed) player.removeEffect(potion.getEffect());
                 }
             }
         } else {
@@ -110,46 +149,54 @@ public class AbilityHandler {
         }
     }
 
-    private static void handleHelmetStateChange(Player player, String key, boolean hasHelmet) {
+    private static void handleHelmetStateChange(Player player, UUID key, boolean hasHelmet) {
         if (hasHelmet) {
-            if (entitiesWithHelmets.contains(key)) {
+            if (state(player).helmets.contains(key)) {
                 player.setAirSupply(300);
                 player.getFoodData().setFoodLevel(20);
                 player.getFoodData().setSaturation(20f);
-                if (ModConfig.InfinityArmorNightVision.get()) {
-                    if (!player.hasEffect(MobEffects.NIGHT_VISION)
-                            || player.getEffect(MobEffects.NIGHT_VISION).getDuration() < 220) {
-                        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, false, false));
+                if (!player.level().isClientSide() && ModConfig.InfinityArmorNightVision.get()) {
+                    MobEffectInstance effect = player.getEffect(MobEffects.NIGHT_VISION);
+                    if (effect == null || (effect.getDuration() >= 0 && effect.getDuration() <= 220)) {
+                        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 320, 0, false, false));
                     }
-
                 }
             }else {
-                entitiesWithHelmets.add(key);
+                state(player).helmets.add(key);
             }
         } else {
-            entitiesWithHelmets.remove(key);
+            state(player).helmets.remove(key);
         }
     }
 
-    private static void handleLeggingsStateChange(Player player, String key, boolean hasLeggings) {
+    private static void handleLeggingsStateChange(Player player, UUID key, boolean hasLeggings) {
         if (hasLeggings) {
-            if (entitiesWithLeggings.contains(key)) {
+            if (state(player).leggings.contains(key)) {
                 if (player.isOnFire()) {
                     player.clearFire();
                     player.fireImmune();
                 }
             } else {
-                entitiesWithLeggings.add(key);
+                state(player).leggings.add(key);
             }
         } else {
-            entitiesWithLeggings.remove(key);
+            state(player).leggings.remove(key);
         }
     }
 
-    private static void handleBootsStateChange(Player player, String key, boolean hasBoots) {
+    private static void handleBootsStateChange(Player player, UUID key, boolean hasBoots) {
+        AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) {
+            var current = step.getModifier(BOOT_STEP.id());
+            if (hasBoots && (current == null || current.amount() != BOOT_STEP.amount()
+                    || current.operation() != BOOT_STEP.operation())) {
+                step.addOrUpdateTransientModifier(BOOT_STEP);
+            } else if (!hasBoots && current != null) {
+                step.removeModifier(BOOT_STEP.id());
+            }
+        }
         if (hasBoots) {
-            if (entitiesWithBoots.contains(key)) {
-                setStepHeight(player, 1.0625D);//Step 17 pixels, Allows for stepping directly from a path to the top of a block next to the path.
+            if (state(player).boots.contains(key)) {
                 boolean flying = player.getAbilities().flying;
                 boolean swimming = player.isInWater();
                 boolean sneaking = player.isShiftKeyDown();
@@ -176,44 +223,37 @@ public class AbilityHandler {
                 }
 
             } else {
-                entitiesWithBoots.add(key);
+                state(player).boots.add(key);
             }
         } else {
-            setStepHeight(player, 0.6D);
-            entitiesWithBoots.remove(key);
+            state(player).boots.remove(key);
         }
-    }
-
-    /** 26.3 起台阶高度由 {@link Attributes#STEP_HEIGHT} 属性驱动，{@code setMaxUpStep} 已移除。 */
-    private static void setStepHeight(Player player, double value) {
-        AttributeInstance stepHeight = player.getAttribute(Attributes.STEP_HEIGHT);
-        if (stepHeight != null) stepHeight.setBaseValue(value);
     }
 
     //跳跃增强
     
     public static void jumpBoost(LivingEntity entity) {
-        if (entity instanceof Player player && entitiesWithLeggings.contains(player.getGameProfile().name() + ":" + player.level().isClientSide) && player.isSprinting())
+        if (entity instanceof Player player && state(player).leggings.contains(player.getUUID()) && player.isSprinting())
             player.setDeltaMovement(player.getDeltaMovement().add(0F, 0.305F, 0F));
     }
 
 
 
     public static void stripAbilities(Player player) {
-        String key = player.getGameProfile().name() + ":" + player.level().isClientSide;
-        entitiesWithHelmets.remove(key);
-        entitiesWithFlight.remove(key);
-        entitiesWithLeggings.remove(key);
-        entitiesWithBoots.remove(key);
+        UUID key = player.getUUID();
+        state(player).helmets.remove(key);
+        state(player).flight.remove(key);
+        state(player).leggings.remove(key);
+        state(player).boots.remove(key);
     }
 
     private static void clearFly(Player player) {
-        entitiesWithFlight.remove(player.getGameProfile().name() + ":" + player.level().isClientSide);
+        state(player).flight.remove(player.getUUID());
     }
 
     public static void reapplyFly(Player player) {
         //For when the dimension changes/we need to reapply the flight info values to the client
-        FlightInfo flightInfo = entitiesWithFlight.get(player.getGameProfile().name() + ":" + player.level().isClientSide);
+        FlightInfo flightInfo = state(player).flight.get(player.getUUID());
         if (flightInfo != null) {
             if (flightInfo.wasFlyingAllowed || flightInfo.wasFlying) {
                 updateClientServerFlight(player, flightInfo.wasFlyingAllowed, flightInfo.wasFlying);

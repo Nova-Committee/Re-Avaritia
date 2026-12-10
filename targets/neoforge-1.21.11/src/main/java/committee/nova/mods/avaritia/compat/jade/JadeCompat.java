@@ -99,13 +99,30 @@ public class JadeCompat implements IWailaPlugin {
     public enum CraftingComponentProvider implements IBlockComponentProvider {
         INSTANCE;
 
+        private java.lang.ref.WeakReference<TierCraftTile> cachedTile = new java.lang.ref.WeakReference<>(null);
+        private long cachedRevision;
+        private long expiresAt;
+        private Component cachedTooltip;
+
+
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             var level = Minecraft.getInstance().level;
             if (level == null || !(accessor.getBlockEntity() instanceof TierCraftTile craftTile)) {
                 return;
             }
+            long now = level.getGameTime();
+            long revision = craftTile.getInventoryRevision();
+            if (cachedTile.get() != craftTile || revision != cachedRevision || now >= expiresAt || now < expiresAt - 5) {
+                cachedTooltip = findTooltip(level, craftTile);
+                cachedTile = new java.lang.ref.WeakReference<>(craftTile);
+                cachedRevision = revision;
+                expiresAt = now + 5;
+            }
+            if (cachedTooltip != null) tooltip.add(cachedTooltip);
+        }
 
+        private Component findTooltip(net.minecraft.client.multiplayer.ClientLevel level, TierCraftTile craftTile) {
             var recipe = ClientRecipeMaps.get()
                     .getRecipesFor(ModRecipeTypes.CRAFTING_TABLE_RECIPE.get(),
                             TierInput.of(craftTile.tier.size, craftTile.tier.size, craftTile.getInventory().getStacks(), craftTile.tier.ordinal()), level)
@@ -115,8 +132,9 @@ public class JadeCompat implements IWailaPlugin {
 
             if (recipe != null) {
                 var output = recipe.getResultItem(level.registryAccess());
-                tooltip.add(ModTooltips.CRAFTING.args(Component.translatable("jei.category.avaritia." + craftTile.tier.name).getString(), output.getCount(), output.getHoverName()).build());
+                return ModTooltips.CRAFTING.args(Component.translatable("jei.category.avaritia." + craftTile.tier.name).getString(), output.getCount(), output.getHoverName()).build();
             }
+            return null;
         }
 
         @Override

@@ -379,6 +379,7 @@ public class SingularityReloadListener extends SimpleJsonResourceReloadListener<
     }
 
     private void onSingularitiesReloaded(Map<Identifier, Singularity> singularities) {
+        committee.nova.mods.avaritia.util.SingularityTemplates.invalidate();
         InfinityCatalystCraftRecipe.invalidate();
         EternalSingularityCraftRecipe.invalidate();
         NeoForge.EVENT_BUS.post(new SingularityEvent.Reload(singularities));

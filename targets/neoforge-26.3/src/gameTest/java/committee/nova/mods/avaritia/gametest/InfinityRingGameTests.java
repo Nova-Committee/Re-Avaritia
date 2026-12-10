@@ -33,7 +33,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.Set;
@@ -240,7 +240,7 @@ public final class InfinityRingGameTests {
             helper.assertTrue(InfinityRingKeys.isPersonal(owner.level().dimension()), "owner must be inside the personal dim");
             tickFlight(owner);
             helper.assertTrue(owner.getAbilities().mayfly, "personal dim should grant mayfly in survival");
-            AbilityHandler.FlightInfo info = AbilityHandler.entitiesWithFlight.get(flightKey(owner));
+            AbilityHandler.FlightInfo info = AbilityHandler.flightInfo(owner);
             helper.assertTrue(info != null && info.grantedByUs, "AbilityHandler must own the granted flight");
             InfinityRingDimensions.travelOwn(owner);
             helper.assertTrue(!InfinityRingKeys.isPersonal(owner.level().dimension()), "owner should have left the personal dim");
@@ -344,12 +344,9 @@ public final class InfinityRingGameTests {
     }
 
     private static void tickFlight(ServerPlayer player) {
-        NeoForge.EVENT_BUS.post(new EntityTickEvent.Post(player));
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
     }
 
-    private static String flightKey(ServerPlayer player) {
-        return player.getGameProfile().name() + ":" + player.level().isClientSide();
-    }
 
     private static void cleanup(ServerPlayer owner) {
         if (InfinityRingDimensions.holdingRing(owner)) {

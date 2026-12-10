@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,7 +30,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 
 import java.util.List;
 
@@ -48,7 +50,6 @@ import java.util.List;
 @EventBusSubscriber(modid = Const.MOD_ID)
 public final class NeutronWolfArmorHandler {
     private static final double EPSILON = 1.0E-4D;
-    private static final int TICK_INTERVAL = 20;
     private static final Identifier HEALTH_MODIFIER_ID = Const.rl("neutron_wolf_armor_health");
 
     private NeutronWolfArmorHandler() {
@@ -107,16 +108,19 @@ public final class NeutronWolfArmorHandler {
         event.setNewDamage((float) Math.max(0.0D, remaining));
     }
 
-    /** 每 20 tick 同步生命上限，避免每 tick 扫描。 */
     @SubscribeEvent
-    public static void onEntityTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity wolf) || wolf.level().isClientSide()) {
-            return;
+    public static void onWolfJoin(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof Wolf wolf && !event.getLevel().isClientSide()) {
+            syncHealthBonus(wolf);
         }
-        if (wolf.getType() != EntityTypes.WOLF || wolf.tickCount % TICK_INTERVAL != 0) {
-            return;
+    }
+
+    @SubscribeEvent
+    public static void onWolfEquipmentChanged(LivingEquipmentChangeEvent event) {
+        if (event.getSlot() == EquipmentSlot.BODY && event.getEntity() instanceof Wolf wolf
+                && !wolf.level().isClientSide()) {
+            syncHealthBonus(wolf);
         }
-        syncHealthBonus(wolf);
     }
 
     /**
@@ -205,11 +209,11 @@ public final class NeutronWolfArmorHandler {
     private static LivingEntity findBondWolf(ServerPlayer player) {
         double radius = ModConfig.neutronWolfBondRadius.get();
         AABB area = player.getBoundingBox().inflate(radius);
-        List<LivingEntity> candidates = player.level().getEntitiesOfClass(LivingEntity.class, area,
+        List<Wolf> candidates = player.level().getEntitiesOfClass(Wolf.class, area,
                 wolf -> isArmoredWolf(wolf) && isOwnedBy(wolf, player));
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (LivingEntity candidate : candidates) {
+        for (Wolf candidate : candidates) {
             double distance = candidate.distanceToSqr(player);
             if (distance <= radius * radius && distance < bestDistance) {
                 bestDistance = distance;
@@ -229,10 +233,13 @@ public final class NeutronWolfArmorHandler {
             return;
         }
         if (isArmoredWolf(wolf)) {
-            boolean firstApplication = maxHealth.getModifier(HEALTH_MODIFIER_ID) == null;
-            maxHealth.addOrUpdateTransientModifier(new AttributeModifier(HEALTH_MODIFIER_ID,
-                    ModConfig.neutronWolfHealthBonus.get(), AttributeModifier.Operation.ADD_VALUE));
-            if (firstApplication) {
+            var modifier = maxHealth.getModifier(HEALTH_MODIFIER_ID);
+            var desired = new AttributeModifier(HEALTH_MODIFIER_ID,
+                    ModConfig.neutronWolfHealthBonus.get(), AttributeModifier.Operation.ADD_VALUE);
+            if (modifier == null || modifier.amount() != desired.amount() || modifier.operation() != desired.operation()) {
+                maxHealth.addOrUpdateTransientModifier(desired);
+            }
+            if (modifier == null) {
                 wolf.setHealth(wolf.getMaxHealth());
             }
         } else if (maxHealth.removeModifier(HEALTH_MODIFIER_ID)) {

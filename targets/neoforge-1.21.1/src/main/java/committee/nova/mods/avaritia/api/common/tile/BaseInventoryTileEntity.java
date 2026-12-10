@@ -23,6 +23,18 @@ import org.jetbrains.annotations.Nullable;
  * Version: 1.0
  */
 public abstract class BaseInventoryTileEntity extends BaseTileEntity {
+    private long inventoryRevision;
+
+    public final long getInventoryRevision() {
+        return inventoryRevision;
+    }
+
+    @Override
+    public void setChanged() {
+        inventoryRevision++;
+        super.setChanged();
+    }
+
     private LockCode lockKey = LockCode.NO_LOCK;
 
 
@@ -47,6 +59,7 @@ public abstract class BaseInventoryTileEntity extends BaseTileEntity {
         super.loadAdditional(tag, registries);
         this.lockKey = LockCode.fromTag(tag);
         this.getInventory().deserializeNBT(registries, tag);
+        inventoryRevision++;
     }
 
     @Override

@@ -24,7 +24,6 @@ public abstract class GameplayLivingEntityMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void avaritia$abilities(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
-        AbilityHandler.updateAbilities(entity);
         if (entity instanceof Player player) InfinityShieldHandler.floatTick(player);
         ItemStack chest = InfinityElytraUtils.getInfinityElytraStack(entity);
         if (chest.getItem() instanceof InfinityElytraItem elytra && entity.isFallFlying())

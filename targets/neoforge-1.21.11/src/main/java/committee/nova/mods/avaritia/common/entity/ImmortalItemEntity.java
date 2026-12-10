@@ -46,7 +46,6 @@ public class ImmortalItemEntity extends ItemEntity {
             entity.setItem(itemStack);
             entity.lockedReturnPlayerId = getLockedReturnPlayerId(location);
             entity.lockToReturnPlayer();
-            entity.setPickUpDelay(RETURN_PICKUP_DELAY);
             entity.applyImmortalLifetime();
         }
         return entity;

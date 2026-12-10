@@ -5,6 +5,7 @@ import com.google.common.collect.Multimap;
 import committee.nova.mods.avaritia.api.iface.ITooltip;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModToolTiers;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -29,7 +30,6 @@ import org.jetbrains.annotations.NotNull;
  */
 public class CrystalShovelItem extends ShovelItem implements ITooltip {
     private static final int HOTBAR_SLOT_COUNT = 9;
-    private static final int HOTBAR_EFFECT_DURATION_TICKS = 4;
 
     public CrystalShovelItem() {
         super(ModToolTiers.CRYSTAL, -25, 0F,
@@ -58,10 +58,22 @@ public class CrystalShovelItem extends ShovelItem implements ITooltip {
     }
 
     public static void applyPassiveEffects(Player player) {
-        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, HOTBAR_EFFECT_DURATION_TICKS, 2, false, true));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, HOTBAR_EFFECT_DURATION_TICKS, 2, false, true));
-        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        player.removeEffect(MobEffects.DIG_SLOWDOWN);
+        refreshEffect(player, MobEffects.DIG_SPEED);
+        refreshEffect(player, MobEffects.MOVEMENT_SPEED);
+        if (player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+            player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        }
+        if (player.hasEffect(MobEffects.DIG_SLOWDOWN)) {
+            player.removeEffect(MobEffects.DIG_SLOWDOWN);
+        }
+    }
+
+    private static void refreshEffect(Player player, MobEffect effect) {
+        MobEffectInstance current = player.getEffect(effect);
+        if (current == null || (current.getDuration() >= 0 && current.getDuration() <= 45
+                && (current.getAmplifier() < 2 || current.getAmplifier() == 2 && current.getDuration() <= 25))) {
+            player.addEffect(new MobEffectInstance(effect, 45, 2, false, true));
+        }
     }
 
     private static boolean isInHotbar(int slotId) {

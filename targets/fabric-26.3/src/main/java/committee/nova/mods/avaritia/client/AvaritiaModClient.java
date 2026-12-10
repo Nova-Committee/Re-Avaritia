@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.client;
 
+import committee.nova.mods.avaritia.init.handler.AbilityHandler;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.api.client.render.CosmicRenderQueue;
@@ -52,6 +54,7 @@ public final class AvaritiaModClient implements ClientModInitializer {
     public static final ModelLayerLocation INFINITY_TRIDENT = new ModelLayerLocation(Const.rl("infinity_trident"), "main");
 
     @Override public void onInitializeClient() {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AbilityHandler.clearClientState());
         NetworkClientPackets.initialize();
         // 供 StorageUtils 在连接专用服务器时解析注册表感知组件（附魔等）。
         committee.nova.mods.avaritia.util.StorageUtils.setClientRegistryProvider(() -> {
