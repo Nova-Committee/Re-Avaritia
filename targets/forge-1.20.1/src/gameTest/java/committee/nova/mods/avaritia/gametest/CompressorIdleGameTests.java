@@ -1,22 +1,27 @@
 package committee.nova.mods.avaritia.gametest;
 
+import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
+import committee.nova.mods.avaritia.common.net.C2SCompressorEjectPacket;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @GameTestHolder(Const.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -104,6 +109,77 @@ public final class CompressorIdleGameTests {
             helper.assertTrue(machine.syncs.size() == 5, "manual clear resets the world sync cooldown");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
+    public static void ejectRequiresCurrentCompressorMenu(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var machine = place(helper);
+        var pos = machine.getBlockPos();
+        batch(helper, machine, Items.STRUCTURE_VOID, Items.DIAMOND);
+        var before = machine.saveWithFullMetadata();
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"));
+        var eject = new C2SCompressorEjectPacket(pos);
+
+        player.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+        eject.apply(player);
+        helper.assertTrue(machine.saveWithFullMetadata().equals(before)
+                        && player.getInventory().isEmpty() && machine.syncs.size() == 1,
+                "a closed menu leaves the saved material, idle timer, slots and dispatch count intact");
+        player.containerMenu = machine.createMenu(1, player.getInventory());
+        player.setPos(pos.getX() + 16.5, pos.getY(), pos.getZ() + 0.5);
+        eject.apply(player);
+        helper.assertTrue(machine.saveWithFullMetadata().equals(before)
+                        && player.getInventory().isEmpty() && machine.syncs.size() == 1,
+                "an out-of-range menu leaves the saved state and dispatch count intact");
+
+        player.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+        eject.apply(player);
+        helper.assertTrue(machine.getMaterialStack().isEmpty()
+                        && !machine.saveWithFullMetadata().contains("MaterialIdleSince")
+                        && machine.getInventory().getStackInSlot(0).is(Items.DIAMOND)
+                        && machine.getInventory().getStackInSlot(0).getCount() == 1
+                        && player.getInventory().isEmpty()
+                        && machine.syncs.size() == 2 && machine.syncs.get(1).isEmpty(),
+                "an authorized menu clears the idle material and dispatches an empty snapshot immediately");
+        System.out.println("Compressor ejectRequiresCurrentCompressorMenu: closed and out of range preserved state; authorized EMPTY dispatched");
+        helper.succeed();
+    }
+
+    @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
+    public static void expiresAndDispatchesAfterGameTimeRollback(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var data = (ServerLevelData) level.getLevelData();
+        long originalGameTime = level.getGameTime();
+        var machine = place(helper);
+        // Sample the same loaded block entity without letting other server ticks see the clock changes.
+        try {
+            data.setGameTime(10_000);
+            helper.assertTrue(level.getGameTime() == 10_000, "fixture changed the authoritative game time");
+            batch(helper, machine, Items.STRUCTURE_VOID, Items.DIAMOND);
+            helper.assertTrue(machine.syncs.size() == 1 && machine.syncs.get(0).is(Items.STRUCTURE_VOID),
+                    "the first material snapshot is dispatched at tick 10000");
+
+            data.setGameTime(1_000);
+            tick(machine);
+            data.setGameTime(1_039);
+            tick(machine);
+            helper.assertTrue(machine.getMaterialStack().is(Items.STRUCTURE_VOID) && machine.syncs.size() == 1,
+                    "rollback starts a fresh 40-tick grace period");
+
+            data.setGameTime(1_040);
+            tick(machine);
+            tick(machine);
+            helper.assertTrue(level.getBlockEntity(machine.getBlockPos()) == machine
+                            && machine.getMaterialStack().isEmpty()
+                            && machine.syncs.size() == 2 && machine.syncs.get(1).isEmpty(),
+                    "the same machine dispatches one empty snapshot at tick 1040");
+        } finally {
+            data.setGameTime(originalGameTime);
+        }
+        System.out.println("Compressor expiresAndDispatchesAfterGameTimeRollback: 10000 -> 1000; EMPTY dispatched once at 1040");
+        helper.succeed();
     }
 
     private static ObservedCompressor place(GameTestHelper helper) {

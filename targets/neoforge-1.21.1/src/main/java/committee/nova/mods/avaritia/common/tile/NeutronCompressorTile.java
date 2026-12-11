@@ -182,6 +182,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
             materialIdleSince = idleSince;
             setChanged();
         }
+        if (gameTime < lastWorldSync) lastWorldSync = -1;
         if (pendingWorldSync && (lastWorldSync < 0 || gameTime - lastWorldSync >= WORLD_SYNC_COOLDOWN)) {
             setChangedAndDispatch();
         }
