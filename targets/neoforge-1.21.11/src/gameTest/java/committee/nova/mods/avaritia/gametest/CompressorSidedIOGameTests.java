@@ -33,8 +33,11 @@ import java.util.function.Consumer;
 
 @EventBusSubscriber(modid = "avaritia_gametest")
 public final class CompressorSidedIOGameTests {
-    private static final List<String> NAMES = List.of("compressor_relative_faces", "compressor_mixed_io", "compressor_all_modes", "compressor_active_output");
-    private static final List<Consumer<GameTestHelper>> FUNCTIONS = List.of(CompressorSidedIOGameTests::relativeFaces, CompressorSidedIOGameTests::mixedIO, CompressorSidedIOGameTests::allModes, CompressorSidedIOGameTests::activeOutput);
+    private static final List<String> NAMES = List.of("compressor_relative_faces", "compressor_mixed_io", "compressor_all_modes", "compressor_active_output",
+            "compressor_idle_retains_material", "compressor_idle_flushes_latest");
+    private static final List<Consumer<GameTestHelper>> FUNCTIONS = List.of(CompressorSidedIOGameTests::relativeFaces, CompressorSidedIOGameTests::mixedIO, CompressorSidedIOGameTests::allModes, CompressorSidedIOGameTests::activeOutput,
+            CompressorIdleGameTests::retainsMaterialAcrossRealTickRefillsAndLoad,
+            CompressorIdleGameTests::acceptsNewMaterialAndFlushesLatestState);
 
     private CompressorSidedIOGameTests() {}
 

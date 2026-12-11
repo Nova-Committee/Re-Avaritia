@@ -108,6 +108,8 @@ public class C2SCompressorEjectPacket {
                         // 发送成功消息
                         player.sendSystemMessage(Component.translatable("tooltip.avaritia.compressor_eject.message_2"));
                     }
+                } else if (compressor.hasMaterialStack()) {
+                    compressor.clearMaterials();
                 } else {
                     // 没有材料可弹出
                     player.sendSystemMessage(Component.translatable("tooltip.avaritia.compressor_eject.message_3"));

@@ -70,6 +70,11 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
     private long recipeEpoch = -1;
     private boolean recipeDirty = true;
     private ItemStack materialStack = ItemStack.EMPTY;
+    private static final int MATERIAL_IDLE_GRACE = 40;
+    private static final int WORLD_SYNC_COOLDOWN = 40;
+    private long materialIdleSince = -1;
+    private long lastWorldSync = -1;
+    private boolean pendingWorldSync;
     private int materialCount;
     private int progress;
     private boolean recipeLocked = false;
@@ -79,6 +84,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
     public NeutronCompressorTile(BlockPos pos, BlockState state) {
         super(ModTileEntities.neutron_compressor_tile.get(), pos, state);
         this.inventory = createInventoryHandler((slot) -> this.setChanged());
+        this.inventory.setCanInsert((slot, stack) -> slot == 1 && acceptsMaterial(stack));
         this.recipeInventory = ItemStackWrapper.create(1);
         if (state.is(ModBlocks.neutron_compressor.get())) {
             tier = CompressorTier.DEFAULT;
@@ -110,34 +116,40 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
             tile.ioHandler.handleActiveIO();
         }
         var input = tile.inventory.getStackInSlot(1);
-        if (!input.isEmpty() && (tile.materialStack.isEmpty() || (!tile.recipeLocked && tile.materialCount <= 0))) {
-            tile.setMaterialStack(input);
+        boolean hadInput = !input.isEmpty();
+        tile.tickProduction(level, input);
+        tile.tickMaterialSync(level.getGameTime(), hadInput);
+    }
+
+    private void tickProduction(Level level, ItemStack input) {
+        if (!input.isEmpty() && !hasBoundMaterial()) {
+            setMaterialStack(input);
         }
 
-        var recipe = tile.getActiveRecipe();
+        var recipe = getActiveRecipe();
         if (recipe == null) return;
-        int required = Mth.ceil((double) recipe.getInputCount() * tile.tier.inputAmplifier);
-        if (!input.isEmpty() && tile.materialCount < required && recipe.getInput().test(input)) {
-            int consumed = Math.min(input.getCount(), required - tile.materialCount);
+        int required = Mth.ceil((double) recipe.getInputCount() * tier.inputAmplifier);
+        if (!input.isEmpty() && materialCount < required && recipe.getInput().test(input)) {
+            int consumed = Math.min(input.getCount(), required - materialCount);
             input.shrink(consumed);
-            tile.materialCount += consumed;
-            tile.setChanged();
+            materialCount += consumed;
+            setChanged();
         }
-        if (tile.materialCount < required) return;
+        if (materialCount < required) return;
 
-        int duration = Mth.ceil((double) recipe.getTimeCost() * tile.tier.timeAmplifier);
-        if (tile.progress < duration) {
-            tile.progress++;
-            tile.setChanged();
+        int duration = Mth.ceil((double) recipe.getTimeCost() * tier.timeAmplifier);
+        if (progress < duration) {
+            progress++;
+            setChanged();
         }
-        if (tile.progress < duration) return;
+        if (progress < duration) return;
 
-        var output = tile.inventory.getStackInSlot(0);
-        var inputForRecipe = tile.toCraftingInput();
+        var output = inventory.getStackInSlot(0);
+        var inputForRecipe = toCraftingInput();
         var baseResult = recipe.assemble(inputForRecipe, level.registryAccess());
-        var result = baseResult.copyWithCount(baseResult.getCount() * tile.tier.outputAmplifier);
+        var result = baseResult.copyWithCount(baseResult.getCount() * tier.outputAmplifier);
         if (ItemUtils.canCombineStacks(result, output)) {
-            tile.finishRecipe(result, required);
+            finishRecipe(result, required);
         }
     }
 
@@ -149,7 +161,6 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
     private void finishCycle(int required) {
         progress = 0;
         materialCount -= required;
-        if (materialCount <= 0 && !recipeLocked) setMaterialStack(ItemStack.EMPTY);
         setChanged();
     }
 
@@ -157,7 +168,36 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         if (ItemStack.isSameItemSameComponents(materialStack, stack)) return;
         materialStack = stack.copyWithCount(1);
         recipeDirty = true;
-        setChangedAndDispatch();
+        pendingWorldSync = true;
+        setChanged();
+    }
+
+    private void tickMaterialSync(long gameTime, boolean hadInput) {
+        // The Infinity Clock can run production many times at this same game time.
+        long idleSince = -1;
+        if (!recipeLocked && materialCount == 0 && !materialStack.isEmpty() && inventory.getStackInSlot(1).isEmpty()) {
+            idleSince = hadInput || materialIdleSince < 0 || materialIdleSince > gameTime ? gameTime : materialIdleSince;
+            if (gameTime - idleSince >= MATERIAL_IDLE_GRACE) {
+                setMaterialStack(ItemStack.EMPTY);
+                idleSince = -1;
+            }
+        }
+        if (materialIdleSince != idleSince) {
+            materialIdleSince = idleSince;
+            setChanged();
+        }
+        if (pendingWorldSync && (lastWorldSync < 0 || gameTime - lastWorldSync >= WORLD_SYNC_COOLDOWN)) {
+            setChangedAndDispatch();
+        }
+    }
+
+    @Override
+    public void setChangedAndDispatch() {
+        if (level instanceof ServerLevel) {
+            lastWorldSync = level.getGameTime();
+            pendingWorldSync = false;
+        }
+        super.setChangedAndDispatch();
     }
 
     @Override
@@ -179,6 +219,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         }
         materialStack = loadedMaterial;
         recipeLocked = loadedLock;
+        materialIdleSince = input.getLongOr("MaterialIdleSince", -1L);
     }
 
     @Override
@@ -188,6 +229,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         output.store("MaterialStack", ItemStack.OPTIONAL_CODEC, this.materialStack);
         output.putInt("Progress", this.progress);
         output.putBoolean("RecipeLocked", this.recipeLocked);
+        if (materialIdleSince >= 0) output.putLong("MaterialIdleSince", materialIdleSince);
         output.store("SideConfig", CompoundTag.CODEC, sideConfig.toNBT());
     }
 
@@ -276,7 +318,10 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         this.recipeLocked = locked;
         this.recipeDirty = true;
         this.lockedRecipe = locked ? recipe : null;
-        if (changed) this.setChangedAndDispatch();
+        if (changed) {
+            materialIdleSince = -1;
+            setChangedAndDispatch();
+        }
     }
 
     public ICompressorRecipe getLockedRecipe() {
@@ -288,7 +333,8 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         if (!recipeLocked) setMaterialStack(ItemStack.EMPTY);
         this.materialCount = 0;
         this.progress = 0;
-        this.setChanged();
+        materialIdleSince = -1;
+        setChangedAndDispatch();
     }
 
     public boolean canEjectMaterials() {
@@ -389,18 +435,18 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
             if (!canInsertItem(stack)) continue;
 
             // 检查是否与当前材料类型匹配
-            if (!materialStack.isEmpty() && !doesItemMatchMaterialStack(stack, materialStack)) {
+            if (!acceptsMaterial(stack)) {
                 continue;
             }
 
-            ICompressorRecipe activeRecipe = this.getActiveRecipe();
-            if (!materialStack.isEmpty() && activeRecipe == null) {
+            ICompressorRecipe activeRecipe = hasBoundMaterial() ? getActiveRecipe() : null;
+            if (hasBoundMaterial() && activeRecipe == null) {
                 continue;
             }
 
             // 计算可转移的数量
             int maxTransfer = Math.min(stack.getCount(), 64); // 每次最多转移64个
-            int spaceInInput = materialStack.isEmpty() ? 64 : (int) (activeRecipe.getInputCount() * this.tier.inputAmplifier - materialCount);
+            int spaceInInput = activeRecipe == null ? 64 : (int) (activeRecipe.getInputCount() * this.tier.inputAmplifier - materialCount);
 
             int inputCount = inputSlot.isEmpty() ? 64 : inputSlot.getMaxStackSize() - inputSlot.getCount();
 
@@ -469,24 +515,9 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
             return false;
         }
         if (index == 1 && ioHandler.shouldAllowPassiveIO(direction)) { //input
-            var inputSlot = this.getInventory().getStackInSlot(1);
-            if (inputSlot.isEmpty()) {
-                return true;
-            }
-
-            if (!hasRecipe()) {
-                return false;
-            }
-
-            // 配方匹配检查
-            if (!this.materialStack.isEmpty() && !doesItemMatchMaterialStack(stack, materialStack)) {
-                return false;
-            }
-            if (!canInsertItem(stack)) {
-                return false;
-            }
-
-            return ItemUtils.areStacksSameType(stack, inputSlot);
+            var inputSlot = inventory.getStackInSlot(1);
+            if (!acceptsMaterial(stack)) return false;
+            return inputSlot.isEmpty() || (ItemUtils.areStacksSameType(stack, inputSlot) && canInsertItem(stack));
         }
         return false;
     }
@@ -557,6 +588,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
     }
 
     public boolean canInsertItem(ItemStack stack) {
+        if (!acceptsMaterial(stack)) return false;
         var active = getActiveRecipe();
         if (active != null && ItemStack.isSameItemSameComponents(stack, materialStack)) return doesItemMatchRecipeIngredient(stack, active);
         if (this.recipeLocked && this.lockedRecipe != null) {
@@ -583,8 +615,12 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         return ingredient.test(stack);
     }
 
-    private boolean doesItemMatchMaterialStack(ItemStack stack, ItemStack materialStack) {
-        if (materialStack.isEmpty()) return true;
+    private boolean hasBoundMaterial() {
+        return !materialStack.isEmpty() && (materialCount > 0 || recipeLocked);
+    }
+
+    private boolean acceptsMaterial(ItemStack stack) {
+        if (!hasBoundMaterial()) return true;
 
         var active = getActiveRecipe();
         if (active != null) return doesItemMatchRecipeIngredient(stack, active);
