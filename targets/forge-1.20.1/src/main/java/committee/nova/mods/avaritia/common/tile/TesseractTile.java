@@ -31,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.common.util.NonNullSupplier;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
@@ -69,6 +70,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     private ServerChannel channel = NullChannel.INSTANCE;
     @Getter
     private LazyOptional<?> capability = LazyOptional.empty();
+    private LazyOptional<?> channelStorageCapability = LazyOptional.empty();
 
 
     public TesseractTile(BlockPos pos, BlockState state) {
@@ -126,6 +128,23 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         var previous = capability;
         capability = resolved.isRemoved() ? LazyOptional.empty() : LazyOptional.of(() -> resolved);
         if (!resolved.isRemoved()) resolved.attachTerminalCapability(capability);
+        invalidateChannelStorageCapability();
+        previous.invalidate();
+    }
+
+    /** A channel-aware optional view supplied by an installed storage integration. */
+    public <T> LazyOptional<T> channelStorageCapability(NonNullSupplier<T> storage) {
+        ServerChannel resolved = getChannel();
+        if (!channelStorageCapability.isPresent()) {
+            channelStorageCapability = LazyOptional.of(storage);
+            if (!resolved.isRemoved()) resolved.attachTerminalCapability(channelStorageCapability);
+        }
+        return channelStorageCapability.cast();
+    }
+
+    public void invalidateChannelStorageCapability() {
+        var previous = channelStorageCapability;
+        channelStorageCapability = LazyOptional.empty();
         previous.invalidate();
     }
 
@@ -160,13 +179,12 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (isRemoved() || getChannel().isRemoved()) return LazyOptional.empty();
         if (cap == ForgeCapabilities.ITEM_HANDLER
                 || cap == ForgeCapabilities.FLUID_HANDLER
                 || cap == ForgeCapabilities.ENERGY) {
-            return capability.cast();
+            return isRemoved() || getChannel().isRemoved() ? LazyOptional.empty() : capability.cast();
         }
-        return LazyOptional.empty();
+        return super.getCapability(cap, side);
     }
 
     @Override

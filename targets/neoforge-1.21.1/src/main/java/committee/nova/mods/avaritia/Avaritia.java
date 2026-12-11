@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia;
 
+import committee.nova.mods.avaritia.init.compat.ae2.Ae2Compatibility;
 import committee.nova.mods.avaritia.init.compat.curios.AvaritiaCuriosPlugin;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.*;
@@ -53,6 +54,7 @@ public class Avaritia {
         if(ModList.get().isLoaded("curios")) {
             MOD_EVENT_BUS.addListener(AvaritiaCuriosPlugin::registerCapabilities);
         }
+        if (ModList.get().isLoaded("ae2")) MOD_EVENT_BUS.addListener(Ae2Compatibility::register);
     }
 
     public void setup(final FMLCommonSetupEvent event) {

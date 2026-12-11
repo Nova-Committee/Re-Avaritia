@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia;
 
 import committee.nova.mods.avaritia.common.entity.EndestPearlEntity;
 import committee.nova.mods.avaritia.common.item.misc.InfinityClockItem;
+import committee.nova.mods.avaritia.init.compat.ae2.Ae2Compatibility;
 import committee.nova.mods.avaritia.init.compat.projecte.ModEMCHandler;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.data.ModDataGen;
@@ -44,6 +45,7 @@ public class Avaritia {
 
         var forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.register(this);
+        if (Const.isLoad("ae2")) Ae2Compatibility.register();
 
         ModBlocks.BLOCKS.register(bus);
         ModItems.ITEMS.register(bus);

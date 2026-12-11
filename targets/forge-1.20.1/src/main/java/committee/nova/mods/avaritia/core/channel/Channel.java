@@ -249,50 +249,58 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
      * @return 成功进入的
      */
     public long addItem(String itemId, long count) {
-        if (itemId.equals("minecraft:air") || count <= 0) return 0L;
-        if (storageItems.containsKey(itemId)) {
-            long storageCount = storageItems.get(itemId);
-            long remainingSpaces = Long.MAX_VALUE - storageCount;
-            if (remainingSpaces >= count) {
-                storageItems.replace(itemId, storageCount + count);
-                onItemChanged(itemId, false);
-                return count;
-            } else {
-                storageItems.replace(itemId, Long.MAX_VALUE);
-                if (remainingSpaces > 0) onItemChanged(itemId, false);
-                return remainingSpaces;
-            }
-        } else {
-            if (getChannelSize() >= maxChannelSize) return 0L;
-            storageItems.put(itemId, count);
-            onItemChanged(itemId, true);
-            return count;
+        return insertItem(itemId, count, false);
+    }
+
+    /** Transfers a validated registry ID without creating a counted stack. */
+    public long insertItem(String id, long count, boolean simulate) {
+        if (id.equals("minecraft:air") || count <= 0 || isRemoved()) return 0L;
+        long before = getRealItemAmount(id);
+        if (before == 0 && getChannelSize() >= maxChannelSize) return 0L;
+        long inserted = Math.min(count, Long.MAX_VALUE - before);
+        if (!simulate && inserted > 0) {
+            storageItems.put(id, before + inserted);
+            onItemChanged(id, before == 0);
         }
+        return inserted;
+    }
+
+    public long extractItem(String id, long count, boolean simulate) {
+        if (count <= 0 || isRemoved()) return 0L;
+        long extracted = Math.min(count, getRealItemAmount(id));
+        if (!simulate && extracted > 0) removeItem(id, extracted);
+        return extracted;
     }
 
     /**
      * @return 成功进入的
      */
     public long addFluid(String fluidId, long count) {
-        if (fluidId.equals("minecraft:air") || count <= 0) return 0L;
-        if (storageFluids.containsKey(fluidId)) {
-            long storageAmount = storageFluids.get(fluidId);
-            long remainingSpaces = Long.MAX_VALUE - storageAmount;
-            if (remainingSpaces >= count) {
-                storageFluids.replace(fluidId, storageAmount + count);
-                onFluidChanged(fluidId, false);
-                return count;
-            } else {
-                storageFluids.replace(fluidId, Long.MAX_VALUE);
-                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
-                return remainingSpaces;
-            }
-        } else {
-            if (getChannelSize() >= maxChannelSize) return 0L;
-            storageFluids.put(fluidId, count);
-            onFluidChanged(fluidId, true);
-            return count;
+        return insertFluid(fluidId, count, false);
+    }
+
+    public long insertFluid(String id, long count, boolean simulate) {
+        if (id.equals("minecraft:air") || count <= 0 || isRemoved()) return 0L;
+        long before = getRealFluidAmount(id);
+        if (before == 0 && getChannelSize() >= maxChannelSize) return 0L;
+        long inserted = Math.min(count, Long.MAX_VALUE - before);
+        if (!simulate && inserted > 0) {
+            storageFluids.put(id, before + inserted);
+            onFluidChanged(id, before == 0);
         }
+        return inserted;
+    }
+
+    public long extractFluid(String id, long count, boolean simulate) {
+        if (count <= 0 || isRemoved()) return 0L;
+        long before = getRealFluidAmount(id);
+        long extracted = Math.min(count, before);
+        if (!simulate && extracted > 0) {
+            if (before == extracted) storageFluids.remove(id);
+            else storageFluids.put(id, before - extracted);
+            onFluidChanged(id, before == extracted);
+        }
+        return extracted;
     }
 
 

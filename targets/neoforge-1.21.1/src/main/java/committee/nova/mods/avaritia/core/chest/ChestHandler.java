@@ -127,15 +127,25 @@ public abstract class ChestHandler implements IItemHandler {
     }
 
     private long insertStack(ItemStack stack, boolean simulate) {
-        if (stack.isEmpty()) return 0L;
+        return insertItem(stack, stack.getCount(), simulate);
+    }
+
+    /** Inserts a full component identity with the requested long quantity. */
+    public long insertItem(ItemStack stack, long count, boolean simulate) {
+        if (stack.isEmpty() || count <= 0 || isRemoved()) return 0L;
         ItemSuper item = resolveStoredItem(ItemSuper.lookup(stack));
         long before = amount(item);
-        long inserted = Math.min(stack.getCount(), Long.MAX_VALUE - before);
+        long inserted = Math.min(count, Long.MAX_VALUE - before);
         if (!simulate && inserted > 0) {
             if (item == null) item = ItemSuper.of(stack);
             store(item, before, before + inserted);
         }
         return inserted;
+    }
+
+    /** Extracts a component identity without constructing an output stack. */
+    public long extractItem(ItemStack stack, long count, boolean simulate) {
+        return stack.isEmpty() || count <= 0 || isRemoved() ? 0L : extract(ItemSuper.lookup(stack), count, simulate);
     }
 
     private long extract(ItemSuper requested, long count, boolean simulate) {

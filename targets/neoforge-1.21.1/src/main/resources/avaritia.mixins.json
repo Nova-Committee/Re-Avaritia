@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "avaritia.refmap.json",
   "mixins": [
+    "compat.ae2.DelegatingMEInventoryAccess",
+    "compat.ae2.NetworkStorageMixin",
     "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
     "IItemStackExtensionMixin",

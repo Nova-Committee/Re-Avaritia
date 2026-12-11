@@ -1,0 +1,99 @@
+package committee.nova.mods.avaritia.gametest;
+
+import appeng.api.config.Actionable;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEItemKey;
+import appeng.capabilities.Capabilities;
+import com.mojang.authlib.GameProfile;
+import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
+import committee.nova.mods.avaritia.init.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+@GameTestHolder(Const.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class Ae2StorageGameTests {
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2Network(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "Ae2NetworkGT"));
+        var variant = new ItemStack(Items.DIAMOND_PICKAXE);
+        variant.setHoverName(Component.literal("AE2 named pickaxe"));
+        variant.enchant(Enchantments.UNBREAKING, 3);
+        var fluidTag = new CompoundTag();
+        fluidTag.putString("identity", "named water");
+        Ae2StorageScenario.run(helper, player,
+                pos -> level.getBlockEntity(pos).getCapability(Capabilities.STORAGE, Direction.UP).orElseThrow(AssertionError::new),
+                AEItemKey.of(variant), AEFluidKey.of(new FluidStack(Fluids.WATER, 1, fluidTag)), (chest, channel) -> {
+                    var first = itemWithCaps(variant, 14);
+                    var second = itemWithCaps(variant, 27);
+                    var source = IActionSource.empty();
+                    helper.assertTrue(!first.equals(second), "ForgeCaps produces distinct AE keys");
+                    for (var key : new AEItemKey[]{first, second}) {
+                        helper.assertTrue(chest.insert(key, 1, Actionable.MODULATE, source) == 0
+                                        && chest.extract(key, 1, Actionable.MODULATE, source) == 0
+                                        && channel.insert(key, 1, Actionable.MODULATE, source) == 0
+                                        && channel.extract(key, 1, Actionable.MODULATE, source) == 0,
+                                "a capability-tagged key cannot alias the legacy persisted item");
+                    }
+                    helper.assertTrue(chest.getAvailableStacks().get(AEItemKey.of(variant)) == 3,
+                            "unsupported capability data does not change the ordinary named item");
+                });
+    }
+
+    private static AEItemKey itemWithCaps(ItemStack variant, int amount) {
+        var item = AEItemKey.of(variant).toTag();
+        var capabilities = new CompoundTag();
+        capabilities.putInt("avaritia_gametest:charge", amount);
+        item.put("caps", capabilities);
+        return AEItemKey.fromTag(item);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeOptionalInvalidatesOnSwitchAndDeletion(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "Ae2HandleGT"));
+        var owner = player.getUUID();
+        var manager = ServerChannelManager.getInstance();
+        manager.tryAddChannel(player, "first", false);
+        manager.tryAddChannel(player, "second", false);
+        var pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModBlocks.tesseract.get());
+        var tile = (TesseractTile) level.getBlockEntity(helper.absolutePos(pos));
+        tile.setChannel(owner, 0);
+        var old = tile.getCapability(Capabilities.STORAGE, Direction.NORTH);
+        tile.setChannel(owner, 0);
+        helper.assertTrue(old.isPresent(), "reselecting the same binding preserves the optional");
+        tile.setChannel(owner, 1);
+        helper.assertTrue(!old.isPresent(), "changing the binding invalidates the held optional");
+        var next = tile.getCapability(Capabilities.STORAGE, Direction.NORTH);
+        tile.setChannel(null, -1);
+        helper.assertTrue(!next.isPresent(), "unbinding invalidates the held optional");
+        tile.setChannel(owner, 0);
+        var deleted = tile.getCapability(Capabilities.STORAGE, Direction.NORTH);
+        manager.tryRemoveChannel(owner, 0);
+        helper.assertTrue(!deleted.isPresent(), "deleting the bound channel invalidates the optional immediately");
+        var view = tile.getCapability(Capabilities.STORAGE, Direction.NORTH).orElseThrow(AssertionError::new);
+        helper.assertTrue(view.insert(AEItemKey.of(Items.GOLD_INGOT), 1, Actionable.MODULATE, IActionSource.empty()) == 0,
+                "the unbound native view cannot write to a channel");
+        manager.tryRemoveChannel(owner, 1);
+        helper.succeed();
+    }
+}

@@ -225,7 +225,9 @@ test {
 }
 
 sourceSets {
+    main.java.srcDir '../../shared/ae2/src/main/java'
     gameTest {
+        java.srcDir '../../shared/ae2/src/gameTest/java'
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }

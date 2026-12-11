@@ -91,12 +91,11 @@ public class InfinityChestTile extends BaseTileEntity implements LidBlockEntity 
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        bindChannel();
-        if (channel.isRemoved()) return LazyOptional.empty();
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return capability.cast();
+            bindChannel();
+            return channel.isRemoved() ? LazyOptional.empty() : capability.cast();
         }
-        return LazyOptional.empty();
+        return super.getCapability(cap, side);
     }
 
     public void setOwner(UUID owner) {
