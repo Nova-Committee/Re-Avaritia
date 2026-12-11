@@ -19,13 +19,20 @@ public class ServerChannel extends Channel {
     private enum Metadata { CHANNEL }
     private final StorageViewers<Object> viewers = new StorageViewers<>(this::sendUpdate);
     private Runnable dirtyCallback = () -> { };
+    private final String generation;
     private boolean removed;
 
     public ServerChannel() {
+        generation = "";
     }
 
-    public ServerChannel(Data data) {
+    public ServerChannel(Data data, String generation) {
         super(data);
+        this.generation = generation;
+    }
+
+    public String generation() {
+        return generation;
     }
 
     void attachDirtyCallback(Runnable callback) {

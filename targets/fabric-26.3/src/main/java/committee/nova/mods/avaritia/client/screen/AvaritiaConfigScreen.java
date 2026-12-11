@@ -136,9 +136,6 @@ public class AvaritiaConfigScreen extends Screen {
         addIntEntry("channel_fast_update_rate", ModConfig.CHANNEL_FAST_UPDATE_RATE, 1, 40,
                 Component.translatable("config.avaritia.channel_fast_update_rate.tooltip"),
                 ModConfig.CHANNEL_FAST_UPDATE_RATE::set, ModConfig.CHANNEL_FAST_UPDATE_RATE);
-        addIntEntry("channel_full_update_rate", ModConfig.CHANNEL_FULL_UPDATE_RATE, 20, 1200,
-                Component.translatable("config.avaritia.channel_full_update_rate.tooltip"),
-                ModConfig.CHANNEL_FULL_UPDATE_RATE::set, ModConfig.CHANNEL_FULL_UPDATE_RATE);
 
         addCategoryHeader("config.avaritia.category.equipment");
         addDoubleEntry("infinity_elytra_flying_speed", ModConfig.infinityElytraFlyingSpeed, 0.0, 100.0,

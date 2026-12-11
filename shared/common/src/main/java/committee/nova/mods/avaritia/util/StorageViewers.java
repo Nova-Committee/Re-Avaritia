@@ -4,6 +4,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 
 /** Live menu subscriptions for one server-owned storage object. Accessed on the server thread. */
 public final class StorageViewers<K> {
@@ -22,12 +24,22 @@ public final class StorageViewers<K> {
     private final Set<K> automatic = new LinkedHashSet<>();
     private final Set<K> manual = new LinkedHashSet<>();
     private final BiConsumer<List<ServerPlayer>, Set<K>> send;
+    private final IntSupplier requestedInterval;
     private final ManualUpdate finishManual = this::finishManual;
     private MinecraftServer server;
     private int manualDepth;
 
     public StorageViewers(BiConsumer<List<ServerPlayer>, Set<K>> send) {
+        this(send, () -> AUTOMATION_INTERVAL);
+    }
+
+    public StorageViewers(BiConsumer<List<ServerPlayer>, Set<K>> send, IntSupplier requestedInterval) {
         this.send = send;
+        this.requestedInterval = requestedInterval;
+    }
+
+    boolean isAutomaticUpdateDue(int tick) {
+        return tick % Math.max(AUTOMATION_INTERVAL, requestedInterval.getAsInt()) == 0;
     }
 
     public boolean add(ServerPlayer player, AbstractContainerMenu menu) {
@@ -90,10 +102,18 @@ public final class StorageViewers<K> {
     }
 
     public static void tick(MinecraftServer server) {
-        if (server.getTickCount() % AUTOMATION_INTERVAL != 0) return;
         Set<StorageViewers<?>> active = ACTIVE.get(server);
         if (active == null) return;
-        for (StorageViewers<?> viewers : List.copyOf(active)) {
+        int tick = server.getTickCount();
+        List<StorageViewers<?>> due = null;
+        for (StorageViewers<?> viewers : active) {
+            if (!viewers.isAutomaticUpdateDue(tick)) continue;
+            if (due == null) due = new ArrayList<>();
+            due.add(viewers);
+        }
+        if (due == null) return;
+        // Pruning or sending can remove a viewer from ACTIVE.
+        for (StorageViewers<?> viewers : due) {
             viewers.prune();
             viewers.flushAutomatic();
         }

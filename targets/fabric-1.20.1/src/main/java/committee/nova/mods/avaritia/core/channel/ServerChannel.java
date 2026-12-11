@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.core.channel;
 import committee.nova.mods.avaritia.common.net.channel.ChannelState;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
+import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -11,6 +12,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * @Project: Avaritia
@@ -20,21 +22,36 @@ import java.util.Set;
  */
 public class ServerChannel extends Channel {
 
-    private final StorageViewers<Change> viewers = new StorageViewers<>(this::sendUpdate);
+    private final StorageViewers<Change> viewers = new StorageViewers<>(this::sendUpdate,
+            () -> ModConfig.CHANNEL_FAST_UPDATE_RATE.get());
+    private final String generation;
     private boolean dirtyForSave;
     private boolean removed = false;
 
 
     public ServerChannel() {
+        generation = "";
     }
 
     public ServerChannel(String name) {
         super.setName(name);
         dirtyForSave = true;
+        generation = UUID.randomUUID().toString();
     }
 
     public ServerChannel(CompoundTag dat) {
         initialize(dat);
+        generation = dat.getString("generation");
+    }
+
+    public String generation() {
+        return generation;
+    }
+
+    CompoundTag saveData() {
+        CompoundTag data = buildData();
+        if (!generation.isEmpty()) data.putString("generation", generation);
+        return data;
     }
 
     @Override

@@ -258,7 +258,19 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
 
     @Override
     protected void onRootCommit(Snapshot originalState) {
-        if (!items.equals(originalState.items())) onStorageCommitted(originalState);
+        // Iteration order is the native automation slot order and is persisted with the entries.
+        var before = originalState.items();
+        if (items.size() != before.size()) {
+            onStorageCommitted(originalState);
+            return;
+        }
+        var previous = before.entrySet().iterator();
+        for (var entry : items.entrySet()) {
+            if (!entry.equals(previous.next())) {
+                onStorageCommitted(originalState);
+                return;
+            }
+        }
     }
 
     protected void onStorageCommitted(Snapshot originalState) {

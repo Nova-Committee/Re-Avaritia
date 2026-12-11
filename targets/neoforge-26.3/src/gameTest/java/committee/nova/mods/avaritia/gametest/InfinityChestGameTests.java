@@ -3,10 +3,15 @@ package committee.nova.mods.avaritia.gametest;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.container.InfinityChestContainer;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
+import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
 import committee.nova.mods.avaritia.core.chest.ChestHandler;
 import committee.nova.mods.avaritia.core.chest.ClientChestHandler;
+import committee.nova.mods.avaritia.core.chest.InfinityChestSavedData;
+import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -14,6 +19,7 @@ import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -36,6 +43,9 @@ public final class InfinityChestGameTests {
     private static final Identifier PROJECTION = Const.rl("infinity_chest_projection_sync");
     private static final Identifier AMOUNTS = Const.rl("infinity_chest_identity_amounts");
 
+    private static final Identifier ORDER = Const.rl("infinity_chest_transaction_slot_order");
+    private static final Identifier CHANNEL_REUSE = Const.rl("tesseract_dry_channel_generation");
+
     private InfinityChestGameTests() {
     }
 
@@ -43,6 +53,8 @@ public final class InfinityChestGameTests {
     public static void registerFunctions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, PROJECTION, () -> InfinityChestGameTests::pagedSyncRefreshesScrolledProjection);
         event.register(Registries.TEST_FUNCTION, AMOUNTS, () -> InfinityChestGameTests::transactionsConserveImmutableIdentity);
+        event.register(Registries.TEST_FUNCTION, ORDER, () -> InfinityChestGameTests::saveReorderedSlots);
+        event.register(Registries.TEST_FUNCTION, CHANNEL_REUSE, () -> InfinityChestGameTests::rejectReusedChannelId);
     }
 
     @SubscribeEvent
@@ -51,6 +63,8 @@ public final class InfinityChestGameTests {
                 Const.rl("infinity_chest"), new TestEnvironmentDefinition.AllOf());
         register(event, PROJECTION, environment);
         register(event, AMOUNTS, environment);
+        register(event, ORDER, environment);
+        register(event, CHANNEL_REUSE, environment);
     }
 
     private static void register(RegisterGameTestsEvent event, Identifier id, Holder<TestEnvironmentDefinition<?>> environment) {
@@ -147,5 +161,82 @@ public final class InfinityChestGameTests {
         helper.assertTrue(chest.isEmpty() && chest.amount(identity) == 0L && chest.getResource(0).isEmpty(),
                 "final extraction must clear identity and quantity together");
         helper.succeed();
+    }
+
+    private static void saveReorderedSlots(GameTestHelper helper) {
+        var data = new InfinityChestSavedData();
+        var owner = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        var chest = data.getOrCreate(owner, id);
+        var first = ItemResource.of(new ItemStack(Items.IRON_INGOT));
+        var second = ItemResource.of(new ItemStack(Items.DIAMOND));
+        try (Transaction tx = Transaction.openRoot()) {
+            helper.assertTrue(chest.insertLong(first, 50, tx) == 50 && chest.insertLong(second, 80, tx) == 80,
+                    "fixture inserts two resource variants in order");
+            tx.commit();
+        }
+        helper.assertTrue(chest.getResource(0).equals(first), "first insertion owns slot zero");
+        data.setDirty(false);
+        try (Transaction tx = Transaction.openRoot()) {
+            helper.assertTrue(chest.extractLong(first, 49, tx) == 49 && chest.insertLong(first, 49, tx) == 49,
+                    "partial extraction leaves the first slot allocated");
+            tx.commit();
+        }
+        helper.assertTrue(!data.isDirty() && chest.getResource(0).equals(first), "net quantity and order unchanged keep data clean");
+        try (Transaction tx = Transaction.openRoot()) {
+            helper.assertTrue(chest.extractLong(first, 50, tx) == 50 && chest.insertLong(first, 50, tx) == 50,
+                    "full extraction drops the first slot before reinsert");
+            tx.commit();
+        }
+        helper.assertTrue(data.isDirty() && chest.getResource(0).equals(second) && chest.getResource(1).equals(first)
+                        && chest.amount(first) == 50 && chest.amount(second) == 80, "same quantities in new slot order mark data dirty");
+        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var encoded = InfinityChestSavedData.CODEC.encodeStart(ops, data).getOrThrow();
+        var decoded = InfinityChestSavedData.CODEC.parse(ops, encoded).getOrThrow().getOrCreate(owner, id);
+        helper.assertTrue(decoded.entries().equals(chest.entries()) && decoded.getResource(0).equals(second)
+                        && decoded.getResource(1).equals(first), "production save codec reloads the exact reordered slots and amounts");
+        helper.succeed();
+    }
+
+    private static void rejectReusedChannelId(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = GameTestPlayers.create(helper, "ChannelReuseGT");
+        var manager = ServerChannelManager.getInstance();
+        var oldPos = new BlockPos(1, 2, 2);
+        var otherPos = new BlockPos(3, 2, 2);
+        helper.setBlock(oldPos, ModBlocks.tesseract.get());
+        helper.setBlock(otherPos, ModBlocks.tesseract.get());
+        var old = (TesseractTile) level.getBlockEntity(helper.absolutePos(oldPos));
+        var other = (TesseractTile) level.getBlockEntity(helper.absolutePos(otherPos));
+        var reference = manager.create(player, "deleted", false);
+        helper.assertTrue(reference != null, "the real manager creates a private channel");
+        var deleted = manager.getChannel(reference);
+        old.setChannel(reference);
+        other.setChannel(reference);
+        var capability = level.getCapability(Capabilities.Item.BLOCK, old.getBlockPos(), Direction.UP);
+        helper.assertTrue(capability != null && old.getChannel() == deleted && other.getChannel() == deleted,
+                "two dry terminal block entities expose the same channel");
+        helper.assertTrue(manager.remove(player, other.getChannelInfo()), "the other terminal resolves and deletes the selected empty channel");
+        helper.runAfterDelay(8, () -> {
+            var reused = manager.create(player, "replacement", false);
+            helper.assertTrue(reference.equals(reused), "the manager reuses the same numeric id");
+            var replacement = manager.getChannel(reused);
+            var iron = ItemResource.of(new ItemStack(Items.IRON_INGOT));
+            try {
+                helper.assertTrue(deleted.isRemoved() && replacement != deleted && !replacement.isRemoved()
+                                && !replacement.generation().equals(deleted.generation()), "numeric reuse preserves distinct identities");
+                try (Transaction tx = Transaction.openRoot()) {
+                    helper.assertTrue(capability.insert(iron, 1, tx) == 0, "the cached proxy rejects writes before menu lookup");
+                    tx.commit();
+                }
+                helper.assertTrue(old.getChannelInfo() == null && old.getChannel().isRemoved() && replacement.isEmpty(),
+                        "the untouched dry terminal cannot open the replacement channel");
+                old.setChannel(reused);
+                helper.assertTrue(old.getChannel() == replacement, "explicit selection restores the binding");
+            } finally {
+                manager.remove(player, reused);
+            }
+            helper.succeed();
+        });
     }
 }

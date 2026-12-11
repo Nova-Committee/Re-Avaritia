@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.block.chest;
 import com.google.common.collect.ImmutableMap;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.menu.provider.ChannelMenuProvider;
+import committee.nova.mods.avaritia.common.menu.provider.ChannelSelectMenuProvider;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
@@ -146,13 +147,8 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
                     chestTile.setLocked(false);
                 }
 
-                if (chestTile.getChannelOwner() == null || chestTile.getChannelID() < 0) {
-                    chestTile.setChannelOwner(player.getUUID());
-                    chestTile.setChannelId(0);
-                }
-
                 if (chestTile.getChannelInfo() == null)
-                    committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player, new ChannelMenuProvider(chestTile), buf -> {
+                    committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player, new ChannelSelectMenuProvider(chestTile), buf -> {
                     });
                 else {
                     committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player, new ChannelMenuProvider(chestTile), buf -> {

@@ -571,12 +571,12 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getSlots() {
-        return storageItems.size() + 54;
+        return isRemoved() ? 0 : storageItems.size() + 54;
     }
 
     @Override
     public @NotNull ItemStack getStackInSlot(int slot) {
-        if (slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
+        if (isRemoved() || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
         ItemStack itemStack = slotItemTemp[slot - 27];
         itemStack.setCount((int) Math.min(Integer.MAX_VALUE, storageItems.get(itemKeys[slot - 27])));
         return itemStack;
@@ -584,7 +584,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-        if (stack.isEmpty() || !stack.isComponentsPatchEmpty()) return stack;
+        if (isRemoved() || stack.isEmpty() || !stack.isComponentsPatchEmpty()) return stack;
         String itemId = StorageUtils.getItemId(stack.getItem());
         ItemStack remainingStack = ItemStack.EMPTY;
         if (storageItems.containsKey(itemId)) {
@@ -610,7 +610,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (amount <= 0 || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
+        if (isRemoved() || amount <= 0 || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
         String itemId = itemKeys[slot - 27];
         if (!storageItems.containsKey(itemId)) return ItemStack.EMPTY;
         ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemId), 1);
@@ -634,23 +634,23 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getSlotLimit(int slot) {
-        return Integer.MAX_VALUE;
+        return isRemoved() ? 0 : Integer.MAX_VALUE;
     }
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return !stack.isEmpty() && !!stack.isComponentsPatchEmpty();
+        return !isRemoved() && !stack.isEmpty() && stack.isComponentsPatchEmpty();
     }
 
 
     @Override
     public int getTanks() {
-        return storageFluids.size() + 18;
+        return isRemoved() ? 0 : storageFluids.size() + 18;
     }
 
     @Override
     public @NotNull FluidStack getFluidInTank(int tank) {
-        if (tank >= fluidKeys.length + 9 || tank < 9) return FluidStack.EMPTY;
+        if (isRemoved() || tank >= fluidKeys.length + 9 || tank < 9) return FluidStack.EMPTY;
         FluidStack fluidStack = slotFluidTemp[tank - 9];
         fluidStack.setAmount((int) Math.min(Integer.MAX_VALUE, storageFluids.get(fluidKeys[tank - 9])));
         return fluidStack;
@@ -658,17 +658,17 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getTankCapacity(int tank) {
-        return Integer.MAX_VALUE;
+        return isRemoved() ? 0 : Integer.MAX_VALUE;
     }
 
     @Override
     public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        return !stack.isEmpty() && !!stack.isComponentsPatchEmpty();
+        return !isRemoved() && !stack.isEmpty() && stack.isComponentsPatchEmpty();
     }
 
     @Override
     public int fill(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty() || !resource.isComponentsPatchEmpty()) return 0;
+        if (isRemoved() || resource.isEmpty() || !resource.isComponentsPatchEmpty()) return 0;
         String fluidId = StorageUtils.getFluidId(resource.getFluid());
         if (storageFluids.containsKey(fluidId)) {
             long storageAmount = storageFluids.get(fluidId);
@@ -698,6 +698,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+        if (isRemoved()) return FluidStack.EMPTY;
         String fluidId = StorageUtils.getFluidId(resource.getFluid());
         if (!storageFluids.containsKey(fluidId) || resource.getAmount() <= 0) return FluidStack.EMPTY;
         long storageAmount = storageFluids.get(fluidId);
@@ -719,7 +720,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        if (storageFluids.isEmpty() || maxDrain <= 0) return FluidStack.EMPTY;
+        if (isRemoved() || storageFluids.isEmpty() || maxDrain <= 0) return FluidStack.EMPTY;
         String fluidId = fluidKeys[0];
         long storageAmount = storageFluids.get(fluidId);
         if (maxDrain < storageAmount) {
@@ -740,7 +741,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        if (maxReceive <= 0) return 0;
+        if (isRemoved() || maxReceive <= 0) return 0;
         if (storageEnergies.containsKey(FORGE_ENERGY_ID)) {
             long storageAmount = storageEnergies.get(FORGE_ENERGY_ID);
             long remainingSpaces = Long.MAX_VALUE - storageAmount;
@@ -769,7 +770,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate) {
-        if (maxExtract <= 0 || !storageEnergies.containsKey(FORGE_ENERGY_ID)) return 0;
+        if (isRemoved() || maxExtract <= 0 || !storageEnergies.containsKey(FORGE_ENERGY_ID)) return 0;
         long storageCount = storageEnergies.get(FORGE_ENERGY_ID);
         if (maxExtract < storageCount) {
             if (!simulate) {
@@ -788,21 +789,21 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getEnergyStored() {
-        return (int) Math.min(Integer.MAX_VALUE, storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L));
+        return isRemoved() ? 0 : (int) Math.min(Integer.MAX_VALUE, storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L));
     }
 
     @Override
     public int getMaxEnergyStored() {
-        return Integer.MAX_VALUE;
+        return isRemoved() ? 0 : Integer.MAX_VALUE;
     }
 
     @Override
     public boolean canExtract() {
-        return storageEnergies.containsKey(FORGE_ENERGY_ID);
+        return !isRemoved() && storageEnergies.containsKey(FORGE_ENERGY_ID);
     }
 
     @Override
     public boolean canReceive() {
-        return storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L) < Long.MAX_VALUE;
+        return !isRemoved() && storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L) < Long.MAX_VALUE;
     }
 }

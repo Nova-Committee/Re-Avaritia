@@ -165,7 +165,7 @@ public final class ServerChannelManager {
             if (!channel.isDirtyForSave()) return;
             Path path = saveDataPath.resolve(owner.toString()).resolve(id + ".dat");
             try {
-                AtomicStorageFile.write(path, temporary -> NbtIo.writeCompressed(channel.buildData(), temporary));
+                AtomicStorageFile.write(path, temporary -> NbtIo.writeCompressed(channel.saveData(), temporary));
                 channel.markSaved();
             } catch (IOException | RuntimeException exception) {
                 Const.LOGGER.error("Failed to save channel data at {}", path, exception);
@@ -176,6 +176,11 @@ public final class ServerChannelManager {
     public ServerChannel getChannel(UUID owner, int channelId) {
         Map<Integer, ServerChannel> channels = channelList.get(owner);
         return channels == null ? NullChannel.INSTANCE : channels.getOrDefault(channelId, NullChannel.INSTANCE);
+    }
+
+    public ServerChannel getBoundChannel(UUID owner, int id, String generation) {
+        ServerChannel channel = getChannel(owner, id);
+        return channel.generation().equals(generation) ? channel : NullChannel.INSTANCE;
     }
 
     public String getChannelName(UUID owner, int channelId) {

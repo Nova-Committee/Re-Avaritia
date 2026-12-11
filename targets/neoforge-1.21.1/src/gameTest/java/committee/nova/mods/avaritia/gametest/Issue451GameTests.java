@@ -87,8 +87,7 @@ public final class Issue451GameTests {
         manager.tryAddChannel(player, "FE regression", false);
         var channel = manager.getChannel(player.getUUID(), 0);
         var tile = (TesseractTile) helper.getLevel().getBlockEntity(position);
-        tile.setChannelOwner(player.getUUID());
-        tile.setChannelId(0);
+        tile.setChannel(player.getUUID(), 0);
         var menu = new TesseractMenu(1, player, tile, -1);
         player.containerMenu = menu;
         var carried = new ItemStack(Items.PRISMARINE_SHARD);

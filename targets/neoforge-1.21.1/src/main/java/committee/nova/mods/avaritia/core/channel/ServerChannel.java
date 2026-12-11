@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.core.channel;
 import committee.nova.mods.avaritia.common.net.channel.ChannelState;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
 import net.minecraft.core.registries.BuiltInRegistries;
+import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -12,24 +13,40 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /** A single server-owned Tesseract channel. */
 public class ServerChannel extends Channel {
-    private final StorageViewers<Change> viewers = new StorageViewers<>(this::sendUpdate);
+    private final StorageViewers<Change> viewers = new StorageViewers<>(this::sendUpdate,
+            () -> ModConfig.CHANNEL_FAST_UPDATE_RATE.get());
+    private final String generation;
     private boolean dirtyForSave;
     private boolean removed;
     private boolean loadComplete = true;
 
     public ServerChannel() {
+        generation = "";
     }
 
     public ServerChannel(String name) {
         super.setName(name);
         dirtyForSave = true;
+        generation = UUID.randomUUID().toString();
     }
 
     public ServerChannel(CompoundTag data) {
         initialize(data);
+        generation = data.getString("generation");
+    }
+
+    public String generation() {
+        return generation;
+    }
+
+    CompoundTag saveData() {
+        CompoundTag data = buildData();
+        if (!generation.isEmpty()) data.putString("generation", generation);
+        return data;
     }
 
     @Override

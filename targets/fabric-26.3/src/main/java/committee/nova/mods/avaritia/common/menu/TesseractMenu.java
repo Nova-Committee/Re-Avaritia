@@ -208,10 +208,10 @@ public class TesseractMenu extends AbstractContainerMenu {
             this.filter = nbt.getStringOr("filter", "");
             this.sortType = nbt.getByteOr("sortType", (byte) 0);
             this.viewType = nbt.getByteOr("viewType", (byte) 0);
-            CompoundTag channel = nbt.getCompoundOrEmpty("channel");
-            if (!channel.isEmpty()) {
-                this.channelOwner = channel.read("channelOwner", UUIDUtil.CODEC).orElse(player.getUUID());
-                this.channelID = channel.getIntOr("channelID", -1);
+            var binding = new ItemChannelTerminal(player.getInventory(), panelItem, panelItemSlotIndex).getChannelInfo();
+            if (binding != null) {
+                channelOwner = binding.owner();
+                channelID = binding.id();
             }
         } else {
             this.blockPos = blockEntity.getBlockPos();
@@ -222,12 +222,16 @@ public class TesseractMenu extends AbstractContainerMenu {
             this.filter = blockEntity.getFilter();
             this.sortType = blockEntity.getSortType();
             this.viewType = blockEntity.getViewType();
-            this.channelOwner = blockEntity.getChannelOwner();
-            this.channelID = blockEntity.getChannelID();
+            var binding = blockEntity.getChannelInfo();
+            if (binding != null) {
+                channelOwner = binding.owner();
+                channelID = binding.id();
+            }
             this.panelItem = ItemStack.EMPTY;
         }
 
-        this.channel = ServerChannelManager.getInstance().getChannel(channelOwner, channelID);
+        this.channel = tesseractTile == null ? ServerChannelManager.getInstance().getChannel(channelOwner, channelID)
+                : tesseractTile.getChannel();
         if (!channel.isRemoved()) ((ServerChannel) this.channel).addListener((ServerPlayer) player, this);
 
         addSlots(player, player.getInventory());
@@ -1060,9 +1064,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean stillValid(Player player) {
-        if (player instanceof ServerPlayer && tesseractTile != null && !channel.isRemoved()
-                && (tesseractTile.getChannelID() != channelID
-                || !java.util.Objects.equals(tesseractTile.getChannelOwner(), channelOwner))) return false;
+        if (player instanceof ServerPlayer && tesseractTile != null && tesseractTile.getChannel() != channel) return false;
         if (channel.isRemoved()) {
             if (panelItemSlotIndex >= 0) {
                 CustomData.update(DataComponents.CUSTOM_DATA, panelItem, nbt -> nbt.remove("channel"));

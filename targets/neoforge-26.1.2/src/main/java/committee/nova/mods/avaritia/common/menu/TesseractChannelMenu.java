@@ -76,8 +76,9 @@ public class TesseractChannelMenu extends AbstractContainerMenu {
         ServerChannelManager manager = ServerChannelManager.getInstance();
         if (manager == null) return;
         ChannelInfo reference = manager.resolveSelection(player, terminalOwner, type, id);
-        if (reference != null && manager.remove(player, reference) && terminal != null
-                && reference.equals(terminal.getChannelInfo())) {
+        if (reference == null) return;
+        boolean selected = terminal != null && reference.equals(terminal.getChannelInfo());
+        if (manager.remove(player, reference) && selected) {
             terminal.setChannel(null);
             manager.sendSelected(player, terminalOwner, null);
         }

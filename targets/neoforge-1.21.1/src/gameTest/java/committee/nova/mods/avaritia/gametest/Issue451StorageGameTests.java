@@ -220,6 +220,45 @@ public final class Issue451StorageGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TEMPLATE)
+    public static void aCachedDryTerminalProxyRejectsAReusedChannelId(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new GameProfile(UUID.randomUUID(), "ChannelReuseGT"));
+        var owner = player.getUUID();
+        var manager = ServerChannelManager.getInstance();
+        var oldPos = new BlockPos(1, 2, 2);
+        var otherPos = new BlockPos(3, 2, 2);
+        helper.setBlock(oldPos, ModBlocks.tesseract.get());
+        helper.setBlock(otherPos, ModBlocks.tesseract.get());
+        var old = (TesseractTile) level.getBlockEntity(helper.absolutePos(oldPos));
+        var other = (TesseractTile) level.getBlockEntity(helper.absolutePos(otherPos));
+        manager.tryAddChannel(player, "deleted", false);
+        var deleted = manager.getChannel(owner, 0);
+        old.setChannel(owner, 0);
+        other.setChannel(owner, 0);
+        var capability = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                old.getBlockPos(), net.minecraft.core.Direction.UP);
+        helper.assertTrue(capability != null && old.getChannel() == deleted, "a dry terminal exposes its real channel proxy");
+        other.removeChannel(player);
+        helper.runAfterDelay(8, () -> {
+            manager.tryAddChannel(player, "replacement", false);
+            var replacement = manager.getChannel(owner, 0);
+            try {
+                helper.assertTrue(deleted.isRemoved() && replacement != deleted && !replacement.isRemoved()
+                                && !replacement.generation().equals(deleted.generation()), "the manager reuses slot zero with fresh identity");
+                helper.assertTrue(capability.insertItem(0, new ItemStack(Items.IRON_INGOT), false).getCount() == 1
+                                && replacement.isEmpty(), "the cached automation proxy accepts no items into the replacement");
+                helper.assertTrue(old.getChannelInfo() == null && old.getChannel().isRemoved(), "the old dry terminal has no menu binding");
+                old.setChannel(owner, 0);
+                helper.assertTrue(old.getChannel() == replacement, "taking the new channel requires explicit selection");
+            } finally {
+                manager.tryRemoveChannel(owner, 0);
+            }
+            helper.succeed();
+        });
+    }
+
     private static void waitForBoundary(GameTestHelper helper, Runnable assertion) {
         var server = helper.getLevel().getServer();
         int delay = 4 - server.getTickCount() % 4;

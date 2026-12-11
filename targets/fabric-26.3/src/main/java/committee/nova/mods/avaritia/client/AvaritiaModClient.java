@@ -27,8 +27,10 @@ import committee.nova.mods.avaritia.client.tint.RainbowTintSource;
 import committee.nova.mods.avaritia.common.net.ClientPacketProxy;
 import committee.nova.mods.avaritia.common.net.client.NetworkClientPackets;
 import committee.nova.mods.avaritia.init.registry.*;
+import committee.nova.mods.avaritia.util.CompressorRecipeEpoch;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.item.ItemTintSources;
@@ -55,6 +57,7 @@ public final class AvaritiaModClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AbilityHandler.clearClientState());
+        ClientRecipeSynchronizedEvent.EVENT.register((client, recipes) -> CompressorRecipeEpoch.clientReloaded());
         NetworkClientPackets.initialize();
         // 供 StorageUtils 在连接专用服务器时解析注册表感知组件（附魔等）。
         committee.nova.mods.avaritia.util.StorageUtils.setClientRegistryProvider(() -> {

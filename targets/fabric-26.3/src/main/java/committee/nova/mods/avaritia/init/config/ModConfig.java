@@ -43,6 +43,7 @@ public final class ModConfig {
     public static final IntValue MAX_CHANNELS_PRE_PLAYER = integer("machines_storage", "max_channels_pre_player", 16, 4, 64);
     public static final IntValue MAX_PUBLIC_CHANNELS = integer("machines_storage", "max_public_channels", 128, 32, 1024);
     public static final IntValue CHANNEL_FAST_UPDATE_RATE = integer("machines_storage", "channel_fast_update_rate", 1, 1, 40);
+    // Legacy key accepted on load. Periodic full channel updates have been removed.
     public static final IntValue CHANNEL_FULL_UPDATE_RATE = integer("machines_storage", "channel_full_update_rate", 40, 20, 1200);
 
     public static final DoubleValue infinityElytraFlyingSpeed = decimal("equipment", "infinity_elytra_flying_speed", 1.5, 1, 10);

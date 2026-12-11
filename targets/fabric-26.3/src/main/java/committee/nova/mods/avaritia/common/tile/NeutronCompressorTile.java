@@ -276,6 +276,7 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
         if (level.isClientSide()) {
             var snapshot = level.recipeAccess().getSynchronizedRecipes();
             if (snapshot != syncedRecipes) {
+                lockedRecipe = null;
                 recipeDirty = true;
                 syncedRecipes = snapshot;
             }

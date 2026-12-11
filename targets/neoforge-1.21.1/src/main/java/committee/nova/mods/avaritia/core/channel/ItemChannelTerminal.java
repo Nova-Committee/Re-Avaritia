@@ -46,15 +46,33 @@ public final class ItemChannelTerminal implements IChannelTerminal {
         if (!data.contains("channel")) return null;
         CompoundTag channel = data.getCompound("channel");
         if (!channel.contains("channelOwner") || !channel.contains("channelID")) return null;
-        return new ChannelInfo(channel.getUUID("channelOwner"), channel.getInt("channelID"));
+        UUID channelOwner = channel.getUUID("channelOwner");
+        int channelId = channel.getInt("channelID");
+        return getBoundInfo(channelOwner, channelId, channel.getString("generation"));
+    }
+
+    private @Nullable ChannelInfo getBoundInfo(UUID channelOwner, int channelId, String generation) {
+        if (inventory.player instanceof ServerPlayer) {
+            ServerChannelManager manager = ServerChannelManager.getInstance();
+            if (manager == null || manager.getBoundChannel(channelOwner, channelId, generation).isRemoved()) return null;
+        }
+        return new ChannelInfo(channelOwner, channelId);
     }
 
     @Override
     public void setChannel(UUID owner, int id) {
+        if (!(inventory.player instanceof ServerPlayer)) return;
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        if (manager == null) return;
+        ServerChannel resolved = manager.getChannel(owner, id);
+        if (resolved.isRemoved()) return;
         CompoundTag data = readData();
         CompoundTag channel = new CompoundTag();
         channel.putUUID("channelOwner", owner);
         channel.putInt("channelID", id);
+        String generation = resolved.generation();
+        if (generation.isEmpty()) channel.remove("generation");
+        else channel.putString("generation", generation);
         data.put("channel", channel);
         writeData(data);
         if (inventory.player instanceof ServerPlayer player) {

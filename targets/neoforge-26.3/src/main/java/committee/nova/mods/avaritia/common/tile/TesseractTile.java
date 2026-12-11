@@ -62,6 +62,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     private byte sortType = DEFAULT_SORT_TYPE;
     private byte viewType;
     private @Nullable ChannelInfo channelInfo;
+    private String channelGeneration = "";
 
     public TesseractTile(BlockPos pos, BlockState state) {
         super(ModTileEntities.TESSERACT_TILE.get(), pos, state);
@@ -70,10 +71,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     public static void tick(Level level, BlockPos pos, BlockState state, TesseractTile tile) {
         if (level.isClientSide()) return;
         ServerChannel channel = tile.getChannel();
-        if (channel.isRemoved()) {
-            if (tile.channelInfo != null) tile.setChannel(null);
-            return;
-        }
+        if (channel.isRemoved()) return;
         if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
             channel.insert(new FluidStack(Fluids.WATER, 1_000));
         }
@@ -107,7 +105,11 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     public ServerChannel getChannel() {
         if (level == null || level.isClientSide() || channelInfo == null) return NullChannel.INSTANCE;
         ServerChannelManager manager = ServerChannelManager.getInstance();
-        return manager == null ? NullChannel.INSTANCE : manager.getChannel(channelInfo);
+        if (manager == null) return NullChannel.INSTANCE;
+        ServerChannel channel = manager.getChannel(channelInfo);
+        if (!channel.isRemoved() && channel.generation().equals(channelGeneration)) return channel;
+        clearChannel();
+        return NullChannel.INSTANCE;
     }
 
     @Override
@@ -122,6 +124,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         channelInfo = input.read("channel", ChannelInfo.CODEC)
                 .or(() -> input.read("channel", LEGACY_CHANNEL_INFO_CODEC))
                 .orElse(null);
+        channelGeneration = input.getStringOr("channelGeneration", "");
     }
 
     @Override
@@ -133,7 +136,10 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         output.putString("filter", filter);
         output.putInt("sortType", sortType);
         output.putInt("viewType", viewType);
-        if (channelInfo != null) output.store("channel", ChannelInfo.CODEC, channelInfo);
+        if (channelInfo != null) {
+            output.store("channel", ChannelInfo.CODEC, channelInfo);
+            if (!channelGeneration.isEmpty()) output.putString("channelGeneration", channelGeneration);
+        }
     }
 
     @Override
@@ -143,7 +149,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public @Nullable AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return channelInfo == null ? new TesseractChannelMenu(id, inventory, this, worldPosition)
+        return getChannelInfo() == null ? new TesseractChannelMenu(id, inventory, this, worldPosition)
                 : new TesseractMenu(id, inventory, this);
     }
 
@@ -156,7 +162,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public void openMainMenu(ServerPlayer player) {
-        if (channelInfo == null) {
+        if (getChannelInfo() == null) {
             openSelector(player);
             return;
         }
@@ -178,6 +184,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public @Nullable ChannelInfo getChannelInfo() {
+        getChannel();
         return channelInfo;
     }
 
@@ -187,8 +194,24 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     }
 
     @Override
-    public void setChannel(@Nullable ChannelInfo channel) {
-        channelInfo = channel;
+    public void setChannel(@Nullable ChannelInfo reference) {
+        if (reference == null) {
+            clearChannel();
+            return;
+        }
+        if (level == null || level.isClientSide()) return;
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        if (manager == null) return;
+        ServerChannel channel = manager.getChannel(reference);
+        if (channel.isRemoved()) return;
+        channelInfo = reference;
+        channelGeneration = channel.generation();
+        setChanged();
+    }
+
+    private void clearChannel() {
+        channelInfo = null;
+        channelGeneration = "";
         setChanged();
     }
 

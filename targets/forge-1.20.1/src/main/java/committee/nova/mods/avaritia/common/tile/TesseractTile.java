@@ -63,12 +63,12 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     private UUID channelOwner;
     @Getter
     private int channelID = -1;
+    private String channelGeneration = "";
     private final HashSet<ServerPlayer> channelSelectors = new HashSet<>();
 
-    @Getter
     private ServerChannel channel = NullChannel.INSTANCE;
     @Getter
-    private LazyOptional<?> capability = LazyOptional.of(() -> channel);
+    private LazyOptional<?> capability = LazyOptional.empty();
 
 
     public TesseractTile(BlockPos pos, BlockState state) {
@@ -77,11 +77,9 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TesseractTile blockEntity) {
-        if (level.isClientSide) return;
-        if (blockEntity.channel.isRemoved()) {
-            if (blockEntity.channelID >= 0) blockEntity.setChannel(null, -1);
-        } else {
-            if (state.getValue(BlockStateProperties.WATERLOGGED)) blockEntity.channel.addFluid(new FluidStack(Fluids.WATER, 1000));
+        ServerChannel channel = blockEntity.getChannel();
+        if (!channel.isRemoved() && state.getValue(BlockStateProperties.WATERLOGGED)) {
+            channel.addFluid(new FluidStack(Fluids.WATER, 1_000));
         }
     }
 
@@ -95,11 +93,10 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         if (pTag.contains("filter")) filter = pTag.getString("filter");
         if (pTag.contains("sortType")) sortType = pTag.getByte("sortType");
         if (pTag.contains("viewType")) viewType = pTag.getByte("viewType");
-        if (pTag.contains("channel")) {
-            CompoundTag channel = pTag.getCompound("channel");
-            channelOwner = channel.getUUID("channelOwner");
-            channelID = channel.getInt("channelID");
-        }
+        CompoundTag channel = pTag.getCompound("channel");
+        channelOwner = channel.hasUUID("channelOwner") ? channel.getUUID("channelOwner") : null;
+        channelID = channelOwner == null ? -1 : channel.getInt("channelID");
+        channelGeneration = channel.getString("generation");
         bindChannel();
     }
 
@@ -111,12 +108,25 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     private void bindChannel() {
         if (level == null || level.isClientSide) return;
-        ServerChannel resolved = ServerChannelManager.getInstance().getChannel(channelOwner, channelID);
-        if (channel != resolved) {
-            capability.invalidate();
-            channel = resolved;
-            capability = LazyOptional.of(() -> resolved);
-        }
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        if (manager == null) return;
+        ServerChannel resolved = manager.getBoundChannel(channelOwner, channelID, channelGeneration);
+        if (channelOwner != null && resolved.isRemoved()) clearBinding();
+        setResolvedChannel(resolved);
+    }
+
+    public ServerChannel getChannel() {
+        bindChannel();
+        return channel;
+    }
+
+    private void setResolvedChannel(ServerChannel resolved) {
+        if (channel == resolved) return;
+        channel = resolved;
+        var previous = capability;
+        capability = resolved.isRemoved() ? LazyOptional.empty() : LazyOptional.of(() -> resolved);
+        if (!resolved.isRemoved()) resolved.attachTerminalCapability(capability);
+        previous.invalidate();
     }
 
     @Override
@@ -129,10 +139,11 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         pTag.putString("filter", filter);
         pTag.putByte("sortType", sortType);
         pTag.putByte("viewType", viewType);
-        if (channelID >= 0) {
+        if (channelOwner != null && channelID >= 0) {
             CompoundTag channel = new CompoundTag();
             channel.putUUID("channelOwner", channelOwner);
             channel.putInt("channelID", channelID);
+            if (!channelGeneration.isEmpty()) channel.putString("generation", channelGeneration);
             pTag.put("channel", channel);
         }
     }
@@ -149,7 +160,7 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (channel.isRemoved()) return LazyOptional.empty();
+        if (isRemoved() || getChannel().isRemoved()) return LazyOptional.empty();
         if (cap == ForgeCapabilities.ITEM_HANDLER
                 || cap == ForgeCapabilities.FLUID_HANDLER
                 || cap == ForgeCapabilities.ENERGY) {
@@ -160,41 +171,56 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public UUID getTerminalOwner() {
-        return owner;
+        return owner == null ? Const.AVARITIA_FAKE_PLAYER.getId() : owner;
     }
 
     @Override
     public @Nullable ChannelInfo getChannelInfo() {
-        if (channelID >= 0) return new ChannelInfo(channelOwner, channelID);
+        bindChannel();
+        if (channelOwner != null && channelID >= 0) return new ChannelInfo(channelOwner, channelID);
         return null;
     }
 
     @Override
-    public void setChannel(UUID channelOwner, int channelID) {
-        this.channelOwner = channelOwner;
-        this.channelID = channelID;
-        this.setChanged();
-        activeSelectors().forEach(player -> ServerChannelManager.sendChannelSet(player, owner, channelOwner, channelID));
-        this.channel = ServerChannelManager.getInstance().getChannel(channelOwner, channelID);
-        this.capability = LazyOptional.of(() -> channel);
+    public void setChannel(UUID owner, int id) {
+        if (owner == null || id < 0) {
+            clearBinding();
+            return;
+        }
+        if (level == null || level.isClientSide) return;
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        if (manager == null) return;
+        ServerChannel resolved = manager.getChannel(owner, id);
+        if (resolved.isRemoved()) return;
+        channelOwner = owner;
+        channelID = id;
+        channelGeneration = resolved.generation();
+        setResolvedChannel(resolved);
+        setChanged();
+        activeSelectors().forEach(player -> ServerChannelManager.sendChannelSet(player, getTerminalOwner(), owner, id));
+    }
+
+    private void clearBinding() {
+        channelOwner = null;
+        channelID = -1;
+        channelGeneration = "";
+        setResolvedChannel(NullChannel.INSTANCE);
+        setChanged();
     }
 
     @Override
     public void removeChannel(ServerPlayer actor) {
-        if (channelOwner == null) return;
+        if (getChannelInfo() == null) return;
         if (channelOwner.equals(actor.getUUID()) || channelOwner.equals(Const.AVARITIA_FAKE_PLAYER.getId())) {
             if (!ServerChannelManager.getInstance().tryRemoveChannel(channelOwner, channelID)) return;
-            this.channelID = -1;
-            this.channelOwner = null;
-            this.setChanged();
+            clearBinding();
             activeSelectors().forEach(player -> NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new S2CChannelActionPack(ChannelAction.SET, (byte) -1, "", -1)));
-            this.channel = NullChannel.INSTANCE;
         }
     }
 
     @Override
     public void renameChannel(ServerPlayer actor, String name) {
-        if (channelID < 0) return;
+        if (getChannelInfo() == null) return;
         if (actor.getUUID().equals(channelOwner) || channelOwner.equals(Const.AVARITIA_FAKE_PLAYER.getId()))
             ServerChannelManager.getInstance().renameChannel(new ChannelInfo(channelOwner, channelID), name);
     }
@@ -208,8 +234,8 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     @Override
     public void addChannelSelector(ServerPlayer player) {
         channelSelectors.add(player);
-        if (channelID < 0) return;
-        ServerChannelManager.sendChannelSet(player, owner, channelOwner, channelID);
+        if (getChannelInfo() == null) return;
+        ServerChannelManager.sendChannelSet(player, getTerminalOwner(), channelOwner, channelID);
     }
 
     @Override
@@ -224,11 +250,12 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
 
     @Override
     public void tryReOpenMenu(ServerPlayer player) {
-        if (channelID >= 0) this.getBlockState().use(level, player, InteractionHand.MAIN_HAND, new BlockHitResult(
+        if (getChannelInfo() != null) this.getBlockState().use(level, player, InteractionHand.MAIN_HAND, new BlockHitResult(
                 new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5), Direction.UP, worldPosition, false));
     }
 
     public void inhaleItem(ItemEntity itemEntity) {
+        ServerChannel channel = getChannel();
         if (channel.isRemoved()) return;
         ItemStack itemStack = itemEntity.getItem();
         channel.addItem(itemStack);
@@ -269,13 +296,4 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         this.setChanged();
     }
 
-    public void setChannelOwner(UUID owner) {
-        this.channelOwner = owner;
-        this.setChanged();
-    }
-
-    public void setChannelId(int id) {
-        this.channelID = id;
-        this.setChanged();
-    }
 }
