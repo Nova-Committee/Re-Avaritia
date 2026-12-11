@@ -41,4 +41,24 @@ public final class Ae2StorageGameTests {
                     helper.assertTrue(chest.getAvailableStacks().get(base) == 0, "the full component key stays distinct");
                 });
     }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2Subnet(GameTestHelper helper) {
+        runSubnet(helper, 1);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2TwoSubnets(GameTestHelper helper) {
+        runSubnet(helper, 2);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2NestedSubnet(GameTestHelper helper) {
+        runSubnet(helper, 3);
+    }
+
+    private static void runSubnet(GameTestHelper helper, int interfaces) {
+        var player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Ae2SubnetGT"));
+        Ae2StorageScenario.runSubnets(helper, player, interfaces);
+    }
 }

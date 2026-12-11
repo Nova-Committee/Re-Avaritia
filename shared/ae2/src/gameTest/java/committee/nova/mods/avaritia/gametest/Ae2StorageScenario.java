@@ -11,6 +11,8 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageCells;
 import appeng.api.util.AEColor;
+import appeng.blockentity.misc.InterfaceBlockEntity;
+import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import appeng.core.definitions.AEParts;
@@ -158,6 +160,153 @@ final class Ae2StorageScenario {
         });
     }
 
+    static void runSubnets(GameTestHelper helper, ServerPlayer player, int interfaces) {
+        var level = helper.getLevel();
+        var owner = player.getUUID();
+        var manager = ServerChannelManager.getInstance();
+        var key = AEItemKey.of(Items.GOLD_INGOT);
+        String id = key.getId().toString();
+        long nearMax = Long.MAX_VALUE - 3;
+        manager.tryAddChannel(player, "subnet", false);
+        var channel = manager.getChannel(owner, 0);
+        channel.insertItem(id, nearMax, false);
+
+        var mainPos = new BlockPos(2, 1, 2);
+        var drivePos = new BlockPos(2, 1, 1);
+        var firstInterface = new BlockPos(3, 1, 2);
+        var childPos = firstInterface.above();
+        var leftInterface = new BlockPos(1, 1, 2);
+        var leftChild = leftInterface.above();
+        var nestedInterface = childPos.east();
+        var grandchild = nestedInterface.above();
+        helper.setBlock(drivePos, AEBlocks.DRIVE.block());
+        var drive = (DriveBlockEntity) level.getBlockEntity(helper.absolutePos(drivePos));
+        var cellStack = AEItems.ITEM_CELL_1K.stack();
+        var cell = StorageCells.getCellInventory(cellStack, null);
+        helper.assertTrue(cell != null && cell.insert(key, 5, Actionable.MODULATE, SOURCE) == 5,
+                "the physical ME drive receives five ingots");
+        cell.persist();
+        drive.getInternalInventory().setItemDirect(0, cellStack);
+        helper.setBlock(firstInterface, AEBlocks.INTERFACE.block());
+        var first = bus(helper, player, mainPos, Direction.EAST);
+        first.setPriority(20);
+        cable(helper, player, mainPos.south());
+        helper.setBlock(mainPos.south().south(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(childPos.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+
+        StorageBusPart second = null;
+        if (interfaces == 1) {
+            second = bus(helper, player, firstInterface.south(), Direction.NORTH);
+            second.setPriority(10);
+            second.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.WRITE);
+            bindSubnetTerminal(helper, player, childPos, Direction.EAST, 0);
+        } else if (interfaces == 2) {
+            helper.setBlock(leftInterface, AEBlocks.INTERFACE.block());
+            second = bus(helper, player, mainPos, Direction.WEST);
+            second.setPriority(10);
+            helper.setBlock(leftChild.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+            manager.tryAddChannel(player, "second subnet", false);
+            manager.getChannel(owner, 1).insertItem(id, nearMax, false);
+            bindSubnetTerminal(helper, player, childPos, Direction.EAST, 0);
+            bindSubnetTerminal(helper, player, leftChild, Direction.WEST, 1);
+        } else {
+            helper.setBlock(nestedInterface, AEBlocks.INTERFACE.block());
+            bus(helper, player, childPos, Direction.EAST);
+            helper.setBlock(grandchild.east(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+            bindSubnetTerminal(helper, player, grandchild, Direction.SOUTH, 0);
+        }
+        var other = second;
+        var chunks = java.util.stream.Stream.of(mainPos, drivePos, firstInterface, childPos.east(), leftChild.west(), grandchild.south())
+                .map(helper::absolutePos).map(net.minecraft.world.level.ChunkPos::new).distinct()
+                .filter(chunk -> level.setChunkForced(chunk.x, chunk.z, true)).toList();
+        helper.runAfterDelay(70, () -> {
+            try {
+                var grid = first.getGridNode().getGrid();
+                var subnet = interfaceStorage(helper, firstInterface);
+                helper.assertTrue(first.getGridNode().isActive() && subnet instanceof NetworkStorage
+                        && subnet != grid.getStorageService().getInventory(), "an empty ME Interface exposes a distinct powered subnet");
+                helper.assertTrue(subnet.getAvailableStacks().get(key) == nearMax, "the physical subnet contains MAX-3 via the interface");
+                var inventory = grid.getStorageService().getInventory();
+                if (other != null) {
+                    helper.assertTrue(other.getGridNode().isActive() && other.getGridNode().getGrid() == grid,
+                            "the second storage bus is on the main grid");
+                }
+                if (interfaces == 2) {
+                    var secondSubnet = interfaceStorage(helper, leftInterface);
+                    helper.assertTrue(subnet != secondSubnet && secondSubnet.getAvailableStacks().get(key) == nearMax,
+                            "the second interface exposes an independent large subnet");
+                }
+                if (interfaces == 3) {
+                    var leaf = interfaceStorage(helper, nestedInterface);
+                    helper.assertTrue(leaf instanceof NetworkStorage && leaf != subnet && leaf != inventory
+                            && leaf.getAvailableStacks().get(key) == nearMax, "the nested interface exposes the third grid");
+                }
+                drive.setPriority(30);
+                long cellFirst = inventory.getAvailableStacks().get(key);
+                drive.setPriority(0);
+                long subnetFirst = inventory.getAvailableStacks().get(key);
+                long duplicated = 0;
+                long quote = 0;
+                long plainAccepted = 0;
+                long extract = 0;
+                long extracted = 0;
+                long voidQuote = 0;
+                long accepted = 0;
+                if (interfaces == 1) {
+                    other.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.READ_WRITE);
+                    other.tickingRequest(other.getGridNode(), 1);
+                    drive.getInternalInventory().setItemDirect(0, net.minecraft.world.item.ItemStack.EMPTY);
+                    duplicated = inventory.getAvailableStacks().get(key);
+                    markSaved(channel);
+                    quote = inventory.insert(key, 64, Actionable.SIMULATE, SOURCE);
+                    extract = inventory.extract(key, Long.MAX_VALUE, Actionable.SIMULATE, SOURCE);
+                    helper.assertTrue(!dirty(channel) && channel.getRealItemAmount(id) == nearMax,
+                            "ordinary subnet quotes leave stock and dirty state unchanged");
+                    extracted = inventory.extract(key, Long.MAX_VALUE, Actionable.MODULATE, SOURCE);
+                    helper.assertTrue(channel.isEmpty() && inventory.insert(key, nearMax, Actionable.MODULATE, SOURCE) == nearMax,
+                            "actual subnet extraction and restoration conserve the stock");
+                    plainAccepted = inventory.insert(key, 64, Actionable.MODULATE, SOURCE);
+                    helper.assertTrue(channel.getRealItemAmount(id) == Long.MAX_VALUE
+                            && inventory.extract(key, 3, Actionable.MODULATE, SOURCE) == 3,
+                            "ordinary subnet buses share exactly three units of capacity");
+                    other.getUpgrades().setItemDirect(0, AEItems.VOID_CARD.stack());
+                    other.tickingRequest(other.getGridNode(), 1);
+                    markSaved(channel);
+                    voidQuote = inventory.insert(key, 64, Actionable.SIMULATE, SOURCE);
+                    helper.assertTrue(!dirty(channel) && channel.getRealItemAmount(id) == nearMax, "subnet quotes leave stock and dirty state unchanged");
+                    accepted = inventory.insert(key, 64, Actionable.MODULATE, SOURCE);
+                    helper.assertTrue(channel.getRealItemAmount(id) == Long.MAX_VALUE, "only three ingots fit into the subnet");
+                }
+                String evidence = "AE2 subnet bounds topology=" + interfaces + " cellFirst=" + cellFirst
+                        + " subnetFirst=" + subnetFirst + " duplicate=" + duplicated + " ordinary=" + quote + "/" + plainAccepted
+                        + " extraction=" + extract + "/" + extracted + " void=" + voidQuote + "/" + accepted;
+                System.out.println(evidence);
+                helper.assertTrue(cellFirst == Long.MAX_VALUE && subnetFirst == Long.MAX_VALUE
+                        && (interfaces != 1 || duplicated == nearMax && quote == 3 && plainAccepted == 3
+                        && extract == nearMax && extracted == nearMax && voidQuote == 64 && accepted == 64), evidence);
+            } finally {
+                manager.tryRemoveChannel(owner, 0);
+                if (interfaces == 2) manager.tryRemoveChannel(owner, 1);
+                chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+            }
+            helper.succeed();
+        });
+    }
+
+    private static MEStorage interfaceStorage(GameTestHelper helper, BlockPos relative) {
+        var tile = (InterfaceBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(relative));
+        return tile.getInterfaceLogic().getInventory();
+    }
+
+    private static void bindSubnetTerminal(GameTestHelper helper, ServerPlayer player, BlockPos position, Direction side, int channel) {
+        var terminalPos = position.relative(side);
+        helper.setBlock(terminalPos, ModBlocks.tesseract.get());
+        var terminal = (TesseractTile) helper.getLevel().getBlockEntity(helper.absolutePos(terminalPos));
+        terminal.setOwner(player.getUUID());
+        terminal.setChannel(player.getUUID(), channel);
+        bus(helper, player, position, side);
+    }
+
     private static long[] mergeIndependentStorage(MEStorage inventory, StorageBusPart left, AEItemKey key,
             committee.nova.mods.avaritia.core.channel.ServerChannel large,
             committee.nova.mods.avaritia.core.channel.ServerChannel other) {
@@ -246,10 +395,14 @@ final class Ae2StorageScenario {
         }
     }
 
+    private static void cable(GameTestHelper helper, ServerPlayer player, BlockPos relative) {
+        PartHelper.setPart(helper.getLevel(), helper.absolutePos(relative), null, player, AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT));
+    }
+
     private static StorageBusPart bus(GameTestHelper helper, ServerPlayer player, BlockPos relative, Direction face) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(relative);
-        PartHelper.setPart(level, pos, null, player, AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT));
+        if (!(level.getBlockEntity(pos) instanceof appeng.api.parts.IPartHost)) cable(helper, player, relative);
         return (StorageBusPart) PartHelper.setPart(level, pos, face, player,
                 (appeng.api.parts.IPartItem<?>) AEParts.STORAGE_BUS.asItem());
     }
