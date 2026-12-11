@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.dimension;
 
+import committee.nova.mods.avaritia.util.BlockEntityUpdates;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.net.S2CUpdateDimensionsPack;
 import net.minecraft.core.Holder;
@@ -185,6 +186,7 @@ public final class DynamicDimensions {
         level.save(null, true, false);
         level.getPoiManager().tick(() -> true);
         levels.remove(key);
+        BlockEntityUpdates.clear(level);
         server.schedule(new TickTask(server.getTickCount(), () -> closeAndFinish(server, key, level, started)));
         return started;
     }

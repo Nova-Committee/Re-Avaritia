@@ -26,7 +26,7 @@ import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -387,7 +387,7 @@ public final class InfinityRingLifecycleGameTests {
     }
 
     private static void tickAbilities(ServerPlayer player) {
-        MinecraftForge.EVENT_BUS.post(new LivingEvent.LivingTickEvent(player));
+        MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
     }
 
     private static ServerPlayer ringPlayer(GameTestHelper helper, String name) {

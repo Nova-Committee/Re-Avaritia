@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.net;
 
+import committee.nova.mods.avaritia.common.menu.InfinityClockMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -24,7 +25,7 @@ public class C2SSetTimePacket {
     public void run(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
+            if (player == null || !InfinityClockMenu.canSetTime(player, time)) return;
 
             player.getServer().getAllLevels().forEach(level -> {
                 long currentTime = level.getDayTime();

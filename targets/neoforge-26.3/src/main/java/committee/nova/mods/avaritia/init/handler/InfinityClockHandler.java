@@ -90,7 +90,7 @@ public class InfinityClockHandler {
 
                 // 娣诲姞绮掑瓙鏁堟灉
                 if (level.getGameTime() % 5 == 0) {
-                    addAccelerationParticles(level, pos, times);
+                    addCropParticles(level, pos);
                 }
                 continue;
             }
@@ -99,11 +99,6 @@ public class InfinityClockHandler {
             BlockEntity be = level.getBlockEntity(pos);
             if (be != null) {
                 ToolUtils.accelerateBlockEntity(level, pos, be, times);
-
-                // 娣诲姞绮掑瓙鏁堟灉
-                if (level.getGameTime() % 5 == 0) {
-                    addAccelerationParticles(level, pos, times);
-                }
             } else {
                 // 鍙湁褰撴柟鍧楀疄浣撲笉瀛樺湪鏃舵墠绉婚櫎鍔犻€?
                 it.remove();
@@ -128,38 +123,9 @@ public class InfinityClockHandler {
         }
     }
 
-    private static void addAccelerationParticles(ServerLevel level, BlockPos pos, int times) {
-        long gameTime = level.getGameTime();
-        for (int i = 0; i < 10; i++) {
-            double hAngle = (gameTime * 0.5 + i * 40) % 360;
-            double hRadius = 0.6;
-            double hX = pos.getX() + 0.5 + Math.cos(Math.toRadians(hAngle)) * hRadius;
-            double hZ = pos.getZ() + 0.5 + Math.sin(Math.toRadians(hAngle)) * hRadius;
-            double hY = pos.getY() + 0.5 + (i % 3 - 1) * 0.2;
-
-            level.sendParticles(
-                    ParticleTypes.ENCHANT,
-                    hX, hY, hZ,
-                    1,
-                    0, 0, 0,
-                    0.0D
-            );
-
-
-            double vAngle = (gameTime * 0.7 + i * 60) % 360;
-            double vRadius = 0.6;
-            double vX = pos.getX() + 0.5 + Math.cos(Math.toRadians(vAngle)) * vRadius;
-            double vY = pos.getY() + 0.5 + Math.sin(Math.toRadians(vAngle)) * vRadius;
-            double vZ = pos.getZ() + 0.5 + (i % 2 - 0.5) * 0.2;
-
-            level.sendParticles(
-                    ParticleTypes.ENCHANT,
-                    vX, vY, vZ,
-                    1,
-                    0, 0, 0,
-                    0.0D
-            );
-        }
+    private static void addCropParticles(ServerLevel level, BlockPos pos) {
+        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                20, 0.4, 0.3, 0.4, 0.0);
     }
 
     private static void removeDisplayEntity(Level level, BlockPos pos) {

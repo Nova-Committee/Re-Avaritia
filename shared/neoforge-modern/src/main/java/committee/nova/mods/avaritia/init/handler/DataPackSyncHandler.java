@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.init.handler;
 
+import committee.nova.mods.avaritia.util.CompressorRecipeEpoch;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.net.S2CSingularitiesPacket;
 import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
@@ -25,6 +26,7 @@ public class DataPackSyncHandler {
         );
 
         ServerPlayer player = event.getPlayer();
+        if (player == null) CompressorRecipeEpoch.serverReloaded();
         // 同步原始奇点来源和脚本覆盖状态，客户端再通过快照得到与服务端一致的有效视图。
         var message = S2CSingularitiesPacket.from(SingularityReloadListener.INSTANCE);
         if (player != null) {

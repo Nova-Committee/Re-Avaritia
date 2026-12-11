@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.client;
 
+import committee.nova.mods.avaritia.api.iface.IDataReceiver;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.client.render.CosmicRenderQueue;
 import committee.nova.mods.avaritia.Res;
@@ -87,6 +88,11 @@ public class AvaritiaModClient {
         ClientPacketProxy.neutronRingOpen = NeutronRingManageScreen::open;
         ClientPacketProxy.neutronRingPreview = NeutronRingManageScreen::acceptPreview;
         ClientPacketProxy.infinityRingOpen = InfinityRingControlScreen::open;
+        ClientPacketProxy.screenData = tag -> {
+            if (Minecraft.getInstance().screen instanceof IDataReceiver receiver) {
+                receiver.receive(tag);
+            }
+        };
         ClientPacketProxy.infinityRingSpawn = InfinityRingControlScreen::acceptSpawn;
         ModList.get().getModContainerById(Const.MOD_ID).orElseThrow().registerExtensionPoint(IConfigScreenFactory.class,
                 (container, last) -> new AvaritiaConfigScreen(last));

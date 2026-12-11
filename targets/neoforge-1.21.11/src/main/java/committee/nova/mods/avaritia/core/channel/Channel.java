@@ -212,7 +212,24 @@ public class Channel extends SnapshotJournal<Channel.Snapshot> {
 
     @Override
     protected void onRootCommit(Snapshot originalState) {
-        onStorageCommitted(originalState);
+        if (energy != originalState.energy() || !items.equals(originalState.items()) || !fluids.equals(originalState.fluids())) {
+            onStorageCommitted(originalState);
+        }
+    }
+
+    protected final void collectChangedKeys(Snapshot before, java.util.function.Consumer<Object> changed) {
+        collectChangedKeys(before.items(), items, changed);
+        collectChangedKeys(before.fluids(), fluids, changed);
+    }
+
+    private static <K> void collectChangedKeys(Map<K, Long> before, Map<K, Long> after,
+                                               java.util.function.Consumer<Object> changed) {
+        before.forEach((key, value) -> {
+            if (!value.equals(after.get(key))) changed.accept(key);
+        });
+        after.keySet().forEach(key -> {
+            if (!before.containsKey(key)) changed.accept(key);
+        });
     }
 
     protected void onStorageCommitted(Snapshot originalState) {

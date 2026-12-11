@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.core.channel;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.menu.TesseractChannelMenu;
 import committee.nova.mods.avaritia.common.net.channel.ChannelAction;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelActionPack;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelListPack;
@@ -132,8 +133,13 @@ public final class ServerChannelManager {
         if (channel.isRemoved()) {
             return false;
         }
-        channel.setName(requestedName);
-        sendAction(reference.owner(), ChannelAction.ADD, reference.id(), channel.getName());
+        String previous = channel.getName();
+        try (var update = channel.manualUpdate()) {
+            channel.setName(requestedName);
+        }
+        if (!previous.equals(channel.getName())) {
+            sendAction(reference.owner(), ChannelAction.ADD, reference.id(), channel.getName());
+        }
         return true;
     }
 
@@ -168,7 +174,7 @@ public final class ServerChannelManager {
     private void sendAction(UUID owner, ChannelAction action, int id, String name) {
         selectors.forEach((playerId, terminalOwner) -> {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-            if (player != null) {
+            if (player != null && player.containerMenu instanceof TesseractChannelMenu) {
                 byte type = listType(player, terminalOwner, owner);
                 if (type >= 0) {
                     PacketDistributor.sendToPlayer(player, new S2CChannelActionPack(action, type, id, name));
@@ -221,7 +227,7 @@ public final class ServerChannelManager {
                             String fileName = channelFile.getFileName().toString();
                             if (!fileName.matches("^(0|[1-9][0-9]{0,3})\\.dat$")) continue;
                             int id = Integer.parseInt(fileName.substring(0, fileName.length() - 4));
-                            staged.add(new LegacyChannel(new ChannelInfo(owner, id), readLegacy(channelFile)));
+                            staged.add(readLegacy(new ChannelInfo(owner, id), channelFile));
                         }
                     }
                 }
@@ -231,7 +237,7 @@ public final class ServerChannelManager {
             // SavedData wins, which also makes a retry after an interrupted save idempotent.
             for (LegacyChannel legacy : staged) {
                 if (savedData.get(legacy.reference()).isRemoved()) {
-                    savedData.create(legacy.reference(), legacy.data());
+                    savedData.create(legacy.reference(), legacy.data(), legacy.generation());
                 }
             }
             savedData.markLegacyImported();
@@ -241,7 +247,7 @@ public final class ServerChannelManager {
         }
     }
 
-    private static Channel.Data readLegacy(Path file) throws IOException {
+    private static LegacyChannel readLegacy(ChannelInfo reference, Path file) throws IOException {
         CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
         List<Channel.ItemEntry> items = new ArrayList<>();
         for (var entry : root.getCompoundOrEmpty("items").entrySet()) {
@@ -270,9 +276,10 @@ public final class ServerChannelManager {
         if ((long) items.size() + fluids.size() + (energy > 0 ? 1 : 0) > Channel.MAX_VARIANTS) {
             throw new IOException("Legacy channel exceeds supported variant count: " + file);
         }
-        return new Channel.Data(root.getStringOr("name", Channel.DEFAULT_NAME), items, fluids, energy);
+        var data = new Channel.Data(root.getStringOr("name", Channel.DEFAULT_NAME), items, fluids, energy);
+        return new LegacyChannel(reference, data, root.getStringOr("generation", ""));
     }
 
-    private record LegacyChannel(ChannelInfo reference, Channel.Data data) {
+    private record LegacyChannel(ChannelInfo reference, Channel.Data data, String generation) {
     }
 }

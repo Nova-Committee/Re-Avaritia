@@ -3,7 +3,9 @@ package committee.nova.mods.avaritia.common.block.chest;
 import com.google.common.collect.ImmutableMap;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.menu.provider.ChannelMenuProvider;
+import committee.nova.mods.avaritia.common.menu.provider.ChannelSelectMenuProvider;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,6 +30,8 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -143,13 +147,8 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
                     chestTile.setLocked(false);
                 }
 
-                if (chestTile.getChannelOwner() == null || chestTile.getChannelID() < 0) {
-                    chestTile.setChannelOwner(player.getUUID());
-                    chestTile.setChannelId(0);
-                }
-
                 if (chestTile.getChannelInfo() == null)
-                    committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player, new ChannelMenuProvider(chestTile), buf -> {
+                    committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player, new ChannelSelectMenuProvider(chestTile), buf -> {
                     });
                 else {
                     committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player, new ChannelMenuProvider(chestTile), buf -> {
@@ -191,6 +190,13 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
                 blockEntity.setOwner(pPlacer.getUUID());
             }
         }
+    }
+
+    @Override
+    protected <T extends BlockEntity> BlockEntityTicker<T> getServerTicker(Level level, BlockState state,
+                                                                            BlockEntityType<T> type) {
+        return state.getValue(WATERLOGGED)
+                ? createTicker(type, ModTileEntities.tesseract_tile.get(), TesseractTile::tick) : null;
     }
 
     @Override

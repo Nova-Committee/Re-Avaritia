@@ -238,14 +238,14 @@ public class InfinityBucketItem extends ResourceItem implements IItemCapability 
         } else if (combined != null && hasSplit) {
             stack.remove(ModDataComponents.INFINITY_BUCKET.get());
         }
-        CustomData custom = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        if (custom.isEmpty()) {
+        if (stack.has(ModDataComponents.INFINITY_BUCKET_FLUIDS.get())) {
+            return;
+        }
+        CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null || !custom.contains(FLUIDS_NBT)) {
             return;
         }
         CompoundTag nbt = custom.copyTag();
-        if (!nbt.contains(FLUIDS_NBT) || stack.has(ModDataComponents.INFINITY_BUCKET_FLUIDS.get())) {
-            return;
-        }
         List<FluidStack> migrated = new ArrayList<>();
         for (Tag tag : nbt.getListOrEmpty(FLUIDS_NBT)) {
             if (!(tag instanceof CompoundTag compound)) {

@@ -19,6 +19,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -148,10 +149,10 @@ public class TesseractMenu extends AbstractContainerMenu {
             this.filter = nbt.getString("filter");
             this.sortType = nbt.getByte("sortType");
             this.viewType = nbt.getByte("viewType");
-            CompoundTag channel = nbt.getCompound("channel");
-            if (!channel.isEmpty()) {
-                this.channelOwner = channel.getUUID("channelOwner");
-                this.channelID = channel.getInt("channelID");
+            var binding = new ItemChannelTerminal(player.getInventory(), panelItem, panelItemSlotIndex).getChannelInfo();
+            if (binding != null) {
+                channelOwner = binding.owner();
+                channelID = binding.id();
             }
         } else {
             this.blockPos = blockEntity.getBlockPos();
@@ -163,13 +164,17 @@ public class TesseractMenu extends AbstractContainerMenu {
             this.filter = blockEntity.getFilter();
             this.sortType = blockEntity.getSortType();
             this.viewType = blockEntity.getViewType();
-            this.channelOwner = blockEntity.getChannelOwner();
-            this.channelID = blockEntity.getChannelID();
+            var binding = blockEntity.getChannelInfo();
+            if (binding != null) {
+                channelOwner = binding.owner();
+                channelID = binding.id();
+            }
             this.panelItem = ItemStack.EMPTY;
         }
 
-        this.channel = ServerChannelManager.getInstance().getChannel(channelOwner, channelID);
-        if (!channel.isRemoved()) ((ServerChannel) this.channel).addListener((ServerPlayer) player);
+        this.channel = tesseractTile == null ? ServerChannelManager.getInstance().getChannel(channelOwner, channelID)
+                : tesseractTile.getChannel();
+        if (!channel.isRemoved()) ((ServerChannel) this.channel).addListener((ServerPlayer) player, this);
 
         addSlots(player, player.getInventory());
     }
@@ -178,6 +183,12 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean clickMenuButton(Player pPlayer, int pId) {
+        try (var update = manualStorageUpdate()) {
+            return applyMenuButton(pPlayer, pId);
+        }
+    }
+
+    private boolean applyMenuButton(Player pPlayer, int pId) {
         if (pPlayer != player || !stillValid(pPlayer) || !canPlayerModify(pPlayer)) {
             return false;
         }
@@ -227,6 +238,12 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     //鏈被鏂规硶
     public void action(int actionId, String type, String id) {
+        try (var update = manualStorageUpdate()) {
+            applyStorageAction(actionId, type, id);
+        }
+    }
+
+    private void applyStorageAction(int actionId, String type, String id) {
         switch (actionId) {
             case Action.LEFT_CLICK_DUMMY_SLOT -> onLeftClickDummySlot(type, id);
             case Action.Right_CLICK_DUMMY_SLOT -> onRightClickDummySlot(type, id);
@@ -306,7 +323,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                         }
                         canal.set(true);
                     });
-                else if (type.equals("energy") && id.equals("blackholestorage:forge_energy"))
+                else if (type.equals("energy") && Channel.FORGE_ENERGY_ID.equals(id))
                     Optional.ofNullable(carried.getCapability(Capabilities.EnergyStorage.ITEM)).ifPresent(iEnergyStorage -> {
                         if (!iEnergyStorage.canReceive() || channel.getFEAmount() == 0) return;
                         int maxInputAmount = Math.min(1000000, channel.getFEAmount());
@@ -545,7 +562,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                         }
                     });
                     //浣嗙數涓嶉渶瑕侀槻璐ュ锛屽洜涓轰笉缂哄樋鍢垮樋銆?
-                else if (type.equals("energy") && id.equals("blackholestorage:forge_energy"))
+                else if (type.equals("energy") && Channel.FORGE_ENERGY_ID.equals(id))
                     Optional.ofNullable(carried.getCapability(Capabilities.EnergyStorage.ITEM)).ifPresent(iEnergyStorage -> {
                         if (!iEnergyStorage.canReceive() || channel.getFEAmount() == 0) return;
                         int maxInputAmount = channel.getFEAmount();
@@ -897,6 +914,12 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public void clicked(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
+        try (var update = manualStorageUpdate()) {
+            applySlotClick(pSlotId, pButton, pClickType, pPlayer);
+        }
+    }
+
+    private void applySlotClick(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
         if (pSlotId >= 51) {
             //浠呭鎴风鑳借Е鍙?
             String[] object;
@@ -1054,6 +1077,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean stillValid(Player player) {
+        if (player instanceof ServerPlayer && tesseractTile != null && tesseractTile.getChannel() != channel) return false;
         if (channel.isRemoved()) {
             if (player instanceof ServerPlayer) {
                 if (panelItemSlotIndex >= 0) {
@@ -1081,7 +1105,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     @ParametersAreNonnullByDefault
     public void removed(Player player) {
         if (level.isClientSide) return;
-        if (!channel.isRemoved()) ((ServerChannel) channel).removeListener((ServerPlayer) player);
+        if (!channel.isRemoved()) ((ServerChannel) channel).removeListener((ServerPlayer) player, this);
         super.removed(player);
         clearCraftSlots();
         if (panelItemSlotIndex >= 0) {
@@ -1729,6 +1753,10 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     public boolean isBoundTo(TesseractTile tile) {
         return tesseractTile == tile;
+    }
+
+    private StorageViewers.ManualUpdate manualStorageUpdate() {
+        return channel instanceof ServerChannel storage ? storage.manualUpdate() : null;
     }
 
 }

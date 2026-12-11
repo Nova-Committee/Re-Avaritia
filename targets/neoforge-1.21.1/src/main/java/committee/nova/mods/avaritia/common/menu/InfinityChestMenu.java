@@ -9,6 +9,7 @@ import committee.nova.mods.avaritia.init.registry.ModMenus;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -98,7 +99,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
         this.sortType = blockEntity.getSortType();
         this.channelID = blockEntity.getChestID();
         this.chest = blockEntity.getChest();
-        if (!chest.isRemoved()) ((ServerChestHandler) this.chest).addListener((ServerPlayer) player);
+        if (!chest.isRemoved()) ((ServerChestHandler) this.chest).addListener((ServerPlayer) player, this);
         blockEntity.startOpen(player);
         addSlots(player, player.getInventory());
     }
@@ -142,6 +143,12 @@ public class InfinityChestMenu extends AbstractContainerMenu {
 
     //本类方法
     public void action(int actionId, ItemSuper id) {
+        try (var update = manualStorageUpdate()) {
+            applyStorageAction(actionId, id);
+        }
+    }
+
+    private void applyStorageAction(int actionId, ItemSuper id) {
         if (!canPlayerModify(player) || actionId < StorageUtils.Action.LEFT_CLICK_DUMMY_SLOT
                 || actionId > StorageUtils.Action.DRAG_CLONE || id == null) {
             return;
@@ -406,6 +413,12 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public void clicked(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
+        try (var update = manualStorageUpdate()) {
+            applySlotClick(pSlotId, pButton, pClickType, pPlayer);
+        }
+    }
+
+    private void applySlotClick(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
         if (pSlotId >= CONTAINER_SLOT_START) {
             //仅客户端能触发
             ItemSuper object;
@@ -537,9 +550,13 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     @ParametersAreNonnullByDefault
     public void removed(Player player) {
         if (level.isClientSide) return;
-        if (!chest.isRemoved()) ((ServerChestHandler) chest).removeListener((ServerPlayer) player);
+        if (!chest.isRemoved()) ((ServerChestHandler) chest).removeListener((ServerPlayer) player, this);
         chestTile.stopOpen(player);
         super.removed(player);
         if (!chestTile.isLocked()) saveBlock();
     }
+    private StorageViewers.ManualUpdate manualStorageUpdate() {
+        return chest instanceof ServerChestHandler storage ? storage.manualUpdate() : null;
+    }
+
 }

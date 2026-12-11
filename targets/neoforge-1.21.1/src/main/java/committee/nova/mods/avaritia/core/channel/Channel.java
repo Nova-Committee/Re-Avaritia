@@ -19,6 +19,8 @@ import java.util.HashMap;
  * @Description:
  */
 public abstract class Channel implements IItemHandler, IFluidHandler, IEnergyStorage {
+    public static final String FORGE_ENERGY_ID = "avaritia:forge_energy";
+
     private String channelName = "UnName";
     //TODO:鍏煎mek姘斾綋鍜屽叾浠栬兘閲?
     public final HashMap<String, Long> storageItems = new HashMap<>();
@@ -81,11 +83,11 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
     }
 
     public int getFEAmount() {
-        return (int) Long.min(Integer.MAX_VALUE, storageEnergies.getOrDefault("avaritia:forge_energy", 0L));
+        return (int) Long.min(Integer.MAX_VALUE, storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L));
     }
 
     public long getRealFEAmount() {
-        return storageEnergies.getOrDefault("avaritia:forge_energy", 0L);
+        return storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L);
     }
 
     public int getStorageEnergy(String energyId) {
@@ -159,13 +161,13 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
     }
 
     public boolean canStorageFE() {
-        if (storageEnergies.containsKey("avaritia:forge_energy")) {
-            return storageEnergies.get("avaritia:forge_energy") < Long.MAX_VALUE;
+        if (storageEnergies.containsKey(FORGE_ENERGY_ID)) {
+            return storageEnergies.get(FORGE_ENERGY_ID) < Long.MAX_VALUE;
         } else return getChannelSize() < maxChannelSize;
     }
 
     public int canStorageFEAmount() {
-        long a = storageEnergies.getOrDefault("avaritia:forge_energy", 0L);
+        long a = storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L);
         if (a == 0L) {
             if (getChannelSize() >= maxChannelSize) return 0;
             else return Integer.MAX_VALUE;
@@ -200,7 +202,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 storageItems.replace(itemId, Long.MAX_VALUE);
                 itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
                 return (int) remainingSpaces;
             }
         } else {
@@ -231,7 +233,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 storageFluids.replace(fluidId, Long.MAX_VALUE);
                 fluidStack.setAmount(fluidStack.getAmount() - (int) remainingSpaces);
-                onFluidChanged(fluidId, false);
+                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
                 return (int) remainingSpaces;
             }
         } else {
@@ -257,7 +259,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageItems.replace(itemId, Long.MAX_VALUE);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
                 return remainingSpaces;
             }
         } else {
@@ -282,7 +284,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageFluids.replace(fluidId, Long.MAX_VALUE);
-                onFluidChanged(fluidId, false);
+                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
                 return remainingSpaces;
             }
         } else {
@@ -299,22 +301,22 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
      */
     public int addEnergy(int count) {
         if (count <= 0) return 0;
-        if (storageEnergies.containsKey("avaritia:forge_energy")) {
-            long storageAmount = storageEnergies.get("avaritia:forge_energy");
+        if (storageEnergies.containsKey(FORGE_ENERGY_ID)) {
+            long storageAmount = storageEnergies.get(FORGE_ENERGY_ID);
             long remainingSpaces = Long.MAX_VALUE - storageAmount;
             if (remainingSpaces >= count) {
-                storageEnergies.replace("avaritia:forge_energy", storageAmount + count);
-                onEnergyChanged("avaritia:forge_energy", false);
+                storageEnergies.replace(FORGE_ENERGY_ID, storageAmount + count);
+                onEnergyChanged(FORGE_ENERGY_ID, false);
                 return count;
             } else {
-                storageEnergies.replace("avaritia:forge_energy", Long.MAX_VALUE);
-                onEnergyChanged("avaritia:forge_energy", false);
+                storageEnergies.replace(FORGE_ENERGY_ID, Long.MAX_VALUE);
+                if (remainingSpaces > 0) onEnergyChanged(FORGE_ENERGY_ID, false);
                 return (int) remainingSpaces;
             }
         } else {
             if (getChannelSize() >= maxChannelSize) return 0;
-            storageEnergies.put("avaritia:forge_energy", (long) count);
-            onEnergyChanged("avaritia:forge_energy", true);
+            storageEnergies.put(FORGE_ENERGY_ID, (long) count);
+            onEnergyChanged(FORGE_ENERGY_ID, true);
             return count;
         }
     }
@@ -324,22 +326,22 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
      */
     public long addEnergy(long count) {
         if (count <= 0) return 0L;
-        if (storageEnergies.containsKey("avaritia:forge_energy")) {
-            long storageAmount = storageEnergies.get("avaritia:forge_energy");
+        if (storageEnergies.containsKey(FORGE_ENERGY_ID)) {
+            long storageAmount = storageEnergies.get(FORGE_ENERGY_ID);
             long remainingSpaces = Long.MAX_VALUE - storageAmount;
             if (remainingSpaces >= count) {
-                storageEnergies.replace("avaritia:forge_energy", storageAmount + count);
-                onEnergyChanged("avaritia:forge_energy", false);
+                storageEnergies.replace(FORGE_ENERGY_ID, storageAmount + count);
+                onEnergyChanged(FORGE_ENERGY_ID, false);
                 return count;
             } else {
-                storageEnergies.replace("avaritia:forge_energy", Long.MAX_VALUE);
-                onEnergyChanged("avaritia:forge_energy", false);
+                storageEnergies.replace(FORGE_ENERGY_ID, Long.MAX_VALUE);
+                if (remainingSpaces > 0) onEnergyChanged(FORGE_ENERGY_ID, false);
                 return remainingSpaces;
             }
         } else {
             if (getChannelSize() >= maxChannelSize) return 0L;
-            storageEnergies.put("avaritia:forge_energy", count);
-            onEnergyChanged("avaritia:forge_energy", true);
+            storageEnergies.put(FORGE_ENERGY_ID, count);
+            onEnergyChanged(FORGE_ENERGY_ID, true);
             return count;
         }
     }
@@ -358,7 +360,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 return count;
             } else {
                 storageEnergies.replace(energyId, Long.MAX_VALUE);
-                onEnergyChanged(energyId, false);
+                if (remainingSpaces > 0) onEnergyChanged(energyId, false);
                 return remainingSpaces;
             }
         } else {
@@ -385,10 +387,10 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 storageItems.remove(itemId);
                 itemStack.setCount(itemStack.getCount() + (int) storageCount);
                 onItemChanged(itemId, true);
-            } else if (remainingSpaces < -count) {
+            } else if (remainingSpaces < -(long) count) {
                 storageItems.replace(itemId, Long.MAX_VALUE);
                 itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
             } else {
                 storageItems.replace(itemId, storageCount - count);
                 itemStack.setCount(itemStack.getCount() + count);
@@ -397,7 +399,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
         } else {
             if (count < 0) {
                 if (getChannelSize() >= maxChannelSize) return;
-                storageItems.put(itemId, (long) -count);
+                storageItems.put(itemId, -(long) count);
                 itemStack.setCount(itemStack.getCount() + count);
                 onItemChanged(itemId, true);
             }
@@ -414,10 +416,10 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 storageFluids.remove(fluidId);
                 fluidStack.setAmount(fluidStack.getAmount() + (int) storageCount);
                 onFluidChanged(fluidId, true);
-            } else if (remainingSpaces < -count) {
+            } else if (remainingSpaces < -(long) count) {
                 storageFluids.replace(fluidId, Long.MAX_VALUE);
                 fluidStack.setAmount(fluidStack.getAmount() - (int) remainingSpaces);
-                onFluidChanged(fluidId, false);
+                if (remainingSpaces > 0) onFluidChanged(fluidId, false);
             } else {
                 storageFluids.replace(fluidId, storageCount - count);
                 fluidStack.setAmount(fluidStack.getAmount() + count);
@@ -426,7 +428,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
         } else {
             if (count < 0) {
                 if (getChannelSize() >= maxChannelSize) return;
-                storageFluids.put(fluidId, (long) -count);
+                storageFluids.put(fluidId, -(long) count);
                 fluidStack.setAmount(fluidStack.getAmount() + count);
                 onFluidChanged(fluidId, true);
             }
@@ -529,14 +531,14 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
     }
 
     public void removeEnergy(Long amount) {
-        if (amount == null || amount <= 0 || !storageEnergies.containsKey("avaritia:forge_energy")) return;
-        long storageCount = storageEnergies.get("avaritia:forge_energy");
+        if (amount == null || amount <= 0 || !storageEnergies.containsKey(FORGE_ENERGY_ID)) return;
+        long storageCount = storageEnergies.get(FORGE_ENERGY_ID);
         if (amount < storageCount) {
-            storageEnergies.replace("avaritia:forge_energy", storageCount - amount);
-            onEnergyChanged("avaritia:forge_energy", false);
+            storageEnergies.replace(FORGE_ENERGY_ID, storageCount - amount);
+            onEnergyChanged(FORGE_ENERGY_ID, false);
         } else {
-            storageEnergies.remove("avaritia:forge_energy");
-            onEnergyChanged("avaritia:forge_energy", true);
+            storageEnergies.remove(FORGE_ENERGY_ID);
+            onEnergyChanged(FORGE_ENERGY_ID, true);
         }
     }
 
@@ -569,12 +571,12 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getSlots() {
-        return storageItems.size() + 54;
+        return isRemoved() ? 0 : storageItems.size() + 54;
     }
 
     @Override
     public @NotNull ItemStack getStackInSlot(int slot) {
-        if (slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
+        if (isRemoved() || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
         ItemStack itemStack = slotItemTemp[slot - 27];
         itemStack.setCount((int) Math.min(Integer.MAX_VALUE, storageItems.get(itemKeys[slot - 27])));
         return itemStack;
@@ -582,7 +584,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-        if (stack.isEmpty() || !stack.isComponentsPatchEmpty()) return stack;
+        if (isRemoved() || stack.isEmpty() || !stack.isComponentsPatchEmpty()) return stack;
         String itemId = StorageUtils.getItemId(stack.getItem());
         ItemStack remainingStack = ItemStack.EMPTY;
         if (storageItems.containsKey(itemId)) {
@@ -595,7 +597,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
                 remainingStack = stack.copy();
                 remainingStack.setCount(stack.getCount() - (int) remainingSpaces);
             }
-            if (!simulate) onItemChanged(itemId, false);
+            if (!simulate && remainingSpaces > 0) onItemChanged(itemId, false);
         } else {
             if (getChannelSize() >= maxChannelSize) return stack;
             if (!simulate) {
@@ -608,7 +610,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (amount <= 0 || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
+        if (isRemoved() || amount <= 0 || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
         String itemId = itemKeys[slot - 27];
         if (!storageItems.containsKey(itemId)) return ItemStack.EMPTY;
         ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemId), 1);
@@ -632,23 +634,23 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getSlotLimit(int slot) {
-        return Integer.MAX_VALUE;
+        return isRemoved() ? 0 : Integer.MAX_VALUE;
     }
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return !stack.isEmpty() && !!stack.isComponentsPatchEmpty();
+        return !isRemoved() && !stack.isEmpty() && stack.isComponentsPatchEmpty();
     }
 
 
     @Override
     public int getTanks() {
-        return storageFluids.size() + 18;
+        return isRemoved() ? 0 : storageFluids.size() + 18;
     }
 
     @Override
     public @NotNull FluidStack getFluidInTank(int tank) {
-        if (tank >= fluidKeys.length + 9 || tank < 9) return FluidStack.EMPTY;
+        if (isRemoved() || tank >= fluidKeys.length + 9 || tank < 9) return FluidStack.EMPTY;
         FluidStack fluidStack = slotFluidTemp[tank - 9];
         fluidStack.setAmount((int) Math.min(Integer.MAX_VALUE, storageFluids.get(fluidKeys[tank - 9])));
         return fluidStack;
@@ -656,17 +658,17 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getTankCapacity(int tank) {
-        return Integer.MAX_VALUE;
+        return isRemoved() ? 0 : Integer.MAX_VALUE;
     }
 
     @Override
     public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        return !stack.isEmpty() && !!stack.isComponentsPatchEmpty();
+        return !isRemoved() && !stack.isEmpty() && stack.isComponentsPatchEmpty();
     }
 
     @Override
     public int fill(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty() || !resource.isComponentsPatchEmpty()) return 0;
+        if (isRemoved() || resource.isEmpty() || !resource.isComponentsPatchEmpty()) return 0;
         String fluidId = StorageUtils.getFluidId(resource.getFluid());
         if (storageFluids.containsKey(fluidId)) {
             long storageAmount = storageFluids.get(fluidId);
@@ -680,7 +682,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
             } else {
                 if (action == FluidAction.EXECUTE) {
                     storageFluids.replace(fluidId, Long.MAX_VALUE);
-                    onFluidChanged(fluidId, false);
+                    if (remainingSpaces > 0) onFluidChanged(fluidId, false);
                 }
                 return (int) remainingSpaces;
             }
@@ -696,6 +698,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+        if (isRemoved()) return FluidStack.EMPTY;
         String fluidId = StorageUtils.getFluidId(resource.getFluid());
         if (!storageFluids.containsKey(fluidId) || resource.getAmount() <= 0) return FluidStack.EMPTY;
         long storageAmount = storageFluids.get(fluidId);
@@ -717,7 +720,7 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        if (storageFluids.isEmpty() || maxDrain <= 0) return FluidStack.EMPTY;
+        if (isRemoved() || storageFluids.isEmpty() || maxDrain <= 0) return FluidStack.EMPTY;
         String fluidId = fluidKeys[0];
         long storageAmount = storageFluids.get(fluidId);
         if (maxDrain < storageAmount) {
@@ -738,28 +741,28 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        if (maxReceive <= 0) return 0;
-        if (storageEnergies.containsKey("avaritia:forge_energy")) {
-            long storageAmount = storageEnergies.get("avaritia:forge_energy");
+        if (isRemoved() || maxReceive <= 0) return 0;
+        if (storageEnergies.containsKey(FORGE_ENERGY_ID)) {
+            long storageAmount = storageEnergies.get(FORGE_ENERGY_ID);
             long remainingSpaces = Long.MAX_VALUE - storageAmount;
             if (remainingSpaces >= maxReceive) {
                 if (!simulate) {
-                    storageEnergies.replace("avaritia:forge_energy", storageAmount + maxReceive);
-                    onEnergyChanged("avaritia:forge_energy", false);
+                    storageEnergies.replace(FORGE_ENERGY_ID, storageAmount + maxReceive);
+                    onEnergyChanged(FORGE_ENERGY_ID, false);
                 }
                 return maxReceive;
             } else {
                 if (!simulate) {
-                    storageEnergies.replace("avaritia:forge_energy", Long.MAX_VALUE);
-                    onEnergyChanged("avaritia:forge_energy", false);
+                    storageEnergies.replace(FORGE_ENERGY_ID, Long.MAX_VALUE);
+                    if (remainingSpaces > 0) onEnergyChanged(FORGE_ENERGY_ID, false);
                 }
                 return (int) remainingSpaces;
             }
         } else {
             if (getChannelSize() >= maxChannelSize) return 0;
             if (!simulate) {
-                storageEnergies.put("avaritia:forge_energy", (long) maxReceive);
-                onEnergyChanged("avaritia:forge_energy", true);
+                storageEnergies.put(FORGE_ENERGY_ID, (long) maxReceive);
+                onEnergyChanged(FORGE_ENERGY_ID, true);
             }
             return maxReceive;
         }
@@ -767,18 +770,18 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate) {
-        if (maxExtract <= 0 || !storageEnergies.containsKey("avaritia:forge_energy")) return 0;
-        long storageCount = storageEnergies.get("avaritia:forge_energy");
+        if (isRemoved() || maxExtract <= 0 || !storageEnergies.containsKey(FORGE_ENERGY_ID)) return 0;
+        long storageCount = storageEnergies.get(FORGE_ENERGY_ID);
         if (maxExtract < storageCount) {
             if (!simulate) {
-                storageEnergies.replace("avaritia:forge_energy", storageCount - maxExtract);
-                onEnergyChanged("avaritia:forge_energy", false);
+                storageEnergies.replace(FORGE_ENERGY_ID, storageCount - maxExtract);
+                onEnergyChanged(FORGE_ENERGY_ID, false);
             }
             return maxExtract;
         } else {
             if (!simulate) {
-                storageEnergies.remove("avaritia:forge_energy");
-                onEnergyChanged("avaritia:forge_energy", true);
+                storageEnergies.remove(FORGE_ENERGY_ID);
+                onEnergyChanged(FORGE_ENERGY_ID, true);
             }
             return (int) storageCount;
         }
@@ -786,21 +789,21 @@ public abstract class Channel implements IItemHandler, IFluidHandler, IEnergySto
 
     @Override
     public int getEnergyStored() {
-        return (int) Math.min(Integer.MAX_VALUE, storageEnergies.getOrDefault("avaritia:forge_energy", 0L));
+        return isRemoved() ? 0 : (int) Math.min(Integer.MAX_VALUE, storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L));
     }
 
     @Override
     public int getMaxEnergyStored() {
-        return Integer.MAX_VALUE;
+        return isRemoved() ? 0 : Integer.MAX_VALUE;
     }
 
     @Override
     public boolean canExtract() {
-        return storageEnergies.containsKey("avaritia:forge_energy");
+        return !isRemoved() && storageEnergies.containsKey(FORGE_ENERGY_ID);
     }
 
     @Override
     public boolean canReceive() {
-        return storageEnergies.getOrDefault("avaritia:forge_energy", 0L) < Long.MAX_VALUE;
+        return !isRemoved() && storageEnergies.getOrDefault(FORGE_ENERGY_ID, 0L) < Long.MAX_VALUE;
     }
 }

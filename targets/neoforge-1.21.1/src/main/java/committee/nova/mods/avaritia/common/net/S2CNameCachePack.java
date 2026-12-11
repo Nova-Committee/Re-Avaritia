@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.common.net;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
 import committee.nova.mods.avaritia.core.chest.ClientChestManager;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -37,6 +38,7 @@ public record S2CNameCachePack(CompoundTag name) implements CustomPacketPayload 
         public void handle(@NotNull S2CNameCachePack packet, IPayloadContext context) {
             context.enqueueWork(() -> {
                 ClientChestManager.getInstance().setUserCache(packet.name);
+                ClientChannelManager.getInstance().setUserCache(packet.name);
             });
         }
     }

@@ -1,6 +1,9 @@
 package committee.nova.mods.avaritia.client;
 
+import committee.nova.mods.avaritia.util.CompressorRecipeEpoch;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 import com.mojang.blaze3d.platform.InputConstants;
+import committee.nova.mods.avaritia.init.handler.AbilityHandler;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.net.C2SOpenRingPack;
 import committee.nova.mods.avaritia.api.iface.IFilterItem;
@@ -31,6 +34,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -50,6 +54,16 @@ import java.util.TreeSet;
 
 @EventBusSubscriber(modid = Const.MOD_ID, value = Dist.CLIENT)
 public class AvaritiaForgeClient {
+    @SubscribeEvent
+    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+        CompressorRecipeEpoch.clientReloaded();
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        AbilityHandler.clearClientState();
+    }
+
     private static final String CATEGORIES = "key.avaritia.categories";
     public static long lastTime = System.currentTimeMillis();
     public static int renderTime = 0;

@@ -307,6 +307,42 @@ public final class NativeStorageGameTests {
         helper.assertTrue(beforeHopper.equals(hopper.saveWithoutMetadata()), reason + " must preserve the entire hopper NBT");
     }
 
+    @GameTest(template = TEMPLATE)
+    public static void aDryTerminalRejectsAReusedChannelId(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = NativeTestPlayers.get(level, new GameProfile(UUID.randomUUID(), "ChannelReuseGT"));
+        var owner = player.getUUID();
+        var manager = ServerChannelManager.getInstance();
+        var oldPos = new BlockPos(1, 2, 2);
+        var otherPos = new BlockPos(3, 2, 2);
+        helper.setBlock(oldPos, ModBlocks.tesseract.get());
+        helper.setBlock(otherPos, ModBlocks.tesseract.get());
+        var old = (TesseractTile) level.getBlockEntity(helper.absolutePos(oldPos));
+        var other = (TesseractTile) level.getBlockEntity(helper.absolutePos(otherPos));
+        manager.tryAddChannel(player, "deleted", false);
+        var deleted = manager.getChannel(owner, 0);
+        old.setChannel(owner, 0);
+        other.setChannel(owner, 0);
+        helper.assertTrue(old.getItemHandler(Direction.UP) == deleted, "the engine terminal exposes the original channel");
+        other.removeChannel(player);
+        helper.runAfterDelay(8, () -> {
+            manager.tryAddChannel(player, "replacement", false);
+            var replacement = manager.getChannel(owner, 0);
+            try {
+                helper.assertTrue(deleted.isRemoved() && replacement != deleted && !replacement.isRemoved()
+                                && !replacement.generation().equals(deleted.generation()), "channel slot zero is reused with fresh identity");
+                helper.assertTrue(old.getItemHandler(Direction.UP) == null && old.getSlotsForFace(Direction.UP).length == 0,
+                        "the untouched dry terminal exposes no automation ports after reuse");
+                helper.assertTrue(old.getChannelInfo() == null && old.getChannel().isRemoved(), "the menu lookup has no binding either");
+                old.setChannel(owner, 0);
+                helper.assertTrue(old.getItemHandler(Direction.UP) == replacement, "explicit rebinding restores automation");
+            } finally {
+                manager.tryRemoveChannel(owner, 0);
+            }
+            helper.succeed();
+        });
+    }
+
     private static InfinityChestTile chest(GameTestHelper helper) {
         helper.setBlock(STORAGE, ModBlocks.infinity_chest.get());
         InfinityChestTile chest = (InfinityChestTile) helper.getLevel().getBlockEntity(helper.absolutePos(STORAGE));

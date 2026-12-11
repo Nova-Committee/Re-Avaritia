@@ -1,48 +1,59 @@
 package committee.nova.mods.avaritia.core.channel;
 
+import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.HashSet;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /** Server-owned channel with persistence and viewer synchronization hooks. */
 public class ServerChannel extends Channel {
     private static final int SYNC_PAGE_SIZE = 512;
-    private final Set<ServerPlayer> listeners = new HashSet<>();
+    private enum Metadata { CHANNEL }
+    private final StorageViewers<Object> viewers = new StorageViewers<>(this::sendUpdate);
     private Runnable dirtyCallback = () -> { };
+    private final String generation;
     private boolean removed;
 
     public ServerChannel() {
+        generation = "";
     }
 
-    public ServerChannel(Data data) {
+    public ServerChannel(Data data, String generation) {
         super(data);
+        this.generation = generation;
+    }
+
+    public String generation() {
+        return generation;
     }
 
     void attachDirtyCallback(Runnable callback) {
         dirtyCallback = callback == null ? () -> { } : callback;
     }
 
-    public void addListener(ServerPlayer player) {
-        if (!removed) {
-            listeners.add(player);
-            sendFull(player);
-        }
+    public void addListener(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!removed && viewers.add(player, menu)) sendFull(player);
     }
 
-    public void removeListener(ServerPlayer player) {
-        listeners.remove(player);
+    public void removeListener(ServerPlayer player, AbstractContainerMenu menu) {
+        viewers.remove(player, menu);
+    }
+
+    public StorageViewers.ManualUpdate manualUpdate() {
+        return viewers.manualUpdate();
     }
 
     public void setRemoved() {
         removed = true;
-        listeners.clear();
+        viewers.clear();
     }
 
     @Override
@@ -54,38 +65,46 @@ public class ServerChannel extends Channel {
     protected void onStorageCommitted(Snapshot originalState) {
         if (removed) return;
         dirtyCallback.run();
-        List<ItemEntry> changedItems = new ArrayList<>();
-        Set<net.neoforged.neoforge.transfer.item.ItemResource> itemKeys = new LinkedHashSet<>(originalState.items().keySet());
-        itemKeys.addAll(itemEntries().stream().map(ItemEntry::resource).toList());
-        for (var resource : itemKeys) {
-            long before = originalState.items().getOrDefault(resource, 0L);
-            long after = itemAmount(resource);
-            if (before != after) changedItems.add(new ItemEntry(resource, after));
-        }
-        List<FluidEntry> changedFluids = new ArrayList<>();
-        Set<net.neoforged.neoforge.transfer.fluid.FluidResource> fluidKeys = new LinkedHashSet<>(originalState.fluids().keySet());
-        fluidKeys.addAll(fluidEntries().stream().map(FluidEntry::resource).toList());
-        for (var resource : fluidKeys) {
-            long before = originalState.fluids().getOrDefault(resource, 0L);
-            long after = fluidAmount(resource);
-            if (before != after) changedFluids.add(new FluidEntry(resource, after));
-        }
-        if (changedItems.size() + changedFluids.size() > SYNC_PAGE_SIZE) {
-            sendFullToListeners();
-        } else {
-            broadcast(S2CChannelStatePack.delta(new Data(getName(), changedItems, changedFluids, energyAmount())));
-        }
+        if (!viewers.hasViewers()) return;
+        collectChangedKeys(originalState, viewers::changed);
+        if (originalState.energy() != energyAmount()) viewers.changed(Metadata.CHANNEL);
     }
 
     @Override
     protected void onMetadataChanged() {
         if (removed) return;
         dirtyCallback.run();
-        broadcast(S2CChannelStatePack.delta(new Data(getName(), List.of(), List.of(), energyAmount())));
+        viewers.changed(Metadata.CHANNEL);
+    }
+
+    private void sendUpdate(List<ServerPlayer> recipients, Set<Object> changes) {
+        recipients.forEach(player -> {
+            if (player.containerMenu instanceof TesseractMenu menu) menu.refreshStorage(this);
+        });
+        List<ItemEntry> changedItems = new ArrayList<>();
+        List<FluidEntry> changedFluids = new ArrayList<>();
+        for (Object change : changes) {
+            if (change instanceof ItemResource item) changedItems.add(new ItemEntry(item, itemAmount(item)));
+            if (change instanceof FluidResource fluid) changedFluids.add(new FluidEntry(fluid, fluidAmount(fluid)));
+        }
+        if (changedItems.size() + changedFluids.size() > SYNC_PAGE_SIZE) {
+            sendFullToListeners(recipients);
+        } else {
+            var packet = S2CChannelStatePack.delta(new Data(getName(), changedItems, changedFluids, energyAmount()));
+            recipients.forEach(player -> PacketDistributor.sendToPlayer(player, packet));
+        }
+    }
+
+    private void sendFullToListeners(List<ServerPlayer> recipients) {
+        Data snapshot = data();
+        recipients.forEach(player -> sendFull(player, snapshot));
     }
 
     private void sendFull(ServerPlayer player) {
-        Data snapshot = data();
+        sendFull(player, data());
+    }
+
+    private void sendFull(ServerPlayer player, Data snapshot) {
         List<ItemEntry> items = snapshot.items();
         List<FluidEntry> fluids = snapshot.fluids();
         int itemIndex = 0;
@@ -108,15 +127,4 @@ public class ServerChannel extends Channel {
                 new Data(snapshot.name(), List.of(), List.of(), snapshot.energy())));
     }
 
-    private void broadcast(S2CChannelStatePack packet) {
-        if (listeners.isEmpty()) return;
-        listeners.removeIf(ServerPlayer::hasDisconnected);
-        listeners.forEach(player -> PacketDistributor.sendToPlayer(player, packet));
-    }
-
-    private void sendFullToListeners() {
-        if (listeners.isEmpty()) return;
-        listeners.removeIf(ServerPlayer::hasDisconnected);
-        listeners.forEach(this::sendFull);
-    }
 }

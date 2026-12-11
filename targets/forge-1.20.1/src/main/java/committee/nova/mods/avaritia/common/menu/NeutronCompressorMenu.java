@@ -30,7 +30,7 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
     private final ContainerData progressData;
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
-        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(1));
+        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(CompressorMenuData.SIZE));
     }
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, ItemStackWrapper inventory, BlockPos pos, ContainerData data) {
@@ -87,7 +87,7 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
 
     @OnlyIn(Dist.CLIENT)
     public int getProgress() {
-        return this.progressData.get(0);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.PROGRESS);
     }
 
     public NeutronCompressorTile getTileEntity() {
@@ -97,4 +97,19 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
         return null;
     }
 
+    public int getMaterialCount() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIAL_COUNT);
+    }
+
+    public int getMaterialsRequired() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIALS_REQUIRED);
+    }
+
+    public int getTimeRequired() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.TIME_REQUIRED);
+    }
+
+    public boolean isRecipeLocked() {
+        return this.progressData.get(CompressorMenuData.LOCKED) != 0;
+    }
 }

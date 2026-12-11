@@ -3,7 +3,9 @@ package committee.nova.mods.avaritia.common.block.chest;
 import com.google.common.collect.ImmutableMap;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.menu.provider.ChannelMenuProvider;
+import committee.nova.mods.avaritia.common.menu.provider.ChannelSelectMenuProvider;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -30,6 +32,8 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -158,13 +162,8 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
                     chestTile.setLocked(false);
                 }
 
-                if (chestTile.getChannelOwner() == null || chestTile.getChannelID() < 0) {
-                    chestTile.setChannelOwner(player.getUUID());
-                    chestTile.setChannelId(0);
-                }
-
                 if (chestTile.getChannelInfo() == null)
-                    NetworkHooks.openScreen((ServerPlayer) player, new ChannelMenuProvider(chestTile), buf -> {
+                    NetworkHooks.openScreen((ServerPlayer) player, new ChannelSelectMenuProvider(chestTile), buf -> {
                     });
                 else {
                     NetworkHooks.openScreen((ServerPlayer) player, new ChannelMenuProvider(chestTile), buf -> {
@@ -206,6 +205,13 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
                 blockEntity.setOwner(pPlacer.getUUID());
             }
         }
+    }
+
+    @Override
+    protected <T extends BlockEntity> BlockEntityTicker<T> getServerTicker(Level level, BlockState state,
+                                                                            BlockEntityType<T> type) {
+        return state.getValue(WATERLOGGED)
+                ? createTicker(type, ModTileEntities.tesseract_tile.get(), TesseractTile::tick) : null;
     }
 
     @Override
@@ -268,12 +274,6 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
     @Override
     public int getAnalogOutputSignal(@NotNull BlockState state, Level level, @NotNull BlockPos pos) {
         return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
-    }
-
-    @Override
-    public void onBlockStateChange(LevelReader level, BlockPos pos, BlockState oldState, BlockState newState) {
-        TesseractTile blockEntity = (TesseractTile) level.getBlockEntity(pos);
-        if (blockEntity != null) blockEntity.onBlockStateChange();
     }
 
     @Override

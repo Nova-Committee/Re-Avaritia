@@ -11,6 +11,7 @@ import committee.nova.mods.avaritia.init.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.Container;
@@ -62,6 +63,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     private final @Nullable TesseractTile tile;
     private final UUID owner;
     private final Player player;
+    private final ServerChannel observedChannel;
     private String filter;
     private byte sortType;
     private byte viewType;
@@ -147,8 +149,9 @@ public class TesseractMenu extends AbstractContainerMenu {
         }
         addDataSlots(terminalData);
 
+        observedChannel = inventory.player instanceof ServerPlayer && tile != null ? tile.getChannel() : NullChannel.INSTANCE;
         if (inventory.player instanceof ServerPlayer serverPlayer && tile != null) {
-            channel().addListener(serverPlayer);
+            channel().addListener(serverPlayer, this);
             refresh(channel().data());
         } else {
             ClientChannelManager.getInstance().channel().listen(() ->
@@ -188,6 +191,12 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     /** Compatibility entry point for the explicit action payload. */
     public void withdraw(int visibleSlot, int requestedAmount, ServerPlayer serverPlayer) {
+        try (var update = manualStorageUpdate()) {
+            applyStorageAction(visibleSlot, requestedAmount, serverPlayer);
+        }
+    }
+
+    private void applyStorageAction(int visibleSlot, int requestedAmount, ServerPlayer serverPlayer) {
         if (!validVirtualClick(visibleSlot, serverPlayer)) return;
         DummyChannelContainer.Entry entry = projected.entry(visibleSlot);
         if (entry.kind() != DummyChannelContainer.Kind.ITEM) return;
@@ -198,6 +207,12 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        try (var update = manualStorageUpdate()) {
+            return applyMenuButton(player, id);
+        }
+    }
+
+    private boolean applyMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer serverPlayer) || id < 0 || id > 17
                 || !stillValid(player) || !canPlayerModify(player)) return false;
         switch (id) {
@@ -233,6 +248,12 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
+        try (var update = manualStorageUpdate()) {
+            applySlotClick(slotId, button, clickType, player);
+        }
+    }
+
+    private void applySlotClick(int slotId, int button, ContainerInput clickType, Player player) {
         int visibleSlot = slotId - CHANNEL_START;
         if (visibleSlot >= 0 && visibleSlot < CHANNEL_SLOTS) {
             if (player instanceof ServerPlayer serverPlayer && validVirtualClick(visibleSlot, player)) {
@@ -495,18 +516,22 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(@NotNull Player player) {
-        return tile != null && tile.stillValid(player);
+        return tile != null && tile.stillValid(player) && tile.getChannel() == observedChannel;
     }
 
     @Override
     public void removed(Player player) {
         if (!player.level().isClientSide()) returnCraftGrid(player);
         super.removed(player);
-        if (player instanceof ServerPlayer serverPlayer) channel().removeListener(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer) channel().removeListener(serverPlayer, this);
         else ClientChannelManager.getInstance().channel().clearListener();
     }
 
-    private ServerChannel channel() { return tile == null ? NullChannel.INSTANCE : tile.getChannel(); }
+    private ServerChannel channel() { return observedChannel; }
+    public void refreshStorage(ServerChannel channel) {
+        if (channel == observedChannel) refresh(channel.data());
+    }
+
     private Channel.Data currentData() { return tile == null ? ClientChannelManager.getInstance().channel().data() : channel().data(); }
     private void refresh(Channel.Data data) { projected.refresh(data, filter, sortType, viewType); }
 
@@ -559,4 +584,8 @@ public class TesseractMenu extends AbstractContainerMenu {
         }
         @Override public boolean isActive() { return craftingMode; }
     }
+    private StorageViewers.ManualUpdate manualStorageUpdate() {
+        return player instanceof ServerPlayer ? observedChannel.manualUpdate() : null;
+    }
+
 }

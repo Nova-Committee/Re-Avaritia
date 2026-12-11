@@ -121,8 +121,8 @@ public class ModConfig {
                 "Maximum channels per player");
         MAX_PUBLIC_CHANNELS = buildInt(common, "max_public_channels", 128, 32, 1024,
                 "Maximum public channels");
-        CHANNEL_FAST_UPDATE_RATE = buildInt(common,  "channel_fast_update_rate", 1, 1, 40, "Fast update rate for channels");
-        CHANNEL_FULL_UPDATE_RATE = buildInt(common, "channel_full_update_rate", 40, 20, 1200, "Full update rate for channels");
+        CHANNEL_FAST_UPDATE_RATE = buildInt(common,  "channel_fast_update_rate", 1, 1, 40, "Automatic channel update interval in ticks (minimum effective interval: 4)");
+        CHANNEL_FULL_UPDATE_RATE = buildInt(common, "channel_full_update_rate", 40, 20, 1200, "Legacy setting. Periodic full channel updates have been removed");
         common.pop();
 
         common.translation("config.avaritia.category.equipment").push("equipment");

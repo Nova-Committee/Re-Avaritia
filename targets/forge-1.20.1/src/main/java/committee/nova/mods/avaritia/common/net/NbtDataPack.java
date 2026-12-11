@@ -1,7 +1,6 @@
 package committee.nova.mods.avaritia.common.net;
 
 import committee.nova.mods.avaritia.api.iface.IDataReceiver;
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,16 +34,13 @@ public class NbtDataPack {
         if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_SERVER) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer sender = ctx.get().getSender();
-                if (sender != null && sender.containerMenu instanceof IDataReceiver dataReceiver) {
+                if (sender != null && sender.containerMenu instanceof IDataReceiver dataReceiver
+                        && sender.containerMenu.stillValid(sender)) {
                     dataReceiver.receive(tag);
                 }
             });
         } else if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {
-            ctx.get().enqueueWork(() -> {
-                if (Minecraft.getInstance().screen instanceof IDataReceiver dataReceiver) {
-                    dataReceiver.receive(tag);
-                }
-            });
+            ctx.get().enqueueWork(() -> ClientPacketProxy.screenData.accept(tag));
         }
         ctx.get().setPacketHandled(true);
     }

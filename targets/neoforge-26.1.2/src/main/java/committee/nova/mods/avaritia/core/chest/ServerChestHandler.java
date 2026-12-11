@@ -2,6 +2,8 @@ package committee.nova.mods.avaritia.core.chest;
 
 import com.mojang.serialization.Dynamic;
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import committee.nova.mods.avaritia.common.net.chest.S2CInfinityChestStatePacket;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponents;
@@ -13,6 +15,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.Item;
@@ -24,20 +27,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /** 服务端持久化无限箱通道。 */
 public class ServerChestHandler extends ChestHandler {
     private static final int MINECRAFT_1_20_1_DATA_VERSION = 3465;
 
     private Runnable dirtyCallback = () -> { };
-    private final Set<ServerPlayer> listeners = new HashSet<>();
+    private final StorageViewers<ItemResource> viewers = new StorageViewers<>(this::sendUpdate);
     private boolean removed;
 
     public ServerChestHandler() {
@@ -53,18 +54,19 @@ public class ServerChestHandler extends ChestHandler {
 
     public void setRemoved() {
         removed = true;
-        listeners.clear();
+        viewers.clear();
     }
 
-    public void addListener(ServerPlayer player) {
-        if (!removed) {
-            listeners.add(player);
-            sendFull(player);
-        }
+    public void addListener(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!removed && viewers.add(player, menu)) sendFull(player);
     }
 
-    public void removeListener(ServerPlayer player) {
-        listeners.remove(player);
+    public void removeListener(ServerPlayer player, AbstractContainerMenu menu) {
+        viewers.remove(player, menu);
+    }
+
+    public StorageViewers.ManualUpdate manualUpdate() {
+        return viewers.manualUpdate();
     }
 
     @Override
@@ -74,35 +76,33 @@ public class ServerChestHandler extends ChestHandler {
 
     @Override
     protected void onStorageCommitted(Snapshot originalState) {
-        if (!removed) {
-            dirtyCallback.run();
-            syncChanges(originalState.items());
-        }
+        if (removed) return;
+        dirtyCallback.run();
+        if (viewers.hasViewers()) collectChangedKeys(originalState.items(), viewers::changed);
     }
 
-    private void syncChanges(Map<ItemResource, Long> before) {
-        if (listeners.isEmpty()) {
-            return;
+    private void sendUpdate(List<ServerPlayer> recipients, Set<ItemResource> changes) {
+        recipients.forEach(player -> {
+            if (player.containerMenu instanceof InfinityChestMenu menu) menu.refreshStorage(this);
+        });
+        List<StoredItem> changed = new ArrayList<>();
+        List<ItemResource> deleted = new ArrayList<>();
+        for (ItemResource resource : changes) {
+            long amount = amount(resource);
+            if (amount == 0L) deleted.add(resource);
+            else changed.add(new StoredItem(resource, amount));
+            if (changed.size() + deleted.size() == S2CInfinityChestStatePacket.PAGE_SIZE) {
+                sendDelta(recipients, changed, deleted);
+                changed = new ArrayList<>();
+                deleted = new ArrayList<>();
+            }
         }
-        listeners.removeIf(ServerPlayer::hasDisconnected);
-        if (listeners.isEmpty()) {
-            return;
-        }
-        Map<ItemResource, Long> current = entries().stream().collect(Collectors.toMap(
-                StoredItem::resource, StoredItem::amount));
-        List<StoredItem> changed = current.entrySet().stream()
-                .filter(entry -> !entry.getValue().equals(before.get(entry.getKey())))
-                .map(entry -> new StoredItem(entry.getKey(), entry.getValue()))
-                .toList();
-        List<ItemResource> removedResources = before.keySet().stream()
-                .filter(resource -> !current.containsKey(resource))
-                .toList();
-        if (changed.size() + removedResources.size() > S2CInfinityChestStatePacket.PAGE_SIZE) {
-            listeners.forEach(this::sendFull);
-            return;
-        }
-        S2CInfinityChestStatePacket packet = S2CInfinityChestStatePacket.incremental(changed, removedResources);
-        listeners.forEach(player -> PacketDistributor.sendToPlayer(player, packet));
+        if (!changed.isEmpty() || !deleted.isEmpty()) sendDelta(recipients, changed, deleted);
+    }
+
+    private void sendDelta(List<ServerPlayer> recipients, List<StoredItem> changed, List<ItemResource> deleted) {
+        var packet = S2CInfinityChestStatePacket.incremental(changed, deleted);
+        recipients.forEach(player -> PacketDistributor.sendToPlayer(player, packet));
     }
 
     private void sendFull(ServerPlayer player) {

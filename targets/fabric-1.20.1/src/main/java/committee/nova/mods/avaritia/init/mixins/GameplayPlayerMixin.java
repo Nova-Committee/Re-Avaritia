@@ -8,6 +8,7 @@ import committee.nova.mods.avaritia.util.InfinityElytraUtils;
 import net.minecraft.world.entity.EquipmentSlot;
 import committee.nova.mods.avaritia.common.item.misc.InfinityElytraItem;
 import committee.nova.mods.avaritia.init.handler.InfinityHandler;
+import committee.nova.mods.avaritia.init.handler.AbilityHandler;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +25,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
 public abstract class GameplayPlayerMixin {
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void avaritia$tickArmor(CallbackInfo ci) {
+        AbilityHandler.updateAbilities((Player) (Object) this);
+    }
+
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void avaritia$weaponAttack(Entity target, CallbackInfo ci) {
         Player player = (Player) (Object) this;

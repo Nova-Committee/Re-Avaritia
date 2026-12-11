@@ -1,12 +1,15 @@
 package committee.nova.mods.avaritia.core.channel;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.menu.TesseractChannelMenu;
 import committee.nova.mods.avaritia.common.net.channel.ChannelAction;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelActionPack;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelListPack;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
+import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.util.StorageUtils;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -17,6 +20,7 @@ import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -64,22 +68,13 @@ public class ServerChannelManager {
      */
     private final HashMap<ServerPlayer, UUID> channelSelector = new HashMap<>();
 
-    public void onTick(MinecraftServer server) {
-        //server出过空值的bug
-        if (server == null) return;
-        int tickCount = server.getTickCount();
-        if (tickCount % ModConfig.CHANNEL_FULL_UPDATE_RATE.get() == 0)
-            channelList.forEach((uuid, map) -> map.forEach((id, channel) -> channel.sendFullUpdate()));
-        else if (tickCount % ModConfig.CHANNEL_FAST_UPDATE_RATE.get() == 0)
-            channelList.forEach((uuid, map) -> map.forEach((id, channel) -> channel.sendUpdate()));
-    }
-
     public void onLevelSave(MinecraftServer server) {
         save(server);
     }
 
     public void onServerDown(MinecraftServer server) {
         this.save(server);
+        channelSelector.clear();
         instance = null;
     }
 
@@ -119,26 +114,17 @@ public class ServerChannelManager {
     }
 
     private void save(MinecraftServer server) {
-        if (!loadSuccess) return;
-        try {
-            channelList.forEach((uuid, channels) -> {
-                File user = new File(saveDataPath, uuid.toString());
-                if (!user.exists()) user.mkdir();
-                channels.forEach((id, channel) -> {
-                    File channelDat = new File(user, id + ".dat");
-                    try {
-                        if (!channelDat.exists()) channelDat.createNewFile();
-                        NbtIo.writeCompressed(channel.buildData(), channelDat.toPath());
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                    Const.LOGGER.debug(Component.translatable("info.avaritia.channel.save_success", uuid, id, channel.getName()).getString());
-                });
-            });
-
-        } catch (Exception e) {
-            throw new RuntimeException("在保存数据的时候出错了！ 什么情况呢？", e);
-        }
+        if (this.server != server || !loadSuccess) return;
+        channelList.forEach((owner, channels) -> channels.forEach((id, channel) -> {
+            if (!channel.isDirtyForSave()) return;
+            var path = saveDataPath.toPath().resolve(owner.toString()).resolve(id + ".dat");
+            try {
+                AtomicStorageFile.write(path, temporary -> NbtIo.writeCompressed(channel.saveData(), temporary));
+                channel.markSaved();
+            } catch (IOException | RuntimeException exception) {
+                Const.LOGGER.error("Failed to save channel data at {}", path, exception);
+            }
+        }));
     }
 
     public ServerChannel getChannel(UUID ownerUUID, int channelId) {
@@ -147,6 +133,11 @@ public class ServerChannelManager {
             if (list.containsKey(channelId)) return list.get(channelId);
         }
         return nullChannel;
+    }
+
+    public ServerChannel getBoundChannel(UUID owner, int id, String generation) {
+        ServerChannel channel = getChannel(owner, id);
+        return channel.generation().equals(generation) ? channel : NullChannel.INSTANCE;
     }
 
     public String getChannelName(UUID ownerUUID, int id) {
@@ -201,6 +192,8 @@ public class ServerChannelManager {
     }
 
     private void sendChannelAdd(UUID channelOwner, String name, int id) {
+        channelSelector.keySet().removeIf(player -> !(player.containerMenu instanceof TesseractChannelMenu)
+                || server.getPlayerList().getPlayer(player.getUUID()) != player);
         if (channelOwner.equals(Const.AVARITIA_FAKE_PLAYER.id())) {
             channelSelector.forEach((player, other) ->
                     NetworkHandler.CHANNEL.sendTo(player, new S2CChannelActionPack(ChannelAction.ADD, (byte) 2, name, id)));
@@ -221,17 +214,22 @@ public class ServerChannelManager {
         if (!list.containsKey(id)) return false;
         ServerChannel channel = list.get(id);
         if (!channel.isEmpty()) return false;
-        if (list.remove(id) != null) {
-            channel.setRemoved();
-            sandChannelRemove(channelOwner, id);
-            File file = new File(saveDataPath, channelOwner + "/" + id + ".dat");
-            file.delete();
-            return true;
+        if (!loadSuccess) return false;
+        try {
+            Files.deleteIfExists(saveDataPath.toPath().resolve(channelOwner.toString()).resolve(id + ".dat"));
+        } catch (IOException exception) {
+            Const.LOGGER.error("Failed to delete empty channel {}", id, exception);
+            return false;
         }
-        return false;
+        list.remove(id);
+        channel.setRemoved();
+        sandChannelRemove(channelOwner, id);
+        return true;
     }
 
     private void sandChannelRemove(UUID channelOwner, int id) {
+        channelSelector.keySet().removeIf(player -> !(player.containerMenu instanceof TesseractChannelMenu)
+                || server.getPlayerList().getPlayer(player.getUUID()) != player);
         if (channelOwner.equals(Const.AVARITIA_FAKE_PLAYER.id())) {
             channelSelector.forEach((player, other) ->
                     NetworkHandler.CHANNEL.sendTo(player, new S2CChannelActionPack(ChannelAction.REMOVE, (byte) 2, "", id)));
@@ -251,8 +249,16 @@ public class ServerChannelManager {
         var list = channelList.get(info.owner());
         if (!list.containsKey(info.id())) return;
         ServerChannel channel = list.get(info.id());
-        channel.setName(name);
-        sendChannelAdd(info.owner(), name, info.id());
+        String previous = channel.getName();
+        try (var update = channel.manualUpdate()) {
+            channel.setName(name);
+        }
+        if (!previous.equals(channel.getName())) sendChannelAdd(info.owner(), channel.getName(), info.id());
+    }
+
+    public void disconnect(ServerPlayer player) {
+        channelSelector.remove(player);
+        StorageViewers.disconnect(server, player);
     }
 
     public void removeChannelSelector(ServerPlayer player) {

@@ -150,7 +150,8 @@ public class TesseractBlock extends BaseTileEntityBlock implements SimpleWaterlo
     @Override
     protected <T extends BlockEntity> BlockEntityTicker<T> getServerTicker(Level level, BlockState state,
                                                                             BlockEntityType<T> type) {
-        return createTicker(type, ModTileEntities.TESSERACT_TILE.get(), TesseractTile::tick);
+        return state.getValue(WATERLOGGED)
+                ? createTicker(type, ModTileEntities.TESSERACT_TILE.get(), TesseractTile::tick) : null;
     }
 
     @Override

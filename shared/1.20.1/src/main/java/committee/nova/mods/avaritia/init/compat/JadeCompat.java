@@ -9,6 +9,7 @@ import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.common.tile.TierCraftTile;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import committee.nova.mods.avaritia.init.registry.ModTooltips;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
@@ -36,13 +37,11 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-            var level = Minecraft.getInstance().level;
-            assert level != null;
-            var compressor = (NeutronCompressorTile) accessor.getBlockEntity();
+            if (!(accessor.getBlockEntity() instanceof NeutronCompressorTile compressor)) return;
             var recipe = compressor.getActiveRecipe();
 
             if (recipe != null) {
-                var output = recipe.getResultItem(level.registryAccess());
+                var output = recipe.getResultItem(accessor.getLevel().registryAccess());
                 tooltip.add(ModTooltips.COMPRESS.args(output.getCount(), output.getHoverName()).build());
             }
         }
@@ -57,17 +56,37 @@ public class JadeCompat implements IWailaPlugin {
 
         INSTANCE;
 
+        private java.lang.ref.WeakReference<TierCraftTile> cachedTile = new java.lang.ref.WeakReference<>(null);
+        private long cachedRevision;
+        private long expiresAt;
+        private Component cachedTooltip;
+
+
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             var level = Minecraft.getInstance().level;
-            assert level != null;
-            var craftTile = (TierCraftTile) accessor.getBlockEntity();
+            if (level == null || !(accessor.getBlockEntity() instanceof TierCraftTile craftTile)) {
+                return;
+            }
+            long now = level.getGameTime();
+            long revision = craftTile.getInventoryRevision();
+            if (cachedTile.get() != craftTile || revision != cachedRevision || now >= expiresAt || now < expiresAt - 5) {
+                cachedTooltip = findTooltip(level, craftTile);
+                cachedTile = new java.lang.ref.WeakReference<>(craftTile);
+                cachedRevision = revision;
+                expiresAt = now + 5;
+            }
+            if (cachedTooltip != null) tooltip.add(cachedTooltip);
+        }
+
+        private Component findTooltip(net.minecraft.client.multiplayer.ClientLevel level, TierCraftTile craftTile) {
             var recipe = level.getRecipeManager().getRecipeFor(ModRecipeTypes.CRAFTING_TABLE_RECIPE.get(), craftTile.getInventory().toIInventory(), level);
 
             if (recipe.isPresent()) {
                 var output = recipe.get().getResultItem(level.registryAccess());
-                tooltip.add(ModTooltips.CRAFTING.args(I18n.get("jei.category.avaritia." + craftTile.tier.name), output.getCount(), output.getHoverName()).build());
+                return ModTooltips.CRAFTING.args(I18n.get("jei.category.avaritia." + craftTile.tier.name), output.getCount(), output.getHoverName()).build();
             }
+            return null;
         }
 
         @Override

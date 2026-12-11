@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.menu;
 
+import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModMenus;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -81,8 +82,19 @@ public class InfinityClockMenu extends AbstractContainerMenu {
         return copyOfSourceStack;
     }
 
+    public static boolean canSetTime(Player player, int time) {
+        return time >= 0 && time < 24000
+                && player.containerMenu instanceof InfinityClockMenu menu && menu.stillValid(player);
+    }
+
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot).is(ModItems.infinity_clock.get())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

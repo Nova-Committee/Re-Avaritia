@@ -40,6 +40,9 @@ dependencies {
     modCompileOnly("maven.modrinth:jade:${jade_version}") { transitive = false }
     modCompileOnly("maven.modrinth:trinkets:${trinkets_version}") { transitive = false }
     modCompileOnly("dev.onyxstudios.cardinal-components-api:cardinal-components-base:${cardinal_components_version}") { transitive = false }
+    if (project.hasProperty('gameTests') && !project.hasProperty('withTrinkets')) {
+        modRuntimeOnly "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    }
     if (project.hasProperty('withTrinkets')) {
         // Use the official release: the dev.emi Maven artifact retains Yarn-only widget shadows.
         modRuntimeOnly "maven.modrinth:trinkets:${trinkets_version}"
@@ -87,6 +90,8 @@ loom {
                 server()
                 source sourceSets.gameTest
                 runDir 'run/gametest'
+                vmArg '-Dfabric-api.gametest'
+                vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest/gametest.xml').get().asFile}"
             }
         }
     }

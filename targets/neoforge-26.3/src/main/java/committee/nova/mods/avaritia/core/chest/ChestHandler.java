@@ -49,6 +49,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
     );
 
     private final LinkedHashMap<ItemResource, Long> items = new LinkedHashMap<>();
+    private ItemResource[] indexedItems;
 
     public ChestHandler() {
     }
@@ -103,6 +104,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         if (inserted > 0L) {
             updateSnapshots(transaction);
             items.put(resource, stored + inserted);
+            if (!present) indexedItems = null;
         }
         return inserted;
     }
@@ -124,6 +126,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
             updateSnapshots(transaction);
             long remaining = stored - extracted;
             if (remaining == 0L) {
+                indexedItems = null;
                 items.remove(resource);
             } else {
                 items.put(resource, remaining);
@@ -142,13 +145,8 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         if (index < 0 || index >= items.size()) {
             return ItemResource.EMPTY;
         }
-        int current = 0;
-        for (ItemResource resource : items.keySet()) {
-            if (current++ == index) {
-                return resource;
-            }
-        }
-        return ItemResource.EMPTY;
+        if (indexedItems == null) indexedItems = items.keySet().toArray(ItemResource[]::new);
+        return indexedItems[index];
     }
 
     @Override
@@ -174,11 +172,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
     @Override
     public int insert(ItemResource resource, int amount, TransactionContext transaction) {
         TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-        int index = indexOf(resource);
-        if (index < 0) {
-            index = items.size();
-        }
-        return insert(index, resource, amount, transaction);
+        return (int) insertLong(resource, amount, transaction);
     }
 
     @Override
@@ -199,6 +193,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         if (inserted > 0) {
             updateSnapshots(transaction);
             items.put(resource, stored + inserted);
+            if (!present) indexedItems = null;
         }
         return inserted;
     }
@@ -206,8 +201,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
     @Override
     public int extract(ItemResource resource, int amount, TransactionContext transaction) {
         TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-        int index = indexOf(resource);
-        return index < 0 ? 0 : extract(index, resource, amount, transaction);
+        return (int) extractLong(resource, amount, transaction);
     }
 
     @Override
@@ -224,6 +218,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
             updateSnapshots(transaction);
             long remaining = stored - extracted;
             if (remaining == 0L) {
+                indexedItems = null;
                 items.remove(resource);
             } else {
                 items.put(resource, remaining);
@@ -233,6 +228,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
     }
 
     protected final void load(Collection<StoredItem> storedItems) {
+        indexedItems = null;
         items.clear();
         if (storedItems == null) {
             return;
@@ -255,27 +251,39 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
 
     @Override
     protected void revertToSnapshot(Snapshot snapshot) {
+        indexedItems = null;
         items.clear();
         items.putAll(snapshot.items());
     }
 
     @Override
     protected void onRootCommit(Snapshot originalState) {
-        onStorageCommitted(originalState);
+        // Iteration order is the native automation slot order and is persisted with the entries.
+        var before = originalState.items();
+        if (items.size() != before.size()) {
+            onStorageCommitted(originalState);
+            return;
+        }
+        var previous = before.entrySet().iterator();
+        for (var entry : items.entrySet()) {
+            if (!entry.equals(previous.next())) {
+                onStorageCommitted(originalState);
+                return;
+            }
+        }
     }
 
     protected void onStorageCommitted(Snapshot originalState) {
     }
 
-    private int indexOf(ItemResource resource) {
-        int index = 0;
-        for (ItemResource stored : items.keySet()) {
-            if (stored.equals(resource)) {
-                return index;
-            }
-            index++;
-        }
-        return -1;
+    protected final void collectChangedKeys(Map<ItemResource, Long> before,
+                                            java.util.function.Consumer<ItemResource> changed) {
+        before.forEach((key, value) -> {
+            if (!value.equals(items.get(key))) changed.accept(key);
+        });
+        items.keySet().forEach(key -> {
+            if (!before.containsKey(key)) changed.accept(key);
+        });
     }
 
     private static long saturatedAdd(long left, long right) {

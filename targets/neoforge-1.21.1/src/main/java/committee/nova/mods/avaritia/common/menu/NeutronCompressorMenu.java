@@ -1,13 +1,11 @@
 package committee.nova.mods.avaritia.common.menu;
 
-import committee.nova.mods.avaritia.api.common.crafting.ShapelessCraftingInput;
 import committee.nova.mods.avaritia.api.common.menu.BaseTileMenu;
 import committee.nova.mods.avaritia.api.common.slot.ItemStackWrapperSlot;
 import committee.nova.mods.avaritia.api.common.slot.OutputSlot;
 import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.registry.ModMenus;
-import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -15,10 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 /**
  * Description:
@@ -29,36 +24,16 @@ import java.util.List;
 public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
     private final ContainerData progressData;
     public NeutronCompressorMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
-        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(1));
+        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(CompressorMenuData.SIZE));
     }
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, ItemStackWrapper inventory, BlockPos pos, ContainerData data) {
         super(ModMenus.neutron_compressor.get(), id, playerInventory, pos);
         this.progressData = data;
         this.addDataSlots(progressData);
-        inventory.setCanInsert((integer, stack) -> {
-            if (integer == 1) {
-                // 获取压缩器实例检查锁定状态
-                if (level.getBlockEntity(pos) instanceof NeutronCompressorTile compressor) {
-                    if (compressor.isRecipeLocked() && compressor.getLockedRecipe() != null) {
-                        // 锁定状态下，只接受锁定配方的材料
-                        var input = compressor.getLockedRecipe().getInput();
-                        if (!input.isEmpty()) {
-                            return input.test(stack);
-                        }
-                        return false;
-                    }else {
-                        var compressorRecipe = level.getRecipeManager().getRecipeFor(ModRecipeTypes.COMPRESSOR_RECIPE.get(), new ShapelessCraftingInput(List.of(stack)), level).map(RecipeHolder::value).orElse(null);
-                        if (compressorRecipe != null) {
-                            var input = compressorRecipe.getInput();
-                            if (!input.isEmpty()) {
-                                return input.test(stack);
-                            }
-                            return false;
-                        }
-                        return false;
-                    }
-                }
+        inventory.setCanInsert((slot, stack) -> {
+            if (slot == 1 && level != null && level.getBlockEntity(pos) instanceof NeutronCompressorTile compressor) {
+                return compressor.canInsertItem(stack);
             }
             return true;
         });
@@ -110,8 +85,28 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
 
         return itemstack;
     }
-    public int getProgress() {
-        return this.progressData.get(0);
+    @Override
+    public NeutronCompressorTile getTileEntity() {
+        return level != null && level.getBlockEntity(getBlockPos()) instanceof NeutronCompressorTile tile ? tile : null;
     }
 
+    public int getProgress() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.PROGRESS);
+    }
+
+    public int getMaterialCount() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIAL_COUNT);
+    }
+
+    public int getMaterialsRequired() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIALS_REQUIRED);
+    }
+
+    public int getTimeRequired() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.TIME_REQUIRED);
+    }
+
+    public boolean isRecipeLocked() {
+        return this.progressData.get(CompressorMenuData.LOCKED) != 0;
+    }
 }

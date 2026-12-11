@@ -38,6 +38,8 @@ import org.jetbrains.annotations.Nullable;
  * Version: 1.0
  */
 public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITileIO {
+    private static final int[] NO_SLOTS = {};
+    private static final int[] OUTPUT_SLOT = {0};
 
     // IO配置系统
     private SideConfiguration sideConfig = new SideConfiguration();
@@ -56,7 +58,7 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
 
     public NeutronCollectorTile(BlockPos pos, BlockState state) {
         super(ModTileEntities.neutron_collector_tile.get(), pos, state);
-        this.inventory = createInventoryHandler();
+        this.inventory = createInventoryHandler(slot -> this.setChanged());
         if (state.is(ModBlocks.neutron_collector.get())) {
             tier = CollectorTier.DEFAULT;
         } else if (state.is(ModBlocks.dense_neutron_collector.get())) {
@@ -81,7 +83,6 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
             var result = tile.inventory.getStackInSlot(0);
             var stack = tile.tier.production.getItems()[0];
             tile.progress++;
-            tile.data.set(0, tile.progress);
             if (tile.progress >= tile.tier.production_ticks) {
                 if (result.isEmpty()) {
                     tile.inventory.setStackInSlot(0, ItemHandlerHelper.copyStackWithSize(stack, 1));
@@ -91,15 +92,20 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
                     }
                 }
                 tile.progress = 0;
-                tile.setChangedAndDispatch();
             }
+            tile.data.set(0, tile.progress);
+            tile.setChanged();
         }
 
 
     }
 
     public static ItemStackWrapper createInventoryHandler() {
-        return ItemStackWrapper.create(1,
+        return createInventoryHandler(null);
+    }
+
+    private static ItemStackWrapper createInventoryHandler(committee.nova.mods.avaritia.api.common.inventory.OnContentsChangedFunction changed) {
+        return ItemStackWrapper.create(1, changed,
                 builder -> {
                     builder.setOutputSlots(0);
                     builder.setCanInsert((slot, stack) -> slot == 0);
@@ -111,6 +117,7 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
     public void load(@NotNull CompoundTag tag) {
         super.load(tag);
         this.progress = tag.getInt("progress");
+        this.data.set(0, this.progress);
         // 加载IO配置
         if (tag.contains("SideConfig")) {
             this.sideConfig = SideConfiguration.fromNBT(tag.getCompound("SideConfig"));
@@ -123,6 +130,13 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
         tag.putInt("progress", progress);
         // 保存IO配置
         tag.put("SideConfig", sideConfig.toNBT());
+    }
+
+    public int[] getSlotsForFace(Direction direction) {
+        if (direction == null) return OUTPUT_SLOT;
+        Direction facing = getBlockState().getValue(NeutronCollectorBlock.FACING);
+        Direction side = ioHandler.getRelativeDirectionFromAbsolute(direction, facing);
+        return sideConfig.getSideMode(side).canOutput() ? OUTPUT_SLOT : NO_SLOTS;
     }
 
     @Override
@@ -151,7 +165,7 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         // 检查被动输出配置
         if (side != null && cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (!ioHandler.shouldAllowPassiveIO(side)) {
+            if (getSlotsForFace(side).length == 0 || !ioHandler.shouldAllowPassiveIO(side)) {
                 return LazyOptional.empty();
             }
         }
@@ -249,6 +263,7 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
         var outputSlot = this.inventory.getStackInSlot(0);
         if (outputSlot.isEmpty()) return;
 
+        int originalCount = outputSlot.getCount();
         ItemStack remaining = outputSlot.copy();
 
         for (int i = 0; i < externalHandler.getSlots() && !remaining.isEmpty(); i++) {
@@ -261,7 +276,7 @@ public class NeutronCollectorTile extends BaseInventoryTileEntity implements ITi
             }
         }
 
-        if (!remaining.equals(outputSlot)) {
+        if (outputSlot.getCount() != originalCount) {
             this.setChanged();
         }
     }

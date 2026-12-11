@@ -219,15 +219,15 @@ public class InfinityBucketItem extends ResourceItem implements IItemCapability 
     }
 
     public static void migrateLegacyFluids(ItemStack stack, @Nullable HolderLookup.Provider registries) {
-        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        if (customData.isEmpty()) {
+        if (stack.has(ModDataComponents.INFINITY_BUCKET_FLUIDS.get())) {
+            return;
+        }
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null || !customData.contains(FLUIDS_NBT)) {
             return;
         }
         CompoundTag nbt = customData.copyTag();
         if (!nbt.contains(FLUIDS_NBT, Tag.TAG_LIST)) {
-            return;
-        }
-        if (stack.has(ModDataComponents.INFINITY_BUCKET_FLUIDS.get())) {
             return;
         }
         ListTag listTag = nbt.getList(FLUIDS_NBT, Tag.TAG_COMPOUND);

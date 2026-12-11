@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.core.chest;
 
+import committee.nova.mods.avaritia.util.StorageItemKeys;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -18,8 +19,8 @@ public abstract class ChestHandler implements ItemHandler {
     public final HashMap<String, Long> storageItems = new HashMap<>();
     // 缓存NBT数据，键为NBT物品ID，值为NBT标签
     protected final Map<String, Tag> nbtDataCache = new HashMap<>();
-    private ItemStack[] slotItemTemp = {ItemStack.EMPTY};
-    private String[] itemKeys = new String[]{};
+    private final StorageItemKeys<CompoundTag> canonicalKeys = new StorageItemKeys<>();
+    private String[] itemKeys;
 
     public ChestHandler() {}
 
@@ -32,26 +33,47 @@ public abstract class ChestHandler implements ItemHandler {
     }
 
     public void onItemChanged(String itemId, boolean listChanged) {
-        if (listChanged) updateItemKeys();
+        if (listChanged) itemKeys = null;
     }
 
     public void updateItemKeys() {
-        itemKeys = storageItems.keySet().toArray(new String[]{});
-        slotItemTemp = new ItemStack[itemKeys.length];
-        for (int i = 0; i < itemKeys.length; i++) {
-            String key = itemKeys[i];
-            ItemStack stack = new ItemStack(StorageUtils.getItem(key));
-
-            // 如果键包含NBT哈希，恢复NBT数据
-            if (key.contains("#")) {
-                Tag nbtData = nbtDataCache.get(key);
-                if (nbtData instanceof CompoundTag tag) {
-                    stack.setTag(tag.copy());
+        itemKeys = null;
+        canonicalKeys.clear();
+        nbtDataCache.keySet().retainAll(storageItems.keySet());
+        storageItems.forEach((id, count) -> {
+            canonicalKeys.changeAmount(id, 0L, count);
+            if (id.indexOf('#') >= 0) {
+                if (nbtDataCache.get(id) instanceof CompoundTag tag) {
+                    canonicalKeys.add(id, StorageUtils.getItem(id), tag);
                 }
             }
+        });
+    }
 
-            slotItemTemp[i] = stack;
+    protected void setStoredAmount(String id, long amount) {
+        long before = storageItems.getOrDefault(id, 0L);
+        if (amount == 0L) {
+            storageItems.remove(id);
+            canonicalKeys.remove(id);
+        } else {
+            storageItems.put(id, amount);
         }
+        canonicalKeys.changeAmount(id, before, amount);
+        if (before == 0L || amount == 0L) itemKeys = null;
+    }
+
+    private String storageKey(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || tag.isEmpty()) return StorageUtils.getItemId(stack);
+        String stored = canonicalKeys.find(stack.getItem(), tag);
+        return stored == null ? StorageUtils.getNbtItemId(stack) : stored;
+    }
+
+    private String itemKeyInSlot(int slot) {
+        int index = slot - 27;
+        if (index < 0 || index >= storageItems.size()) return null;
+        if (itemKeys == null) itemKeys = storageItems.keySet().toArray(String[]::new);
+        return itemKeys[index];
     }
 
     public boolean hasItem(String item) {
@@ -67,22 +89,17 @@ public abstract class ChestHandler implements ItemHandler {
     }
 
     public int getStorageAmount(Item item) {
-        String itemId = StorageUtils.getItemId(item);
-        // 累加所有具有相同基础ID的物品（包括NBT变体）
-        long total = 0;
-        for (Map.Entry<String, Long> entry : storageItems.entrySet()) {
-            String key = entry.getKey();
-            if (StorageUtils.getBaseItemId(key).equals(itemId)) {
-                long count = entry.getValue();
-                if (count >= Integer.MAX_VALUE - total) return Integer.MAX_VALUE;
-                total += count;
-            }
-        }
-        return (int) Long.min(Integer.MAX_VALUE, total);
+        return canonicalKeys.amount(StorageUtils.getItemId(item));
+    }
+
+    private void cacheVariant(String id, ItemStack stack) {
+        CompoundTag tag = stack.getTag().copy();
+        nbtDataCache.put(id, tag);
+        canonicalKeys.add(id, stack.getItem(), tag);
     }
 
     public int canStorageAmount(ItemStack itemStack) {
-        String itemId = StorageUtils.getNbtItemId(itemStack);
+        String itemId = storageKey(itemStack);
         long a = storageItems.getOrDefault(itemId, 0L);
         if (a == 0L) {
             return Integer.MAX_VALUE;
@@ -110,30 +127,30 @@ public abstract class ChestHandler implements ItemHandler {
      */
     public int addItem(ItemStack itemStack) {
         if (itemStack.isEmpty()) return 0;
-        String itemId = StorageUtils.getNbtItemId(itemStack);
+        String itemId = storageKey(itemStack);
         int count = itemStack.getCount();
 
         // 如果是新的NBT物品，保存NBT数据
         if (itemStack.hasTag() && !nbtDataCache.containsKey(itemId)) {
-            nbtDataCache.put(itemId, itemStack.getTag().copy());
+            cacheVariant(itemId, itemStack);
         }
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
             long remainingSpaces = Long.MAX_VALUE - storageCount;
             if (remainingSpaces >= itemStack.getCount()) {
-                storageItems.replace(itemId, storageCount + itemStack.getCount());
+                setStoredAmount(itemId, storageCount + itemStack.getCount());
                 itemStack.setCount(0);
                 onItemChanged(itemId, false);
                 return count;
             } else {
-                storageItems.replace(itemId, Long.MAX_VALUE);
+                setStoredAmount(itemId, Long.MAX_VALUE);
                 itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
                 return (int) remainingSpaces;
             }
         } else {
-            storageItems.put(itemId, (long) itemStack.getCount());
+            setStoredAmount(itemId, (long) itemStack.getCount());
             itemStack.setCount(0);
             onItemChanged(itemId, true);
             return count;
@@ -144,21 +161,21 @@ public abstract class ChestHandler implements ItemHandler {
      * @return 成功进入的
      */
     public long addItem(String itemId, long count) {
-        if (itemId.equals("minecraft:air") || count == 0) return 0L;
+        if (itemId.equals("minecraft:air") || count <= 0) return 0L;
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
             long remainingSpaces = Long.MAX_VALUE - storageCount;
             if (remainingSpaces >= count) {
-                storageItems.replace(itemId, storageCount + count);
+                setStoredAmount(itemId, storageCount + count);
                 onItemChanged(itemId, false);
                 return count;
             } else {
-                storageItems.replace(itemId, Long.MAX_VALUE);
-                onItemChanged(itemId, false);
+                setStoredAmount(itemId, Long.MAX_VALUE);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
                 return remainingSpaces;
             }
         } else {
-            storageItems.put(itemId, count);
+            setStoredAmount(itemId, count);
             onItemChanged(itemId, true);
             return count;
         }
@@ -172,35 +189,35 @@ public abstract class ChestHandler implements ItemHandler {
      */
     public void fillItemStack(ItemStack itemStack, int count) {
         if (itemStack.isEmpty() || count == 0) return;
-        String itemId = StorageUtils.getNbtItemId(itemStack);
+        String itemId = storageKey(itemStack);
 
         // 如果是新的NBT物品，保存NBT数据
         if (itemStack.hasTag() && !nbtDataCache.containsKey(itemId) && count < 0) {
-            nbtDataCache.put(itemId, itemStack.getTag().copy());
+            cacheVariant(itemId, itemStack);
         }
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
             long remainingSpaces = Long.MAX_VALUE - storageCount;
             if (count >= storageCount) {
-                storageItems.remove(itemId);
+                setStoredAmount(itemId, 0L);
                 if (nbtDataCache.containsKey(itemId)) {
                     nbtDataCache.remove(itemId);
                 }
                 itemStack.setCount(itemStack.getCount() + (int) storageCount);
                 onItemChanged(itemId, true);
-            } else if (remainingSpaces < -count) {
-                storageItems.replace(itemId, Long.MAX_VALUE);
+            } else if (remainingSpaces < -(long) count) {
+                setStoredAmount(itemId, Long.MAX_VALUE);
                 itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(itemId, false);
+                if (remainingSpaces > 0) onItemChanged(itemId, false);
             } else {
-                storageItems.replace(itemId, storageCount - count);
+                setStoredAmount(itemId, storageCount - count);
                 itemStack.setCount(itemStack.getCount() + count);
                 onItemChanged(itemId, false);
             }
         } else {
             if (count < 0) {
-                storageItems.put(itemId, (long) -count);
+                setStoredAmount(itemId, -(long) count);
                 itemStack.setCount(itemStack.getCount() + count);
                 onItemChanged(itemId, true);
             }
@@ -214,10 +231,10 @@ public abstract class ChestHandler implements ItemHandler {
         if (!storageItems.containsKey(itemId) || itemId.equals("minecraft:air") || count == 0) return ItemStack.EMPTY;
         long storageCount = storageItems.get(itemId);
         if (count < storageCount) {
-            storageItems.replace(itemId, storageCount - count);
+            setStoredAmount(itemId, storageCount - count);
             onItemChanged(itemId, false);
         } else {
-            storageItems.remove(itemId);
+            setStoredAmount(itemId, 0L);
             count = (int) storageCount;
             onItemChanged(itemId, true);
         }
@@ -244,10 +261,10 @@ public abstract class ChestHandler implements ItemHandler {
         count = Integer.min(count, itemStack.getMaxStackSize());
         long storageCount = storageItems.get(itemId);
         if (count < storageCount) {
-            storageItems.replace(itemId, storageCount - count);
+            setStoredAmount(itemId, storageCount - count);
             onItemChanged(itemId, false);
         } else {
-            storageItems.remove(itemId);
+            setStoredAmount(itemId, 0L);
             count = (int) storageCount;
             onItemChanged(itemId, true);
         }
@@ -271,10 +288,10 @@ public abstract class ChestHandler implements ItemHandler {
         int count = half ? (itemStack.getMaxStackSize() + 1) / 2 : itemStack.getMaxStackSize();
         long storageCount = storageItems.get(itemId);
         if (count < storageCount) {
-            storageItems.replace(itemId, storageCount - count);
+            setStoredAmount(itemId, storageCount - count);
             onItemChanged(itemId, false);
         } else {
-            storageItems.remove(itemId);
+            setStoredAmount(itemId, 0L);
             count = (int) storageCount;
             onItemChanged(itemId, true);
         }
@@ -294,14 +311,14 @@ public abstract class ChestHandler implements ItemHandler {
 
     public void removeItem(ItemStack itemStack) {
         if (itemStack.isEmpty()) return;
-        String itemId = StorageUtils.getNbtItemId(itemStack);
+        String itemId = storageKey(itemStack);
         if (!storageItems.containsKey(itemId)) return;
         long storageCount = storageItems.get(itemId);
         if (itemStack.getCount() < storageCount) {
-            storageItems.replace(itemId, storageCount - itemStack.getCount());
+            setStoredAmount(itemId, storageCount - itemStack.getCount());
             onItemChanged(itemId, false);
         } else {
-            storageItems.remove(itemId);
+            setStoredAmount(itemId, 0L);
             if (nbtDataCache.containsKey(itemId)) {
                 nbtDataCache.remove(itemId);
             }
@@ -310,13 +327,13 @@ public abstract class ChestHandler implements ItemHandler {
     }
 
     public void removeItem(String itemId, long count) {
-        if (!storageItems.containsKey(itemId)) return;
+        if (count <= 0 || !storageItems.containsKey(itemId)) return;
         long storageCount = storageItems.get(itemId);
         if (count < storageCount) {
-            storageItems.replace(itemId, storageCount - count);
+            setStoredAmount(itemId, storageCount - count);
             onItemChanged(itemId, false);
         } else {
-            storageItems.remove(itemId);
+            setStoredAmount(itemId, 0L);
             if (nbtDataCache.containsKey(itemId)) {
                 nbtDataCache.remove(itemId);
             }
@@ -335,48 +352,39 @@ public abstract class ChestHandler implements ItemHandler {
 
     @Override
     public @NotNull ItemStack getStackInSlot(int slot) {
-        //System.out.println(slot);
-        if (slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
-        String itemKey = itemKeys[slot - 27];
-        ItemStack itemStack = slotItemTemp[slot - 27].copy();
-        itemStack.setCount((int) Math.min(Integer.MAX_VALUE, storageItems.get(itemKey)));
-
-        // 恢复NBT数据（如果是NBT物品）
-        if (itemKey.contains("#") && nbtDataCache.containsKey(itemKey)) {
-            Tag nbtData = nbtDataCache.get(itemKey);
-            if (nbtData instanceof CompoundTag compoundTag) {
-                itemStack.setTag(compoundTag.copy());
-            }
-        }
-
-        return itemStack;
+        String key = itemKeyInSlot(slot);
+        if (key == null) return ItemStack.EMPTY;
+        long count = storageItems.getOrDefault(key, 0L);
+        if (count <= 0) return ItemStack.EMPTY;
+        ItemStack stack = getItemTemplate(key, (int) Math.min(Integer.MAX_VALUE, count));
+        return stack;
     }
 
     @Override
     public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) return stack;
-        String itemId = StorageUtils.getNbtItemId(stack);
+        String itemId = storageKey(stack);
         ItemStack remainingStack = ItemStack.EMPTY;
 
         // 如果是新的NBT物品，保存NBT数据
         if (!simulate && stack.hasTag() && !nbtDataCache.containsKey(itemId)) {
-            nbtDataCache.put(itemId, stack.getTag().copy());
+            cacheVariant(itemId, stack);
         }
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
             long remainingSpaces = Long.MAX_VALUE - storageCount;
             if (remainingSpaces >= stack.getCount()) {
-                if (!simulate) storageItems.replace(itemId, storageCount + stack.getCount());
+                if (!simulate) setStoredAmount(itemId, storageCount + stack.getCount());
             } else {
-                if (!simulate) storageItems.replace(itemId, Long.MAX_VALUE);
+                if (!simulate) setStoredAmount(itemId, Long.MAX_VALUE);
                 remainingStack = stack.copy();
                 remainingStack.setCount(stack.getCount() - (int) remainingSpaces);
             }
-            if (!simulate) onItemChanged(itemId, false);
+            if (!simulate && remainingSpaces > 0) onItemChanged(itemId, false);
         } else {
             if (!simulate) {
-                storageItems.put(itemId, (long) stack.getCount());
+                setStoredAmount(itemId, (long) stack.getCount());
                 onItemChanged(itemId, true);
             }
         }
@@ -387,8 +395,8 @@ public abstract class ChestHandler implements ItemHandler {
     @Override
     public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
         if (amount <= 0) return ItemStack.EMPTY;
-        if (slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
-        String itemId = itemKeys[slot - 27];
+        String itemId = itemKeyInSlot(slot);
+        if (itemId == null || amount <= 0) return ItemStack.EMPTY;
         if (!storageItems.containsKey(itemId)) return ItemStack.EMPTY;
         ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemId), 1);
         if (nbtDataCache.get(itemId) instanceof CompoundTag itemTag) itemStack.setTag(itemTag.copy());
@@ -396,12 +404,12 @@ public abstract class ChestHandler implements ItemHandler {
         long storageCount = storageItems.get(itemId);
         if (count < storageCount) {
             if (!simulate) {
-                storageItems.replace(itemId, storageCount - count);
+                setStoredAmount(itemId, storageCount - count);
                 onItemChanged(itemId, false);
             }
         } else {
             if (!simulate) {
-                storageItems.remove(itemId);
+                setStoredAmount(itemId, 0L);
                 if (nbtDataCache.containsKey(itemId)) {
                     nbtDataCache.remove(itemId);
                 }

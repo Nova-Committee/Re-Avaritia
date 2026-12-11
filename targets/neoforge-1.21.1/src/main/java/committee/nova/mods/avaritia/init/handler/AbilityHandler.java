@@ -40,7 +40,8 @@ import net.neoforged.neoforge.event.entity.living.ArmorHurtEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import java.util.*;
 
@@ -56,30 +57,57 @@ import static net.minecraft.world.entity.EquipmentSlot.*;
 @EventBusSubscriber(modid = Const.MOD_ID)
 public class AbilityHandler {
 
-    public static final Set<String> entitiesWithHelmets = new HashSet<>();
-    public static final Set<String> entitiesWithLeggings = new HashSet<>();
-    public static final Set<String> entitiesWithBoots = new HashSet<>();
-    public static final Set<String> entitiesWithHands = new HashSet<>();
+    private static final AttributeModifier BOOT_STEP = new AttributeModifier(Const.rl("avaritia_boots"), 1.0625F - 0.6F, AttributeModifier.Operation.ADD_VALUE);
+    private static final AbilityState SERVER = new AbilityState();
+    private static final AbilityState CLIENT = new AbilityState();
+
+    private static final class AbilityState {
+        final Set<UUID> helmets = new HashSet<>();
+        final Set<UUID> leggings = new HashSet<>();
+        final Set<UUID> boots = new HashSet<>();
+        final Set<UUID> hands = new HashSet<>();
+
+        void clear() {
+            helmets.clear();
+            leggings.clear();
+            boots.clear();
+            hands.clear();
+        }
+    }
+
+    public static void clearClientState() {
+        CLIENT.clear();
+    }
+
+    private static AbilityState state(Player player) {
+        return player.level().isClientSide ? CLIENT : SERVER;
+    }
+
+    @SubscribeEvent
+    public static void serverStopping(ServerStoppingEvent event) {
+        SERVER.clear();
+    }
+
+
     private static final ResourceLocation FLIGHT_MODIFIER = Const.rl("infinity_chest_flight");
     private static final Set<Integer> ARMORED_HORSES = new HashSet<>();
 
     @SubscribeEvent
-    public static void updateAbilities(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof Player player) {
-            String key = player.getGameProfile().getName() + ":" + player.level().isClientSide;
+    public static void updateAbilities(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        UUID key = player.getUUID();
 
-            boolean hasHelmet = isPlayerWearing(player, HEAD, item -> item instanceof InfinityArmorItem);
-            boolean hasChest = isPlayerWearing(player, CHEST, item -> item instanceof InfinityArmorItem);
-            boolean hasLeggings = isPlayerWearing(player, LEGS, item -> item instanceof InfinityArmorItem);
-            boolean hasBoots = isPlayerWearing(player, FEET, item -> item instanceof InfinityArmorItem);
+        boolean hasHelmet = isPlayerWearing(player, HEAD, item -> item instanceof InfinityArmorItem);
+        boolean hasChest = isPlayerWearing(player, CHEST, item -> item instanceof InfinityArmorItem);
+        boolean hasLeggings = isPlayerWearing(player, LEGS, item -> item instanceof InfinityArmorItem);
+        boolean hasBoots = isPlayerWearing(player, FEET, item -> item instanceof InfinityArmorItem);
 
 
-            handleHelmetStateChange(player, key, hasHelmet);
-            handleChestStateChange(player, hasChest);
-            handleLeggingsStateChange(player, key, hasLeggings);
-            handleBootsStateChange(player, key, hasBoots);
+        handleHelmetStateChange(player, key, hasHelmet);
+        handleChestStateChange(player, hasChest);
+        handleLeggingsStateChange(player, key, hasLeggings);
+        handleBootsStateChange(player, key, hasBoots);
 
-        }
     }
 
     private static void handleChestStateChange(Player player, boolean hasChest) {
@@ -88,14 +116,19 @@ public class AbilityHandler {
         updateFlightModifier(flight, hasChest, personalFlight);
         if (hasChest && !player.level().isClientSide) {
             boolean clearOmens = ModConfig.infinityChestplateClearsOmens.get();
-            for (MobEffectInstance potion : List.copyOf(player.getActiveEffects())) {
+            List<MobEffectInstance> removed = null;
+            for (MobEffectInstance potion : player.getActiveEffects()) {
                 var effect = potion.getEffect();
                 boolean isOmen = effect.equals(MobEffects.BAD_OMEN)
                         || effect.equals(MobEffects.RAID_OMEN)
                         || effect.equals(MobEffects.TRIAL_OMEN);
                 if (!effect.value().isBeneficial() && (clearOmens || !isOmen)) {
-                    player.removeEffect(effect);
+                    if (removed == null) removed = new ArrayList<>();
+                    removed.add(potion);
                 }
+            }
+            if (removed != null) {
+                for (MobEffectInstance potion : removed) player.removeEffect(potion.getEffect());
             }
         }
     }
@@ -115,47 +148,54 @@ public class AbilityHandler {
         }
     }
 
-    private static void handleHelmetStateChange(Player player, String key, boolean hasHelmet) {
+    private static void handleHelmetStateChange(Player player, UUID key, boolean hasHelmet) {
         if (hasHelmet) {
-            if (entitiesWithHelmets.contains(key)) {
+            if (state(player).helmets.contains(key)) {
                 player.setAirSupply(300);
                 player.getFoodData().setFoodLevel(20);
                 player.getFoodData().setSaturation(20f);
-                if (ModConfig.InfinityArmorNightVision.get()) {
-                    MobEffectInstance nv = player.getEffect(MobEffects.NIGHT_VISION);
-                    if (nv == null) {
-                        nv = new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, false, false);
-                        player.addEffect(nv);
+                if (!player.level().isClientSide && ModConfig.InfinityArmorNightVision.get()) {
+                    MobEffectInstance effect = player.getEffect(MobEffects.NIGHT_VISION);
+                    if (effect == null || (effect.getDuration() >= 0 && effect.getDuration() <= 220)) {
+                        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 320, 0, false, false));
                     }
-                    nv.duration = 300;
                 }
             } else {
-                entitiesWithHelmets.add(key);
+                state(player).helmets.add(key);
             }
         } else {
-            entitiesWithHelmets.remove(key);
+            state(player).helmets.remove(key);
         }
     }
 
-    private static void handleLeggingsStateChange(Player player, String key, boolean hasLeggings) {
+    private static void handleLeggingsStateChange(Player player, UUID key, boolean hasLeggings) {
         if (hasLeggings) {
-            if (entitiesWithLeggings.contains(key)) {
+            if (state(player).leggings.contains(key)) {
                 if (player.isOnFire()) {
                     player.clearFire();
                     player.fireImmune();
                 }
             } else {
-                entitiesWithLeggings.add(key);
+                state(player).leggings.add(key);
             }
         } else {
-            entitiesWithLeggings.remove(key);
+            state(player).leggings.remove(key);
         }
     }
 
-    private static void handleBootsStateChange(Player player, String key, boolean hasBoots) {
+    private static void handleBootsStateChange(Player player, UUID key, boolean hasBoots) {
+        AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) {
+            AttributeModifier current = step.getModifier(BOOT_STEP.id());
+            if (hasBoots && (current == null || current.amount() != BOOT_STEP.amount()
+                    || current.operation() != BOOT_STEP.operation())) {
+                step.addOrUpdateTransientModifier(BOOT_STEP);
+            } else if (!hasBoots && current != null) {
+                step.removeModifier(BOOT_STEP.id());
+            }
+        }
         if (hasBoots) {
-            if (entitiesWithBoots.contains(key)) {
-                Objects.requireNonNull(player.getAttribute(Attributes.STEP_HEIGHT)).addOrUpdateTransientModifier(new AttributeModifier(Const.rl("avaritia_boots"), 1.0625F - 0.6F, AttributeModifier.Operation.ADD_VALUE));
+            if (state(player).boots.contains(key)) {
                 boolean flying = player.getAbilities().flying;
                 boolean swimming = player.isInWater();
                 boolean sneaking = player.isCrouching();
@@ -182,17 +222,16 @@ public class AbilityHandler {
                 }
 
             } else {
-                entitiesWithBoots.add(key);
+                state(player).boots.add(key);
             }
         } else {
-            Objects.requireNonNull(player.getAttribute(Attributes.STEP_HEIGHT)).removeModifier(Const.rl("avaritia_boots"));
-            entitiesWithBoots.remove(key);
+            state(player).boots.remove(key);
         }
     }
 
-    private static void handleHandItemChange(Player player, String key, ItemStack itemStack) {
+    private static void handleHandItemChange(Player player, UUID key, ItemStack itemStack) {
         if (player.getMainHandItem().is(itemStack.getItem()) || player.getOffhandItem().is(itemStack.getItem())) {
-            if (entitiesWithHands.contains(key)) {
+            if (state(player).hands.contains(key)) {
 
             }
 
@@ -204,7 +243,7 @@ public class AbilityHandler {
     @SubscribeEvent
     public static void jumpBoost(LivingEvent.LivingJumpEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity instanceof Player player && entitiesWithBoots.contains(player.getGameProfile().getName() + ":" + player.level().isClientSide) && player.isSprinting())
+        if (entity instanceof Player player && state(player).boots.contains(player.getUUID()) && player.isSprinting())
             player.setDeltaMovement(player.getDeltaMovement().add(0F, 0.305F, 0F));
     }
 
@@ -267,10 +306,10 @@ public class AbilityHandler {
 
 
     private static void stripAbilities(Player player) {
-        String key = player.getGameProfile().getName() + ":" + player.level().isClientSide;
-        entitiesWithHelmets.remove(key);
-        entitiesWithLeggings.remove(key);
-        entitiesWithBoots.remove(key);
+        UUID key = player.getUUID();
+        state(player).helmets.remove(key);
+        state(player).leggings.remove(key);
+        state(player).boots.remove(key);
     }
 
 }

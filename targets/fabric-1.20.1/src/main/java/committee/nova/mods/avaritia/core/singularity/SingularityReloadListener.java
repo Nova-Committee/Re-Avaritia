@@ -266,8 +266,9 @@ public class SingularityReloadListener extends SimpleJsonResourceReloadListener 
     }
 
     private void onSingularitiesReloaded(Map<ResourceLocation, Singularity> singularities) {
-        InfinityCatalystCraftRecipe.INGREDIENTS_LOADED.clear();
-        EternalSingularityCraftRecipe.INGREDIENTS_LOADED.clear();
+        committee.nova.mods.avaritia.util.SingularityTemplates.invalidate();
+        InfinityCatalystCraftRecipe.invalidate();
+        EternalSingularityCraftRecipe.invalidate();
         SingularityEvent.post(new SingularityEvent.Reload(singularities));
     }
 

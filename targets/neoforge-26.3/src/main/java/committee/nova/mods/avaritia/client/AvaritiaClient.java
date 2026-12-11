@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.client;
 
+import committee.nova.mods.avaritia.init.handler.AbilityHandler;
+import committee.nova.mods.avaritia.api.iface.IDataReceiver;
 import net.minecraft.world.entity.EntityTypes;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.Res;
@@ -58,6 +60,7 @@ import committee.nova.mods.avaritia.common.entity.GapingVoidEntity;
 import committee.nova.mods.avaritia.common.net.C2SElytraSpeedUpPacket;
 import committee.nova.mods.avaritia.common.net.C2SOpenRingPacket;
 import committee.nova.mods.avaritia.common.net.ClientPacketProxy;
+import committee.nova.mods.avaritia.compat.ClientRecipeMaps;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -94,6 +97,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -122,6 +126,11 @@ import java.util.Set;
  */
 @EventBusSubscriber(modid = Const.MOD_ID, value = Dist.CLIENT)
 public class AvaritiaClient {
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        AbilityHandler.clearClientState();
+    }
+
     public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(id("categories"));
     public static final KeyMapping CONFIG_KEY = new KeyMapping("key.avaritia.config", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, KEY_CATEGORY);
     public static final KeyMapping FILTER_KEY = new KeyMapping("key.avaritia.filter", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, KEY_CATEGORY);
@@ -286,6 +295,12 @@ public class AvaritiaClient {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         ClientPacketProxy.infinityRingOpen = InfinityRingControlScreen::open;
+        ClientPacketProxy.compressorRecipe = ClientRecipeMaps::compressorRecipe;
+        ClientPacketProxy.screenData = tag -> {
+            if (Minecraft.getInstance().gui.screen() instanceof IDataReceiver receiver) {
+                receiver.receive(tag);
+            }
+        };
         ClientPacketProxy.infinityRingSpawn = InfinityRingControlScreen::acceptSpawn;
         ClientPacketProxy.updateDimensions = InfinityRingControlScreen::applyKnownLevels;
         ClientPacketProxy.neutronRingOpen = NeutronRingManageScreen::open;

@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.net;
 
+import committee.nova.mods.avaritia.common.menu.InfinityClockMenu;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.item.misc.InfinityClockTimes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -33,7 +34,7 @@ public record C2SSetTimePacket(int time) implements CustomPacketPayload {
         @Override
         public void handle(@NotNull C2SSetTimePacket packet, IPayloadContext context) {
             context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player)  {
+                if (context.player() instanceof ServerPlayer player && InfinityClockMenu.canSetTime(player, packet.time())) {
                     var server = player.level().getServer();
                     // 1.21.11 keeps day time per level, so every level is aligned directly
                     // (26.1 de-duplicated by the shared WorldClock instead).

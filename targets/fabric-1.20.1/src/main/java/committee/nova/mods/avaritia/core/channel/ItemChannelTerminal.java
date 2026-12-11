@@ -31,7 +31,7 @@ public class ItemChannelTerminal implements IChannelTerminal {
         this.slotID = slotID;
         this.terminal = itemStack;
         CompoundTag nbt = itemStack.getOrCreateTag();
-        this.terminalOwner = nbt.getUUID("owner");
+        this.terminalOwner = nbt.hasUUID("owner") ? nbt.getUUID("owner") : playerInventory.player.getUUID();
     }
 
     @Override
@@ -47,11 +47,24 @@ public class ItemChannelTerminal implements IChannelTerminal {
         CompoundTag channel = nbt.getCompound("channel");
         int channelId = channel.getInt("channelID");
         UUID channelOwner = channel.getUUID("channelOwner");
+        return getBoundInfo(channelOwner, channelId, channel.getString("generation"));
+    }
+
+    private @Nullable ChannelInfo getBoundInfo(UUID channelOwner, int channelId, String generation) {
+        if (inventory.player instanceof ServerPlayer) {
+            ServerChannelManager manager = ServerChannelManager.getInstance();
+            if (manager == null || manager.getBoundChannel(channelOwner, channelId, generation).isRemoved()) return null;
+        }
         return new ChannelInfo(channelOwner, channelId);
     }
 
     @Override
     public void setChannel(UUID channelOwner, int channelId) {
+        if (!(inventory.player instanceof ServerPlayer)) return;
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        if (manager == null) return;
+        ServerChannel resolved = manager.getChannel(channelOwner, channelId);
+        if (resolved.isRemoved()) return;
         CompoundTag nbt = terminal.getOrCreateTag();
         CompoundTag channel;
         if (nbt.contains("channel")) channel = nbt.getCompound("channel");
@@ -61,6 +74,9 @@ public class ItemChannelTerminal implements IChannelTerminal {
         }
         channel.putUUID("channelOwner", channelOwner);
         channel.putInt("channelID", channelId);
+        String generation = resolved.generation();
+        if (generation.isEmpty()) channel.remove("generation");
+        else channel.putString("generation", generation);
         ServerChannelManager.sendChannelSet((ServerPlayer) inventory.player, terminalOwner, channelOwner, channelId);
     }
 

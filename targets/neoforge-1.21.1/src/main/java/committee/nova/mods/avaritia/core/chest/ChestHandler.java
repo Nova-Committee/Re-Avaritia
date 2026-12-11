@@ -12,20 +12,22 @@ import java.util.HashMap;
  */
 public abstract class ChestHandler implements IItemHandler {
     public final HashMap<ItemSuper, Long> storageItems = new HashMap<>();
-    private ItemSuper[] slotItemTemp = {ItemSuper.EMPTY};
-    private String[] itemKeys = new String[]{};
+    private final HashMap<ItemSuper, ItemSuper> canonicalKeys = new HashMap<>();
+    private ItemSuper[] indexedItems;
 
     public ChestHandler() {}
 
     public abstract boolean isRemoved();
 
-    public void onItemChanged(ItemSuper itemId, boolean listChanged) {
-        if (listChanged) updateItemKeys();
+    public void onItemChanged(ItemSuper item, boolean listChanged) {
+        if (listChanged) indexedItems = null;
     }
 
+    /** Rebuilds indexes after loading a complete file or applying a client snapshot. */
     public void updateItemKeys() {
-        itemKeys = storageItems.keySet().stream().map(ItemSuper::toString).toArray(String[]::new);
-        slotItemTemp = storageItems.keySet().toArray(ItemSuper[]::new);
+        canonicalKeys.clear();
+        storageItems.keySet().forEach(item -> canonicalKeys.put(item, item));
+        indexedItems = null;
     }
 
     public boolean hasItem(ItemSuper item) {
@@ -34,205 +36,63 @@ public abstract class ChestHandler implements IItemHandler {
 
     @Nullable
     public ItemSuper resolveStoredItem(ItemSuper requested) {
-        if (requested == null) {
-            return null;
-        }
-        for (ItemSuper stored : storageItems.keySet()) {
-            if (stored.equals(requested)) {
-                return stored;
-            }
-        }
-        return null;
+        return canonicalKeys.get(requested);
     }
 
-    public int canStorageAmount(ItemStack itemStack) {
-        long a = storageItems.getOrDefault(ItemSuper.of(itemStack), 0L);
-        if (a == 0L) {
-            return Integer.MAX_VALUE;
-        }
-        return (int) Math.min(Integer.MAX_VALUE, Long.MAX_VALUE - a);
+    public int canStorageAmount(ItemStack stack) {
+        return (int) Math.min(Integer.MAX_VALUE, Long.MAX_VALUE - amount(ItemSuper.lookup(stack)));
     }
 
-    public boolean canStorageItem(ItemStack itemStack) {
-        if (storageItems.containsKey(ItemSuper.of(itemStack))) {
-            return storageItems.get(ItemSuper.of(itemStack)) < Long.MAX_VALUE;
-        } else return true;
+    public boolean canStorageItem(ItemStack stack) {
+        return amount(ItemSuper.lookup(stack)) < Long.MAX_VALUE;
     }
 
-    /**
-     * @param itemStack 会被修改，塞不进去会有余，
-     */
-    public void addItem(ItemStack itemStack) {
-        var itemSuper = ItemSuper.of(itemStack);
-        if (itemStack.isEmpty() || itemSuper == null || itemSuper.getStack().isEmpty()) return;
-        if (storageItems.containsKey(itemSuper)) {
-            long storageCount = storageItems.get(itemSuper);
-            long remainingSpaces = Long.MAX_VALUE - storageCount;
-            if (remainingSpaces >= itemStack.getCount()) {
-                var actionItemSuper = itemSuper.copyWithCount(storageCount + itemStack.getCount());
-                storageItems.replace(actionItemSuper, storageCount + itemStack.getCount());
-                itemStack.setCount(0);
-                onItemChanged(actionItemSuper, false);
-            } else {
-                var actionItemSuper = itemSuper.copyWithCount(Long.MAX_VALUE);
-                storageItems.replace(actionItemSuper, Long.MAX_VALUE);
-                itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(actionItemSuper, false);
-            }
+    public void addItem(ItemStack stack) {
+        stack.shrink((int) insertStack(stack, false));
+    }
+
+    public long addItem(ItemSuper item, long count) {
+        if (item == null || item.isEmpty() || count <= 0) return 0L;
+        ItemSuper canonical = resolveStoredItem(item);
+        long before = amount(canonical);
+        long inserted = Math.min(count, Long.MAX_VALUE - before);
+        if (inserted > 0) store(canonical == null ? item : canonical, before, before + inserted);
+        return inserted;
+    }
+
+    public void fillItemStack(ItemStack stack, int count) {
+        if (stack.isEmpty() || count == 0) return;
+        if (count < 0) {
+            ItemSuper item = resolveStoredItem(ItemSuper.lookup(stack));
+            if (item == null) item = ItemSuper.of(stack);
+            stack.shrink((int) addItem(item, -(long) count));
         } else {
-            var actionItemSuper = itemSuper.copyWithCount(itemStack.getCount());
-            storageItems.put(actionItemSuper, (long) itemStack.getCount());
-            itemStack.setCount(0);
-            onItemChanged(actionItemSuper, true);
+            stack.grow((int) extract(ItemSuper.lookup(stack), count, false));
         }
     }
 
-    /**
-     * @return 成功进入的
-     */
-    public long addItem(ItemSuper itemSuper, long count) {
-        if (itemSuper == null || itemSuper.getStack().isEmpty() || count <= 0) return 0L;
-        if (storageItems.containsKey(itemSuper)) {
-            long storageCount = storageItems.get(itemSuper);
-            long remainingSpaces = Long.MAX_VALUE - storageCount;
-            if (remainingSpaces >= count) {
-                var actionItemSuper = itemSuper.copyWithCount(storageCount + count);
-                storageItems.replace(actionItemSuper, storageCount + count);
-                onItemChanged(actionItemSuper, false);
-                return count;
-            } else {
-                var actionItemSuper = itemSuper.copyWithCount(Long.MAX_VALUE);
-                storageItems.replace(actionItemSuper, Long.MAX_VALUE);
-                onItemChanged(actionItemSuper, false);
-                return remainingSpaces;
-            }
-        } else {
-            var actionItemSuper = itemSuper.copyWithCount(count);
-            storageItems.put(actionItemSuper, count);
-            onItemChanged(actionItemSuper, true);
-            return count;
-        }
+    public ItemStack takeItem(ItemSuper item, int count) {
+        if (item == null || item.isEmpty() || count <= 0) return ItemStack.EMPTY;
+        int extracted = (int) extract(item, count, false);
+        return extracted == 0 ? ItemStack.EMPTY : item.stackWithCount(extracted);
     }
 
-    /**
-     * 填充物品叠堆，不限制数量。
-     *
-     * @param itemStack 要填充的物品
-     * @param count     要填充的数量，负数为扣除。
-     */
-    public void fillItemStack(ItemStack itemStack, int count) {
-        var itemSuper = ItemSuper.of(itemStack);
-        if (itemStack.isEmpty() || itemSuper == null || count == 0) return;
-        if (storageItems.containsKey(itemSuper)) {
-            long storageCount = storageItems.get(itemSuper);
-            long remainingSpaces = Long.MAX_VALUE - storageCount;
-            if (count >= storageCount) {
-                storageItems.remove(itemSuper);
-                itemStack.setCount(itemStack.getCount() + (int) storageCount);
-                onItemChanged(itemSuper, true);
-            } else if (remainingSpaces < -count) {
-                var actionItemSuper = itemSuper.copyWithCount(Long.MAX_VALUE);
-                storageItems.replace(actionItemSuper, Long.MAX_VALUE);
-                itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                onItemChanged(actionItemSuper, false);
-            } else {
-                var actionItemSuper = itemSuper.copyWithCount(storageCount - count);
-                storageItems.replace(actionItemSuper, storageCount - count);
-                itemStack.setCount(itemStack.getCount() + count);
-                onItemChanged(actionItemSuper, false);
-            }
-        } else {
-            if (count < 0) {
-                var actionItemSuper = itemSuper.copyWithCount(-count);
-                storageItems.put(actionItemSuper, (long) -count);
-                itemStack.setCount(itemStack.getCount() + count);
-                onItemChanged(actionItemSuper, true);
-            }
-        }
+    public ItemStack saveTakeItem(ItemSuper item, int count) {
+        return item == null ? ItemStack.EMPTY : takeItem(item, Math.min(count, item.maxStackSize()));
     }
 
-    /**
-     * 获取物品，但不限制数量。
-     */
-    public ItemStack takeItem(ItemSuper itemSuper, int count) {
-        if (itemSuper == null || !storageItems.containsKey(itemSuper) || itemSuper.getStack().isEmpty() || count <= 0) return ItemStack.EMPTY;
-        long storageCount = storageItems.get(itemSuper);
-        if (count < storageCount) {
-            var actionItemSuper = itemSuper.copyWithCount(storageCount -count);
-            storageItems.replace(actionItemSuper, storageCount - count);
-            onItemChanged(actionItemSuper, false);
-        } else {
-            storageItems.remove(itemSuper);
-            count = (int) storageCount;
-            onItemChanged(itemSuper, true);
-        }
-        return itemSuper.getStack().copyWithCount(count);
+    public ItemStack saveTakeItem(ItemSuper item, boolean half) {
+        if (item == null) return ItemStack.EMPTY;
+        int maximum = item.maxStackSize();
+        return takeItem(item, half ? (maximum + 1) / 2 : maximum);
     }
 
-    /**
-     * 获取物品，数量限制在叠堆最大值。
-     */
-    public ItemStack saveTakeItem(ItemSuper itemSuper, int count) {
-        if (itemSuper == null || !storageItems.containsKey(itemSuper) || itemSuper.getStack().isEmpty() || count <= 0) return ItemStack.EMPTY;
-        ItemStack itemStack = itemSuper.getStack();
-        count = Integer.min(count, itemStack.getMaxStackSize());
-        long storageCount = storageItems.get(itemSuper);
-        if (count < storageCount) {
-            var actionItemSuper = itemSuper.copyWithCount(storageCount -count);
-            storageItems.replace(actionItemSuper, storageCount - count);
-            onItemChanged(actionItemSuper, false);
-        } else {
-            storageItems.remove(itemSuper);
-            count = (int) storageCount;
-            onItemChanged(itemSuper, true);
-        }
-        itemStack.setCount(count);
-        return itemStack;
+    public void removeItem(ItemStack stack) {
+        if (!stack.isEmpty()) extract(ItemSuper.lookup(stack), stack.getCount(), false);
     }
 
-    public ItemStack saveTakeItem(ItemSuper itemSuper, boolean half) {
-        if (!storageItems.containsKey(itemSuper)) return ItemStack.EMPTY;
-        ItemStack itemStack = itemSuper.getStack();
-        int count = half ? (itemStack.getMaxStackSize() + 1) / 2 : itemStack.getMaxStackSize();
-        long storageCount = storageItems.get(itemSuper);
-        if (count < storageCount) {
-            var actionItemSuper = itemSuper.copyWithCount(storageCount -count);
-            storageItems.replace(actionItemSuper, storageCount - count);
-            onItemChanged(actionItemSuper, false);
-        } else {
-            storageItems.remove(itemSuper);
-            count = (int) storageCount;
-            onItemChanged(itemSuper, true);
-        }
-        itemStack.setCount(count);
-        return itemStack;
-    }
-
-    public void removeItem(ItemStack itemStack) {
-        var itemSuper = ItemSuper.of(itemStack);
-        if (itemStack.isEmpty() || itemSuper == null) return;
-        if (!storageItems.containsKey(itemSuper)) return;
-        long storageCount = storageItems.get(itemSuper);
-        if (itemStack.getCount() < storageCount) {
-            var actionItemSuper = itemSuper.copyWithCount(storageCount - itemStack.getCount());
-            storageItems.replace(actionItemSuper, storageCount - itemStack.getCount());
-            onItemChanged(actionItemSuper, false);
-        } else {
-            storageItems.remove(itemSuper);
-            onItemChanged(itemSuper, true);
-        }
-    }
-
-    public void removeItem(ItemSuper itemSuper, long count) {
-        if (itemSuper == null || count <= 0 || !storageItems.containsKey(itemSuper)) return;
-        long storageCount = storageItems.get(itemSuper);
-        if (count < storageCount) {
-            storageItems.replace(itemSuper, storageCount - count);
-            onItemChanged(itemSuper, false);
-        } else {
-            storageItems.remove(itemSuper);
-            onItemChanged(itemSuper, true);
-        }
+    public void removeItem(ItemSuper item, long count) {
+        if (item != null && count > 0) extract(item, count, false);
     }
 
     public boolean isEmpty() {
@@ -246,72 +106,67 @@ public abstract class ChestHandler implements IItemHandler {
 
     @Override
     public @NotNull ItemStack getStackInSlot(int slot) {
-        if (slot < 27 || slot - 27 >= slotItemTemp.length) return ItemStack.EMPTY;
-        ItemSuper item = slotItemTemp[slot - 27];
-        Long count = storageItems.get(item);
-        if (count == null || count <= 0L) return ItemStack.EMPTY;
-        ItemStack itemStack = item.getStack();
-        itemStack.setCount((int) Math.min(Integer.MAX_VALUE, count));
-        return itemStack;
+        ItemSuper item = itemInSlot(slot);
+        long count = amount(item);
+        return count == 0 ? ItemStack.EMPTY : item.stackWithCount((int) Math.min(Integer.MAX_VALUE, count));
     }
 
     @Override
-    public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack itemStack, boolean simulate) {
-        var itemSuper = ItemSuper.of(itemStack);
-        if (itemStack.isEmpty() || itemSuper == null) return itemStack;
-        ItemStack remainingStack = ItemStack.EMPTY;
-        if (storageItems.containsKey(itemSuper)) {
-            long storageCount = storageItems.get(itemSuper);
-            long remainingSpaces = Long.MAX_VALUE - storageCount;
-            if (remainingSpaces >= itemStack.getCount()) {
-                if (!simulate) {
-                    var actionItemSuper = itemSuper.copyWithCount(storageCount + itemStack.getCount());
-                    storageItems.replace(actionItemSuper, storageCount + itemStack.getCount());
-                    onItemChanged(actionItemSuper, false);
-                }
-            } else {
-                if (!simulate) {
-                    var actionItemSuper = itemSuper.copyWithCount(Long.MAX_VALUE);
-                    storageItems.replace(actionItemSuper, Long.MAX_VALUE);
-                    onItemChanged(actionItemSuper, false);
-                }
-                remainingStack = itemStack.copy();
-                remainingStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-            }
-        } else {
-            if (!simulate) {
-                var actionItemSuper = itemSuper.copyWithCount(itemStack.getCount());
-                storageItems.put(actionItemSuper, (long) itemStack.getCount());
-                onItemChanged(actionItemSuper, true);
-            }
-        }
-        return remainingStack;
+    public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+        int inserted = (int) insertStack(stack, simulate);
+        if (inserted == 0) return stack;
+        return inserted == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - inserted);
     }
-
 
     @Override
     public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (amount <= 0 || slot >= itemKeys.length + 27 || slot < 27) return ItemStack.EMPTY;
-        var itemSuper = slotItemTemp[slot - 27];
-        var itemStack = itemSuper.getStack();
-        if (!storageItems.containsKey(itemSuper)) return ItemStack.EMPTY;
-        int count = Math.min(itemStack.getMaxStackSize(), amount);
-        long storageCount = storageItems.get(itemSuper);
-        if (count < storageCount) {
-            if (!simulate) {
-                var actionItemSuper = itemSuper.copyWithCount(storageCount - count);
-                storageItems.replace(actionItemSuper, storageCount - count);
-                onItemChanged(actionItemSuper, false);
-            }
-        } else {
-            if (!simulate) {
-                storageItems.remove(itemSuper);
-                onItemChanged(itemSuper, true);
-            }
-            count = (int) storageCount;
+        ItemSuper item = itemInSlot(slot);
+        if (item == null || amount <= 0) return ItemStack.EMPTY;
+        int extracted = (int) extract(item, Math.min(item.maxStackSize(), amount), simulate);
+        return extracted == 0 ? ItemStack.EMPTY : item.stackWithCount(extracted);
+    }
+
+    private long insertStack(ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) return 0L;
+        ItemSuper item = resolveStoredItem(ItemSuper.lookup(stack));
+        long before = amount(item);
+        long inserted = Math.min(stack.getCount(), Long.MAX_VALUE - before);
+        if (!simulate && inserted > 0) {
+            if (item == null) item = ItemSuper.of(stack);
+            store(item, before, before + inserted);
         }
-        itemStack.setCount(count);
-        return itemStack;
+        return inserted;
+    }
+
+    private long extract(ItemSuper requested, long count, boolean simulate) {
+        ItemSuper item = resolveStoredItem(requested);
+        long before = amount(item);
+        long extracted = Math.min(count, before);
+        if (!simulate && extracted > 0) store(item, before, before - extracted);
+        return extracted;
+    }
+
+    private long amount(ItemSuper item) {
+        return storageItems.getOrDefault(item, 0L);
+    }
+
+    private void store(ItemSuper item, long before, long amount) {
+        if (amount == 0) {
+            storageItems.remove(item);
+            canonicalKeys.remove(item);
+        } else {
+            storageItems.put(item, amount);
+            if (before == 0) canonicalKeys.put(item, item);
+        }
+        onItemChanged(item, before == 0 || amount == 0);
+    }
+
+    @Nullable
+    private ItemSuper itemInSlot(int slot) {
+        int index = slot - 27;
+        if (index < 0 || index >= storageItems.size()) return null;
+        if (indexedItems == null) indexedItems = storageItems.keySet().toArray(ItemSuper[]::new);
+        return indexedItems[index];
     }
 
     @Override

@@ -11,6 +11,7 @@ import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -88,7 +89,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
         }
 
         if (player instanceof ServerPlayer serverPlayer && chest instanceof ServerChestHandler serverChest) {
-            serverChest.addListener(serverPlayer);
+            serverChest.addListener(serverPlayer, this);
             if (tile != null) tile.startOpen(player);
         }
         chestContainer.refresh(true);
@@ -201,6 +202,12 @@ public class InfinityChestMenu extends AbstractContainerMenu {
 
     /** 仅由已通过载荷守卫的服务端调用。 */
     public void action(ChannelAction action, ItemResource selected) {
+        try (var update = manualStorageUpdate()) {
+            applyStorageAction(action, selected);
+        }
+    }
+
+    private void applyStorageAction(ChannelAction action, ItemResource selected) {
         if (!(player instanceof ServerPlayer) || !canPlayerModify(player)
                 || !contains(selected) && !(selected.isEmpty() && !getCarried().isEmpty())) return;
         ItemAccess cursor = ItemAccess.forPlayerCursor(player, this);
@@ -323,6 +330,12 @@ public class InfinityChestMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType input, Player candidate) {
+        try (var update = manualStorageUpdate()) {
+            applySlotClick(slotId, button, input, candidate);
+        }
+    }
+
+    private void applySlotClick(int slotId, int button, ClickType input, Player candidate) {
         if (slotId >= CONTAINER_SLOT_START) return;
         super.clicked(slotId, button, input, candidate);
     }
@@ -359,7 +372,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     public void removed(Player candidate) {
         super.removed(candidate);
         if (candidate instanceof ServerPlayer serverPlayer) {
-            if (chest instanceof ServerChestHandler serverChest) serverChest.removeListener(serverPlayer);
+            if (chest instanceof ServerChestHandler serverChest) serverChest.removeListener(serverPlayer, this);
             if (tile != null) tile.stopOpen(candidate);
         } else {
             ClientChestManager.getInstance().close(chestContainer);
@@ -387,4 +400,12 @@ public class InfinityChestMenu extends AbstractContainerMenu {
         @Override public boolean mayPickup(Player player) { return false; }
         @Override public int getMaxStackSize() { return 1; }
     }
+    public void refreshStorage(ServerChestHandler handler) {
+        if (handler == chest) chestContainer.refresh(true);
+    }
+
+    private StorageViewers.ManualUpdate manualStorageUpdate() {
+        return chest instanceof ServerChestHandler storage ? storage.manualUpdate() : null;
+    }
+
 }

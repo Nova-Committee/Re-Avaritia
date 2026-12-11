@@ -6,11 +6,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.crafting.RecipeCodecs;
 import committee.nova.mods.avaritia.api.common.crafting.TierInput;
-import committee.nova.mods.avaritia.core.singularity.Singularity;
-import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRecipeSerializers;
-import committee.nova.mods.avaritia.util.SingularityUtils;
+import committee.nova.mods.avaritia.util.SingularityTemplates;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -50,11 +48,7 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
             super.getIngredients().clear();
             if ("default".equals(group)) {
                 super.getIngredients().addAll(originalInputs);
-                SingularityReloadListener.INSTANCE.getAllSingularities()
-                        .values()
-                        .stream()
-                        .filter(Singularity::hasIngredient)
-                        .map(SingularityUtils::getItemForSingularity)
+                SingularityTemplates.get(singularity -> singularity.hasIngredient()).stream().map(ItemStack::copy)
                         .map(Const::getStackIngredient)
                         .forEach(super.getIngredients()::add);
             } else {
@@ -88,53 +82,23 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
      * 以及 originalInputs 中的物品
      */
     private boolean matchesSingularityRecipe(@NotNull TierInput input) {
-        // 获取配料列表（会加载所有奇点）
-        var ingredients = this.getIngredients();
-        if (ingredients.isEmpty()) return false;
-
-        // 统计所有有效的奇点数量
-        var singularities = SingularityReloadListener.INSTANCE.getAllSingularities();
-        if (singularities == null || singularities.isEmpty()) {
+        var templates = SingularityTemplates.get(singularity -> singularity.hasIngredient());
+        int singularityCount = templates.size();
+        if (singularityCount == 0 || !SingularityTemplates.hasExactCount(input.size(), input::getItem,
+                singularityCount + originalInputs.size())) {
             return false;
         }
-
-        // 收集所有有效的奇点对象
-        List<Singularity> validSingularities = singularities.values()
-                .stream()
-                .filter(Singularity::hasIngredient)
-                .toList();
-
-        int singularityCount = validSingularities.size();
-        if (singularityCount == 0) return false;
-
-        // 使用boolean数组追踪哪些奇点已被放置
         boolean[] found = new boolean[singularityCount];
-        int totalInputItems = 0;
-
-        // 收集容器中的所有非空物品
-        List<ItemStack> inputStacks = new ArrayList<>();
-        for (int i = 0; i < input.size(); i++) {
-            ItemStack stack = input.getItem(i);
-            if (!stack.isEmpty()) {
-                inputStacks.add(stack);
-                totalInputItems++;
-            }
-        }
-
-        // 计算期望的总物品数量：奇点数 + originalInputs数
-        int expectedTotalItems = singularityCount + this.originalInputs.size();
-        if (totalInputItems != expectedTotalItems) {
-            return false;
-        }
 
         // 检查每个输入物品：要么匹配奇点，要么匹配 originalInputs
-        for (ItemStack stack : inputStacks) {
+        for (int slot = 0; slot < input.size(); slot++) {
+            ItemStack stack = input.getItem(slot);
+            if (stack.isEmpty()) continue;
             boolean matched = false;
 
             // 首先检查是否与某个奇点匹配
-            for (int i = 0; i < validSingularities.size(); i++) {
-                var singularity = validSingularities.get(i);
-                ItemStack singularityStack = SingularityUtils.getItemForSingularity(singularity);
+            for (int i = 0; i < singularityCount; i++) {
+                ItemStack singularityStack = templates.get(i);
                 if (ItemStack.isSameItemSameComponents(stack, singularityStack)) {
                     // 确保每个奇点只能使用一次
                     if (!found[i]) {
