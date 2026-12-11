@@ -71,6 +71,12 @@ public class ServerChannel extends Channel {
     }
 
     @Override
+    protected void onDirectResourceChange(Object resource) {
+        dirtyCallback.run();
+        viewers.changed(resource);
+    }
+
+    @Override
     protected void onMetadataChanged() {
         if (removed) return;
         dirtyCallback.run();

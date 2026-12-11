@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia;
 
 import committee.nova.mods.avaritia.compat.curios.AvaritiaCuriosPlugin;
 import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
+import committee.nova.mods.avaritia.init.compat.ae2.Ae2Compatibility;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.*;
 import net.minecraft.world.level.block.DispenserBlock;
@@ -51,6 +52,9 @@ public class Avaritia {
 
     private void constructMod(final FMLConstructModEvent event)
     {
+        if (ModList.get().isLoaded("ae2")) {
+            Ae2Compatibility.install(MOD_EVENT_BUS);
+        }
         if(ModList.get().isLoaded("curios")) {
             MOD_EVENT_BUS.addListener(AvaritiaCuriosPlugin::registerCapabilities);
         }

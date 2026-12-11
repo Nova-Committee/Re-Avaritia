@@ -120,6 +120,40 @@ public class Channel extends SnapshotJournal<Channel.Snapshot> {
         return new Data(name, itemEntries(), fluidEntries(), energy);
     }
 
+    public final void forEachItem(java.util.function.BiConsumer<ItemResource, Long> consumer) {
+        items.forEach(consumer);
+    }
+
+    public final void forEachFluid(java.util.function.BiConsumer<FluidResource, Long> consumer) {
+        fluids.forEach(consumer);
+    }
+
+    public final long transferItemDirect(ItemResource resource, long amount, boolean simulate, boolean extract) {
+        return resource.isEmpty() ? 0L : transferDirect(items, resource, amount, simulate, extract);
+    }
+
+    public final long transferFluidDirect(FluidResource resource, long amount, boolean simulate, boolean extract) {
+        return resource.isEmpty() ? 0L : transferDirect(fluids, resource, amount, simulate, extract);
+    }
+
+    /** AE2 commits one key at a time and has no NeoForge transaction to enlist. */
+    private <R> long transferDirect(Map<R, Long> contents, R resource, long amount, boolean simulate, boolean extract) {
+        if (amount <= 0 || isRemoved()) return 0L;
+        long stored = contents.getOrDefault(resource, 0L);
+        if (!extract && !canAddVariant(stored != 0)) return 0L;
+        long transferred = Math.min(amount, extract ? stored : Long.MAX_VALUE - stored);
+        if (transferred > 0 && !simulate) {
+            long remaining = extract ? stored - transferred : stored + transferred;
+            if (remaining == 0) contents.remove(resource);
+            else contents.put(resource, remaining);
+            onDirectResourceChange(resource);
+        }
+        return transferred;
+    }
+
+    protected void onDirectResourceChange(Object resource) {
+    }
+
     public final int insert(ItemStack stack) {
         if (stack.isEmpty() || isRemoved()) {
             return 0;

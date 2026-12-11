@@ -81,6 +81,12 @@ public class ServerChestHandler extends ChestHandler {
         if (viewers.hasViewers()) collectChangedKeys(originalState.items(), viewers::changed);
     }
 
+    @Override
+    protected void onDirectItemChange(ItemResource resource) {
+        dirtyCallback.run();
+        viewers.changed(resource);
+    }
+
     private void sendUpdate(List<ServerPlayer> recipients, Set<ItemResource> changes) {
         recipients.forEach(player -> {
             if (player.containerMenu instanceof InfinityChestMenu menu) menu.refreshStorage(this);
