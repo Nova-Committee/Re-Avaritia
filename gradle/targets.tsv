@@ -1,6 +1,7 @@
 forge-1.20.1	1.20.1	17	-	1.20.1,legacy-chest,toml-config
 fabric-1.20.1	1.20.1	17	-	1.20.1,legacy-chest
 fabric-26.3	26.3	25	-	26.3
+fabric-26.4	26.4	25	-	26.4
 neoforge-1.21.1	1.21.1	21	-	neoforge,legacy-chest,toml-config
 neoforge-1.21.11	1.21.11	21	neo12111	neoforge,neoforge-modern,toml-config
 neoforge-26.1.2	26.1.2	25	neo2612	neoforge,neoforge-modern,toml-config

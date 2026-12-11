@@ -21,14 +21,33 @@ public class InfinityClockMenu extends AbstractContainerMenu {
         int slotIndex = 9;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, slotIndex, 8 + col * 18, 84 + row * 18));
+                this.addSlot(createSlot(playerInventory, slotIndex, 8 + col * 18, 84 + row * 18, false));
                 slotIndex++;
             }
         }
 
         // 添加玩家热键栏 (0~8)
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            this.addSlot(createSlot(playerInventory, col, 8 + col * 18, 142, true));
+        }
+    }
+
+    /** 26.4 起 Slot 需要 Section 参数；旧版本仍使用四参构造器。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Slot createSlot(Container container, int index, int x, int y, boolean hotbar) {
+        try {
+            Class<?> sectionClass = Class.forName("net.minecraft.world.inventory.Slot$Section");
+            Object section = Enum.valueOf((Class<? extends Enum>) sectionClass.asSubclass(Enum.class),
+                    hotbar ? "HOTBAR" : "INVENTORY");
+            return Slot.class.getConstructor(Container.class, int.class, int.class, int.class, sectionClass)
+                    .newInstance(container, index, x, y, section);
+        } catch (ReflectiveOperationException modern) {
+            try {
+                return Slot.class.getConstructor(Container.class, int.class, int.class, int.class)
+                        .newInstance(container, index, x, y);
+            } catch (ReflectiveOperationException legacy) {
+                throw new IllegalStateException("Unable to create slot", legacy);
+            }
         }
     }
 

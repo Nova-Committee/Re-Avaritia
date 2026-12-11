@@ -1,0 +1,179 @@
+package committee.nova.mods.avaritia.init.config;
+
+import committee.nova.mods.avaritia.common.entity.BlackHoleLifecycle;
+
+import com.google.gson.*;
+import committee.nova.mods.avaritia.Const;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+/** Validated, project-owned common configuration. Client screen changes persist to the same JSON file. */
+public final class ModConfig {
+    private static final Map<String, Value<?>> VALUES = new LinkedHashMap<>();
+    private static JsonObject configuration = new JsonObject();
+    public static final BooleanValue isMergeMatterCluster = bool("general", "is_merge_matter_cluster", true);
+
+    public static final IntValue swordRangeDamage = integer("tools", "sword_range_damage", 10000, 100, 100000);
+    public static final IntValue swordAttackRange = integer("tools", "sword_attack_range", 32, 8, 64);
+    public static final ListValue swordAttackEntityBlacklist = add(new ListValue("tools/sword_attack_entity_blacklist", List.of()));
+    public static final BooleanValue isSwordAttackItemEntity = bool("tools", "is_sword_attack_item_entity", false);
+    public static final BooleanValue isSwordAttackProjectile = bool("tools", "is_sword_attack_projectile", false);
+    public static final BooleanValue isSwordAttackLightning = bool("tools", "is_sword_attack_lightning", false);
+    public static final BooleanValue isSwordAttackEndless = bool("tools", "is_sword_attack_endless", true);
+    public static final BooleanValue isSwordAttackExplode = bool("tools", "is_sword_attack_explode", true);
+    public static final IntValue subArrowDamage = integer("tools", "sub_arrow_damage", 10000, 100, 100000);
+    public static final IntValue bladeSlashDamage = integer("tools", "blade_slash_damage", 200, 0, Integer.MAX_VALUE);
+    public static final IntValue bladeSlashRadius = integer("tools", "blade_slash_radius", 10, 5, 100);
+    public static final IntValue axeChainCount = integer("tools", "axe_chain_count", 64, 16, 128);
+    public static final IntValue pickAxeBreakRange = integer("tools", "pickaxe_break_range", 8, 2, 32);
+    public static final IntValue shovelBreakRange = integer("tools", "shovel_break_range", 8, 2, 32);
+
+    public static final IntValue endestPearlAbsorptionLimit = integer("black_hole", "endest_pearl_absorption_limit", BlackHoleLifecycle.DEFAULT_LIMIT, 1, BlackHoleLifecycle.MAX_LIMIT);
+    public static final IntValue endestPearlEntityRadius = integer("black_hole", "endest_pearl_entity_radius", BlackHoleLifecycle.DEFAULT_ENTITY_RADIUS, 1, BlackHoleLifecycle.MAX_ENTITY_RADIUS);
+    public static final IntValue endestPearlBlockRadius = integer("black_hole", "endest_pearl_block_radius", BlackHoleLifecycle.DEFAULT_BLOCK_RADIUS, 0, BlackHoleLifecycle.MAX_BLOCK_RADIUS);
+    public static final IntValue endestPearlSuctionSpeed = integer("black_hole", "endest_pearl_suction_speed",
+            BlackHoleLifecycle.DEFAULT_SPEED_PERCENT, BlackHoleLifecycle.MIN_SPEED_PERCENT, BlackHoleLifecycle.MAX_SPEED_PERCENT);
+
+    public static final IntValue singularityTimeRequired = integer("machines_storage", "singularity_time_required", 240, 1, Integer.MAX_VALUE);
+    public static final IntValue MAX_CHANNELS_PRE_PLAYER = integer("machines_storage", "max_channels_pre_player", 16, 4, 64);
+    public static final IntValue MAX_PUBLIC_CHANNELS = integer("machines_storage", "max_public_channels", 128, 32, 1024);
+    public static final IntValue CHANNEL_FAST_UPDATE_RATE = integer("machines_storage", "channel_fast_update_rate", 1, 1, 40);
+    public static final IntValue CHANNEL_FULL_UPDATE_RATE = integer("machines_storage", "channel_full_update_rate", 40, 20, 1200);
+
+    public static final DoubleValue infinityElytraFlyingSpeed = decimal("equipment", "infinity_elytra_flying_speed", 1.5, 1, 10);
+    public static final DoubleValue infinityElytraFlyingRangeDamage = decimal("equipment", "infinity_elytra_flying_damage_range", 100, 0, 10000);
+    public static final BooleanValue InfinityArmorNightVision = bool("equipment", "infinity_helmet_night_vision", true);
+    public static final BooleanValue infinityChestplateClearsOmens = bool("equipment", "infinity_chestplate_clears_omens", false);
+    public static final DoubleValue bootSpeedBase = decimal("equipment", "boot_speed_base", .1, .01, 1);
+    public static final DoubleValue bootSpeedFlyingMultiplier = decimal("equipment", "boot_speed_flying_multiplier", 1.1, .1, 5);
+    public static final DoubleValue bootSpeedSwimmingMultiplier = decimal("equipment", "boot_speed_swimming_multiplier", 1.2, .1, 5);
+    public static final DoubleValue bootSpeedSneakingMultiplier = decimal("equipment", "boot_speed_sneaking_multiplier", .1, .01, 1);
+    public static final DoubleValue bootSpeedBackwardMultiplier = decimal("equipment", "boot_speed_backward_multiplier", .25, .01, 1);
+    public static final DoubleValue bootSpeedStrafingMultiplier = decimal("equipment", "boot_speed_strafing_multiplier", .45, .01, 1);
+    public static final DoubleValue bootSpeedSprintingMultiplier = decimal("equipment", "boot_speed_sprinting_multiplier", .2, .01, 1);
+
+    public static final BooleanValue neutronWolfArmorEnabled = bool("companions", "wolf_enabled", true);
+    public static final DoubleValue neutronWolfBondRadius = decimal("companions", "wolf_bond_radius", 5, 0, 64);
+    public static final DoubleValue neutronWolfMaxRange = decimal("companions", "wolf_max_range", 25, 1, 128);
+    public static final DoubleValue neutronWolfMinReduction = decimal("companions", "wolf_min_reduction", .5, 0, 1);
+    public static final DoubleValue neutronWolfHaxReduction = decimal("companions", "wolf_hax_reduction", .3, 0, 1);
+    public static final IntValue neutronWolfTotemDurabilityCost = integer("companions", "wolf_totem_durability_cost", 500, 0, 100000);
+    public static final IntValue neutronWolfBondCooldownSeconds = integer("companions", "wolf_bond_cooldown_seconds", 3, 0, 3600);
+    public static final DoubleValue neutronWolfHealthBonus = decimal("companions", "wolf_health_bonus", 100, 0, 1024);
+    public static final DoubleValue neutronNautilusWaterDamageReduction = decimal("companions", "nautilus_water_damage_reduction", .99, 0, 1);
+    public static final DoubleValue neutronNautilusSpeedBonus = decimal("companions", "nautilus_speed_bonus", .5, 0, 10);
+
+    public static final DoubleValue growthSoulFarmland = decimal("world", "growth_soul_farmland", .8, 0, 1);
+
+    public static final BooleanValue enableProjectESingularityCountBoost = bool("emc", "enable_projecte_singularity_count_boost", true);
+
+    private ModConfig() {}
+    private static <T extends Value<?>> T add(T value) { VALUES.put(value.key, value); return value; }
+    private static BooleanValue bool(String group, String name, boolean value) { return add(new BooleanValue(group + "/" + name, value)); }
+    private static IntValue integer(String group, String name, int value, int min, int max) { return add(new IntValue(group + "/" + name, value, min, max)); }
+    private static DoubleValue decimal(String group, String name, double value, double min, double max) { return add(new DoubleValue(group + "/" + name, value, min, max)); }
+
+    public static synchronized void register() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("avaritia-common.json");
+        if (!Files.exists(file)) { save(); return; }
+        try {
+            configuration = ConfigFileMigration.readJson(file, VALUES.keySet(), Const.GSON);
+            for (Value<?> value : VALUES.values()) {
+                String[] path = value.key.split("/", 2);
+                if (!(configuration.get(path[0]) instanceof JsonObject section)) {
+                    continue;
+                }
+                JsonElement json = section.get(path[1]);
+                if (json == null) continue;
+                try { value.load(json); }
+                catch (IllegalArgumentException exception) { Const.LOGGER.warn("Invalid config value {}: retaining default", value.key, exception); }
+            }
+        } catch (IOException | RuntimeException exception) {
+            throw new IllegalStateException("Cannot read Avaritia configuration " + file, exception);
+        }
+    }
+
+    public static synchronized void save() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("avaritia-common.json");
+        JsonObject root = configuration.deepCopy();
+        VALUES.forEach((key, value) -> {
+            String[] path = key.split("/", 2);
+            ConfigFileMigration.jsonSection(root, path[0]).add(path[1], Const.GSON.toJsonTree(value.get()));
+        });
+        try {
+            ConfigFileMigration.write(file, writer -> Const.GSON.toJson(root, writer));
+            configuration = root;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot save Avaritia configuration " + file, exception);
+        }
+    }
+
+    public abstract static class Value<T> implements java.util.function.Supplier<T> {
+        final String key;
+        private volatile T value;
+        private final T defaultValue;
+        Value(String key, T value) { this.key = key; this.value = value; this.defaultValue = value; }
+        public T get() { return value; }
+        public T getDefault() { return defaultValue; }
+        public void set(T value) { validate(Objects.requireNonNull(value)); this.value = value; }
+        protected abstract void validate(T value);
+        protected abstract void load(JsonElement json);
+        public void save() { ModConfig.save(); }
+    }
+    /** Immutable entity type ID list, validated before replacing the current value. */
+    public static final class ListValue extends Value<List<String>> {
+        ListValue(String key, List<String> value) { super(key, List.copyOf(value)); }
+        @Override
+        public void set(List<String> value) { super.set(List.copyOf(value)); }
+        protected void validate(List<String> value) {
+            for (String id : value) {
+                int separator = id.indexOf(':');
+                if (separator <= 0 || separator == id.length() - 1 || Identifier.tryParse(id) == null) {
+                    throw new IllegalArgumentException("Expected namespaced entity type ID: " + id);
+                }
+            }
+        }
+        protected void load(JsonElement json) {
+            if (!json.isJsonArray()) throw new IllegalArgumentException("Expected entity type ID array");
+            List<String> ids = new ArrayList<>();
+            for (JsonElement entry : json.getAsJsonArray()) {
+                if (!entry.isJsonPrimitive() || !entry.getAsJsonPrimitive().isString()) {
+                    throw new IllegalArgumentException("Expected entity type ID string");
+                }
+                ids.add(entry.getAsString());
+            }
+            set(ids);
+        }
+    }
+    public static final class BooleanValue extends Value<Boolean> {
+        BooleanValue(String key, boolean value) { super(key, value); }
+        protected void validate(Boolean value) {}
+        protected void load(JsonElement json) {
+            if (!json.isJsonPrimitive() || !json.getAsJsonPrimitive().isBoolean()) throw new IllegalArgumentException("Expected boolean");
+            set(json.getAsBoolean());
+        }
+    }
+    public static final class IntValue extends Value<Integer> {
+        private final int min, max;
+        IntValue(String key, int value, int min, int max) { super(key, value); this.min = min; this.max = max; }
+        protected void validate(Integer value) { if (value < min || value > max) throw new IllegalArgumentException("Out of range " + key); }
+        protected void load(JsonElement json) { try { set(new BigDecimal(json.getAsString()).intValueExact()); } catch (RuntimeException ex) { throw new IllegalArgumentException("Expected integer", ex); } }
+    }
+    public static final class DoubleValue extends Value<Double> {
+        private final double min, max;
+        DoubleValue(String key, double value, double min, double max) { super(key, value); this.min = min; this.max = max; }
+        protected void validate(Double value) { if (!Double.isFinite(value) || value < min || value > max) throw new IllegalArgumentException("Out of range " + key); }
+        protected void load(JsonElement json) { try { set(json.getAsDouble()); } catch (RuntimeException ex) { throw new IllegalArgumentException("Expected decimal", ex); } }
+    }
+    public static final class LongValue extends Value<Long> {
+        private final long min, max;
+        public LongValue(String key, long value, long min, long max) { super(key, value); this.min = min; this.max = max; }
+        protected void validate(Long value) { if (value < min || value > max) throw new IllegalArgumentException("Out of range " + key); }
+        protected void load(JsonElement json) { try { set(new BigDecimal(json.getAsString()).longValueExact()); } catch (RuntimeException ex) { throw new IllegalArgumentException("Expected integer", ex); } }
+    }
+}

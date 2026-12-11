@@ -2,7 +2,7 @@
 
 [简体中文](building_CN.md) · [Project home](../README.md)
 
-Run `./gradlew build` from the repository root to build and test all seven targets. The root Wrapper uses Gradle 9.7.1 on Java 25. Each Stonecutter node keeps its original Forge, NeoForge or Fabric build plugin and Java toolchain.
+Run `./gradlew build` from the repository root to build and test all eight targets. The root Wrapper uses Gradle 9.8.2 on Java 25. Each Stonecutter node keeps its original Forge, NeoForge or Fabric build plugin and Java toolchain.
 
 | Game and loader | Target | Java toolchain | Main JAR task | Data entry |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ Run `./gradlew build` from the repository root to build and test all seven targe
 | NeoForge 1.21.11 | [`neoforge-1.21.11`](../targets/neoforge-1.21.11/) | 21 | `jar` | `runClientData`, `runServerData` |
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`, `runServerData` |
 | Fabric 26.3 | [`fabric-26.3`](../targets/fabric-26.3/) | 25 | `jar` | [Retained resource exporter](#fabric-data-export) |
+| Fabric 26.4 | [`fabric-26.4`](../targets/fabric-26.4/) | 25 | `jar` | [Retained resource exporter](#fabric-data-export) |
 | NeoForge 26.3 | [`neoforge-26.3`](../targets/neoforge-26.3/) | 25 | `jar` | `runClientData`, `runServerData` |
 
 ## Common commands
@@ -25,22 +26,22 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew build
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:test
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
-./gradlew -Ptarget=fabric-26.3 :fabric-26.3:runClient
+./gradlew -Ptarget=fabric-26.4 :fabric-26.4:runClient
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
 ```
 
-Each target writes `Re-Avaritia-<loader>-<game>-<mod-version>.jar` to `targets/<target>/build/libs/`. The root `gradle.properties` supplies `mod_version` for all targets. Supplementary artifacts use the same name with `-sources`, `-javadoc` or `-api` before `.jar` where provided. Fabric 26.3 uses unobfuscated Minecraft and builds its main JAR with `jar`. Fabric 1.20.1 uses `remapJar`.
+Each target writes `Re-Avaritia-<loader>-<game>-<mod-version>.jar` to `targets/<target>/build/libs/`. The root `gradle.properties` supplies `mod_version` for all targets. Supplementary artifacts use the same name with `-sources`, `-javadoc` or `-api` before `.jar` where provided. Fabric 26.3 and 26.4 use unobfuscated Minecraft and build their main JARs with `jar`. Fabric 1.20.1 uses `remapJar`.
 
 The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job builds one target and archives its JARs and JUnit XML. Push builds run for `pilot/stonecutter`, `main` and release tags with names beginning with `v` followed by a digit. Pull requests and manual dispatch can also run the build. Run `./scripts/build-targets.sh --matrix` to print the CI matrix or `./scripts/build-targets.sh forge-1.20.1` to build that target.
 
-A pushed tag such as `v1.4.5` must match `mod_version`. After all seven builds pass, one GitHub Release receives the seven main JARs and `SHA256SUMS.txt`. CurseForge and Modrinth each receive seven separate uploads, one per Minecraft version and loader combination. Their jobs use the repository's `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN` respectively. A missing credential or version catalog entry fails the affected platform job. The GitHub Release and the other platform jobs can still complete. After correcting the cause, use **Re-run failed jobs** in Actions to retry the affected uploads.
+A pushed tag such as `v1.4.5` must match `mod_version`. After all eight builds pass, one GitHub Release receives the eight main JARs and `SHA256SUMS.txt`. CurseForge and Modrinth each receive eight separate uploads, one per Minecraft version and loader combination. Their jobs use the repository's `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN` respectively. A missing credential or version catalog entry fails the affected platform job. The GitHub Release and the other platform jobs can still complete. After correcting the cause, use **Re-run failed jobs** in Actions to retry the affected uploads.
 
 ## Source ownership
 
 - `targets/<target>/src/main` holds loader- and version-specific code, resources, metadata and templates. `src/generated/resources` holds checked-in generator output or retained resources used by that target. `src/test` holds unit tests. Some targets also provide `src/gameTest`.
-- [Global Java sources](../shared/common/src/main/java/) compile into all seven targets. `shared/<group>/src/main/java/` holds byte-identical implementations assigned by the target list. The groups are `1.20.1`, `26.3`, `neoforge`, `neoforge-modern` (1.21.11, 26.1.2 and 26.3), and `legacy-chest` (Forge and Fabric 1.20.1 and NeoForge 1.21.1). Keep code with loader or game API differences in its target.
+- [Global Java sources](../shared/common/src/main/java/) compile into all eight targets. `shared/<group>/src/main/java/` holds byte-identical implementations assigned by the target list. The groups are `1.20.1`, `26.3`, `26.4`, `neoforge`, `neoforge-modern` (1.21.11, 26.1.2 and 26.3), and `legacy-chest` (Forge and Fabric 1.20.1 and NeoForge 1.21.1). Keep code with loader or game API differences in its target.
 - [Shared resources](../shared/common/src/main/resources/) hold identical textures and their animation metadata for the main and embedded resource packs. The built-in pack keeps its runtime paths. Target-specific `pack.mcmeta`, atlases, models and differing resources live with each target. [Shared source checks](../gradle/shared-sources.gradle) reject copies that would shadow a shared file.
-- Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). Fabric 26.3 compiles its own [`Identifier` utility](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java).
+- Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). Fabric 26.3 and 26.4 compile their own [`Identifier` utility](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java).
 
 ## Data generation
 
@@ -54,7 +55,7 @@ Forge 1.20.1 and NeoForge 1.21.1 use `runData`. NeoForge 1.21.11, 26.1.2 and 26.
 
 ### Fabric data export
 
-The two Fabric targets keep their source data under `src/main/resources/` and `src/generated/resources/`. [`ModDataGen` (1.20.1)](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) and [`ModDataGen` (26.3)](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) export `assets`, `data`, and any `pack.mcmeta` from the target and shared resource roots. To use either entry point, run its `main` on the target's Gradle `main` runtime classpath with two arguments: the absolute target directory and a separate output directory. For example, save this Gradle init script outside the source directories as `export-fabric.gradle`.
+The three Fabric targets keep their source data under `src/main/resources/` and `src/generated/resources/`. [`ModDataGen` (1.20.1)](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java), [`ModDataGen` (26.3)](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) and [`ModDataGen` (26.4)](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) export `assets`, `data`, and any `pack.mcmeta` from the target and shared resource roots. To use either entry point, run its `main` on the target's Gradle `main` runtime classpath with two arguments: the absolute target directory and a separate output directory. For example, save this Gradle init script outside the source directories as `export-fabric.gradle`.
 
 ```groovy
 gradle.projectsEvaluated {
@@ -73,6 +74,7 @@ gradle.projectsEvaluated {
 ```bash
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:exportRetainedResources -I /path/to/export-fabric.gradle
 ./gradlew -Ptarget=fabric-26.3 :fabric-26.3:exportRetainedResources -I /path/to/export-fabric.gradle
+./gradlew -Ptarget=fabric-26.4 :fabric-26.4:exportRetainedResources -I /path/to/export-fabric.gradle
 ```
 
 ## Forge addon dependencies

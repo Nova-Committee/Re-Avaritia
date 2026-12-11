@@ -97,7 +97,7 @@ jobs:
         with:
           pattern: '*-jars'
           path: release-input
-      - name: Verify and stage the seven main JARs
+      - name: Verify and stage the main JARs
         id: stage
         run: python scripts/prepare-release.py "$GITHUB_REF_NAME" release-input release-assets >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

@@ -26,6 +26,24 @@ public final class AreaToolFilter {
     }
 
     /** Drops are collected only after the server successfully changes the block. */
+    @SuppressWarnings("unchecked")
+    private static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, Player player) {
+        try {
+            var method = Block.class.getMethod("getDrops", BlockState.class, ServerLevel.class, BlockPos.class,
+                    net.minecraft.world.level.block.entity.BlockEntity.class, net.minecraft.world.entity.Entity.class,
+                    ItemStack.class);
+            return (List<ItemStack>) method.invoke(null, state, level, pos, null, player, ItemStack.EMPTY);
+        } catch (ReflectiveOperationException ignored) {
+            try {
+                var method = Block.class.getMethod("getDrops", BlockState.class, ServerLevel.class, BlockPos.class,
+                        net.minecraft.world.level.block.entity.BlockEntity.class);
+                return (List<ItemStack>) method.invoke(null, state, level, pos, null);
+            } catch (ReflectiveOperationException legacy) {
+                return List.of();
+            }
+        }
+    }
+
     public boolean harvest(ServerLevel level, Player player, BlockPos pos, BlockState state,
                            Collection<ItemStack> collected) {
         Item blockItem = state.getBlock().asItem();
@@ -34,7 +52,7 @@ public final class AreaToolFilter {
             return false;
         }
 
-        List<ItemStack> drops = Block.getDrops(state, level, pos, null);
+        List<ItemStack> drops = getDrops(state, level, pos, player);
         if (drops.isEmpty()) {
             String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
             // Some blocks have an item with the same ID despite producing no loot without a tool.
