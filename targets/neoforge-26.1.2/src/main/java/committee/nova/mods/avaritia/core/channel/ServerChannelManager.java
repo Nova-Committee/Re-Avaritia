@@ -227,7 +227,7 @@ public final class ServerChannelManager {
                             String fileName = channelFile.getFileName().toString();
                             if (!fileName.matches("^(0|[1-9][0-9]{0,3})\\.dat$")) continue;
                             int id = Integer.parseInt(fileName.substring(0, fileName.length() - 4));
-                            staged.add(new LegacyChannel(new ChannelInfo(owner, id), readLegacy(channelFile)));
+                            staged.add(readLegacy(new ChannelInfo(owner, id), channelFile));
                         }
                     }
                 }
@@ -237,7 +237,7 @@ public final class ServerChannelManager {
             // SavedData wins, which also makes a retry after an interrupted save idempotent.
             for (LegacyChannel legacy : staged) {
                 if (savedData.get(legacy.reference()).isRemoved()) {
-                    savedData.create(legacy.reference(), legacy.data());
+                    savedData.create(legacy.reference(), legacy.data(), legacy.generation());
                 }
             }
             savedData.markLegacyImported();
@@ -247,7 +247,7 @@ public final class ServerChannelManager {
         }
     }
 
-    private static Channel.Data readLegacy(Path file) throws IOException {
+    private static LegacyChannel readLegacy(ChannelInfo reference, Path file) throws IOException {
         CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
         List<Channel.ItemEntry> items = new ArrayList<>();
         for (var entry : root.getCompoundOrEmpty("items").entrySet()) {
@@ -276,9 +276,10 @@ public final class ServerChannelManager {
         if ((long) items.size() + fluids.size() + (energy > 0 ? 1 : 0) > Channel.MAX_VARIANTS) {
             throw new IOException("Legacy channel exceeds supported variant count: " + file);
         }
-        return new Channel.Data(root.getStringOr("name", Channel.DEFAULT_NAME), items, fluids, energy);
+        var data = new Channel.Data(root.getStringOr("name", Channel.DEFAULT_NAME), items, fluids, energy);
+        return new LegacyChannel(reference, data, root.getStringOr("generation", ""));
     }
 
-    private record LegacyChannel(ChannelInfo reference, Channel.Data data) {
+    private record LegacyChannel(ChannelInfo reference, Channel.Data data, String generation) {
     }
 }

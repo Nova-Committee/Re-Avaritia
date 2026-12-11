@@ -4,7 +4,9 @@ import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.container.InfinityChestContainer;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.core.channel.ChannelInfo;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
+import committee.nova.mods.avaritia.core.channel.TesseractSavedData;
 import committee.nova.mods.avaritia.core.chest.ChestHandler;
 import committee.nova.mods.avaritia.core.chest.ClientChestHandler;
 import committee.nova.mods.avaritia.core.chest.InfinityChestSavedData;
@@ -13,27 +15,38 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -45,6 +58,13 @@ public final class InfinityChestGameTests {
 
     private static final Identifier ORDER = Const.rl("infinity_chest_transaction_slot_order");
     private static final Identifier CHANNEL_REUSE = Const.rl("tesseract_dry_channel_generation");
+    private static final Identifier CHANNEL_UPGRADE = Const.rl("tesseract_legacy_channel_generation");
+    private static final UUID LEGACY_OWNER = UUID.fromString("a9264511-c4ac-42e1-8797-21af451f0001");
+    private static final ChannelInfo REUSED_LEGACY_ID = new ChannelInfo(LEGACY_OWNER, 7);
+    private static final ChannelInfo UNVERSIONED_LEGACY_ID = new ChannelInfo(LEGACY_OWNER, 8);
+    private static final String LIVE_GENERATION = "a9264511-c4ac-42e1-8797-21af451f0002";
+    private static final String REMOVED_GENERATION = "a9264511-c4ac-42e1-8797-21af451f0003";
+    private static final long LEGACY_GOLD = 3_500_000_000L;
 
     private InfinityChestGameTests() {
     }
@@ -55,6 +75,7 @@ public final class InfinityChestGameTests {
         event.register(Registries.TEST_FUNCTION, AMOUNTS, () -> InfinityChestGameTests::transactionsConserveImmutableIdentity);
         event.register(Registries.TEST_FUNCTION, ORDER, () -> InfinityChestGameTests::saveReorderedSlots);
         event.register(Registries.TEST_FUNCTION, CHANNEL_REUSE, () -> InfinityChestGameTests::rejectReusedChannelId);
+        event.register(Registries.TEST_FUNCTION, CHANNEL_UPGRADE, () -> InfinityChestGameTests::upgradeLegacyChannel);
     }
 
     @SubscribeEvent
@@ -65,6 +86,35 @@ public final class InfinityChestGameTests {
         register(event, AMOUNTS, environment);
         register(event, ORDER, environment);
         register(event, CHANNEL_REUSE, environment);
+        register(event, CHANNEL_UPGRADE, environment);
+    }
+
+    @SubscribeEvent
+    public static void seedClassicChannels(ServerAboutToStartEvent event) throws IOException {
+        if (!(event.getServer() instanceof GameTestServer)) return;
+        Path directory = event.getServer().getWorldPath(LevelResource.ROOT)
+                .resolve("data/avaritia/tesseract").resolve(LEGACY_OWNER.toString());
+        Files.createDirectories(directory);
+        NbtIo.writeCompressed(classicChannelData("Legacy reused channel", LIVE_GENERATION, LEGACY_GOLD),
+                directory.resolve(REUSED_LEGACY_ID.id() + ".dat"));
+        NbtIo.writeCompressed(classicChannelData("Unversioned legacy channel", "", 42L),
+                directory.resolve(UNVERSIONED_LEGACY_ID.id() + ".dat"));
+    }
+
+    private static CompoundTag classicChannelData(String name, String generation, long gold) {
+        var items = new CompoundTag();
+        items.putLong("minecraft:gold_ingot", gold);
+        var fluids = new CompoundTag();
+        fluids.putLong("minecraft:water", 1_200L);
+        var energies = new CompoundTag();
+        energies.putLong("avaritia:forge_energy", 42_000L);
+        var tag = new CompoundTag();
+        tag.putString("name", name);
+        tag.put("items", items);
+        tag.put("fluids", fluids);
+        tag.put("energies", energies);
+        if (!generation.isEmpty()) tag.putString("generation", generation);
+        return tag;
     }
 
     private static void register(RegisterGameTestsEvent event, Identifier id, Holder<TestEnvironmentDefinition> environment) {
@@ -196,6 +246,97 @@ public final class InfinityChestGameTests {
         helper.assertTrue(decoded.entries().equals(chest.entries()) && decoded.getResource(0).equals(second)
                         && decoded.getResource(1).equals(first), "production save codec reloads the exact reordered slots and amounts");
         helper.succeed();
+    }
+
+    private static void upgradeLegacyChannel(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var manager = ServerChannelManager.getInstance();
+        var current = manager.getChannel(REUSED_LEGACY_ID);
+        var old = manager.getChannel(UNVERSIONED_LEGACY_ID);
+        helper.assertTrue(!current.isRemoved() && LIVE_GENERATION.equals(current.generation()),
+                "classic channel import must retain its nonempty generation");
+        helper.assertTrue(!old.isRemoved() && old.generation().isEmpty(), "unversioned records import with an empty generation");
+        var gold = ItemResource.of(new ItemStack(Items.GOLD_INGOT));
+        var imported = current.data();
+        helper.assertTrue(current.items().getAmountAsLong(0) == LEGACY_GOLD && current.items().getResource(0).equals(gold)
+                        && current.fluids().getAmountAsLong(0) == 1_200L && current.energy().getAmountAsLong() == 42_000L,
+                "classic item, fluid and energy amounts survive import");
+
+        var matching = loadTerminal(helper, new BlockPos(1, 2, 2), classicTerminal(REUSED_LEGACY_ID, LIVE_GENERATION));
+        var mismatched = loadTerminal(helper, new BlockPos(2, 2, 2), classicTerminal(REUSED_LEGACY_ID, REMOVED_GENERATION));
+        var unversioned = loadTerminal(helper, new BlockPos(3, 2, 2), classicTerminal(UNVERSIONED_LEGACY_ID, ""));
+        var matchingItem = level.getCapability(Capabilities.Item.BLOCK, matching.getBlockPos(), Direction.UP);
+        var rejectedItem = level.getCapability(Capabilities.Item.BLOCK, mismatched.getBlockPos(), Direction.UP);
+        var oldItem = level.getCapability(Capabilities.Item.BLOCK, unversioned.getBlockPos(), Direction.UP);
+        helper.assertTrue(matchingItem != null && rejectedItem != null && oldItem != null, "world exposes the three dry terminals");
+        try (Transaction tx = Transaction.openRoot()) {
+            helper.assertTrue(rejectedItem.insert(gold, 1, tx) == 0, "stale nested generation cannot write to the replacement");
+            tx.commit();
+        }
+        helper.assertTrue(mismatched.getChannelInfo() == null && current.data().equals(imported), "mismatched old terminal unbinds without changing channel data");
+        helper.assertTrue(REUSED_LEGACY_ID.equals(matching.getChannelInfo()) && matching.getChannel() == current,
+                "matching nested generation still resolves to the imported channel");
+        helper.assertTrue(UNVERSIONED_LEGACY_ID.equals(unversioned.getChannelInfo()) && unversioned.getChannel() == old,
+                "unversioned terminal still resolves to the unversioned channel");
+        try (Transaction tx = Transaction.openRoot()) {
+            helper.assertTrue(matchingItem.extract(gold, 3, tx) == 3 && matchingItem.insert(gold, 5, tx) == 5
+                            && oldItem.insert(gold, 1, tx) == 1, "valid upgraded capabilities can read and write");
+            tx.commit();
+        }
+        helper.assertTrue(current.items().getAmountAsLong(0) == LEGACY_GOLD + 2 && old.items().getAmountAsLong(0) == 43L,
+                "storage operations update only the matched channels");
+
+        var storage = level.getServer().overworld().getDataStorage().computeIfAbsent(TesseractSavedData.TYPE);
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        var encoded = TesseractSavedData.CODEC.encodeStart(ops, storage).getOrThrow();
+        var decoded = TesseractSavedData.CODEC.parse(ops, encoded).getOrThrow();
+        helper.assertTrue(decoded.legacyImported() && LIVE_GENERATION.equals(decoded.get(REUSED_LEGACY_ID).generation())
+                        && decoded.get(REUSED_LEGACY_ID).data().equals(current.data())
+                        && decoded.get(UNVERSIONED_LEGACY_ID).generation().isEmpty()
+                        && decoded.get(UNVERSIONED_LEGACY_ID).data().equals(old.data()), "production SavedData codec preserves both imported channels");
+
+        var matchTag = matching.saveCustomOnly(registries);
+        var rejectedTag = mismatched.saveCustomOnly(registries);
+        var oldTag = unversioned.saveCustomOnly(registries);
+        helper.assertTrue(LIVE_GENERATION.equals(matchTag.getStringOr("channelGeneration", ""))
+                        && !matchTag.getCompoundOrEmpty("channel").contains("generation")
+                        && !rejectedTag.contains("channel") && !rejectedTag.contains("channelGeneration")
+                        && !oldTag.contains("channelGeneration"), "production block entity save writes the modern form and preserves unbinding");
+        matching.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, matchTag));
+        mismatched.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, rejectedTag));
+        unversioned.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, oldTag));
+        helper.assertTrue(matching.getChannel() == current && mismatched.getChannelInfo() == null && unversioned.getChannel() == old,
+                "reading modern block entity NBT preserves all three binding outcomes");
+
+        var mixedTag = classicTerminal(REUSED_LEGACY_ID, REMOVED_GENERATION);
+        mixedTag.putString("channelGeneration", LIVE_GENERATION);
+        matching.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, mixedTag));
+        helper.assertTrue(matching.getChannel() == current, "explicit top-level generation takes precedence over the legacy nested value");
+        Const.LOGGER.info("Legacy Tesseract upgrade: matching gold={} water={} energy={}, stale binding rejected, unversioned gold={}, codecs verified",
+                current.items().getAmountAsLong(0), current.fluids().getAmountAsLong(0), current.energy().getAmountAsLong(),
+                old.items().getAmountAsLong(0));
+        helper.succeed();
+    }
+
+    private static CompoundTag classicTerminal(ChannelInfo reference, String generation) {
+        var owner = UUIDUtil.CODEC.encodeStart(NbtOps.INSTANCE, reference.owner()).getOrThrow();
+        var channel = new CompoundTag();
+        channel.put("channelOwner", owner);
+        channel.putInt("channelID", reference.id());
+        if (!generation.isEmpty()) channel.putString("generation", generation);
+        var tag = new CompoundTag();
+        tag.put("owner", owner);
+        tag.put("channel", channel);
+        return tag;
+    }
+
+    private static TesseractTile loadTerminal(GameTestHelper helper, BlockPos relative, CompoundTag tag) {
+        helper.setBlock(relative, ModBlocks.tesseract.get());
+        var level = helper.getLevel();
+        var tile = (TesseractTile) level.getBlockEntity(helper.absolutePos(relative));
+        tile.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        return tile;
     }
 
     private static void rejectReusedChannelId(GameTestHelper helper) {

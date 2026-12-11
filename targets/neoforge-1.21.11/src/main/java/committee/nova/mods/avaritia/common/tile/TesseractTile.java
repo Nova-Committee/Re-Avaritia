@@ -121,10 +121,13 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
         filter = sanitizeFilter(input.getStringOr("filter", ""));
         sortType = sanitizeSort((byte) input.getIntOr("sortType", DEFAULT_SORT_TYPE));
         viewType = sanitizeView((byte) input.getIntOr("viewType", 0));
-        channelInfo = input.read("channel", ChannelInfo.CODEC)
-                .or(() -> input.read("channel", LEGACY_CHANNEL_INFO_CODEC))
-                .orElse(null);
-        channelGeneration = input.getStringOr("channelGeneration", "");
+        channelInfo = input.read("channel", ChannelInfo.CODEC).orElse(null);
+        String legacyGeneration = "";
+        if (channelInfo == null) {
+            channelInfo = input.read("channel", LEGACY_CHANNEL_INFO_CODEC).orElse(null);
+            if (channelInfo != null) legacyGeneration = input.childOrEmpty("channel").getStringOr("generation", "");
+        }
+        channelGeneration = input.getStringOr("channelGeneration", legacyGeneration);
     }
 
     @Override

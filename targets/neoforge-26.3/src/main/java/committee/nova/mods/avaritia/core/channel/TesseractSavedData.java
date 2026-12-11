@@ -54,11 +54,7 @@ public final class TesseractSavedData extends SavedData {
         return create(reference, new Channel.Data(name, List.of(), List.of(), 0), UUID.randomUUID().toString());
     }
 
-    public ServerChannel create(ChannelInfo reference, Channel.Data data) {
-        return create(reference, data, "");
-    }
-
-    private ServerChannel create(ChannelInfo reference, Channel.Data data, String generation) {
+    ServerChannel create(ChannelInfo reference, Channel.Data data, String generation) {
         Map<Integer, ServerChannel> owned = channels.computeIfAbsent(reference.owner(), ignored -> new HashMap<>());
         if (owned.containsKey(reference.id())) {
             throw new IllegalArgumentException("Channel already exists: " + reference);
