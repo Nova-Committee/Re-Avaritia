@@ -23,7 +23,7 @@ final class BlackHoleAnimation {
     private static float advance(float value, int serverTick) {
         // Track the latest authoritative tick without stopping or jumping when a packet arrives late.
         float correction = (serverTick - value - 1.0F) * 0.15F;
-        return value + 1.0F + Mth.clamp(correction, -0.25F, 0.25F);
+        return value + 1.0F + Math.max(-0.25F, Math.min(0.25F, correction));
     }
 
     float age(int serverAge, float partialTick) {

@@ -23,8 +23,8 @@ require(requested == null || requested.all { it in targets }) {
 }
 // Loom 1.10 scans sibling Loom projects during remapJar and cannot use Loom 1.18's extensions.
 val selected = requested ?: (targets.keys - "fabric-1.20.1")
-require(!selected.containsAll(listOf("fabric-1.20.1", "fabric-26.3"))) {
-    "Build the two Fabric targets separately with -Ptarget=fabric-1.20.1 and -Ptarget=fabric-26.3."
+require(!("fabric-1.20.1" in selected && selected.size > 1)) {
+    "Build fabric-1.20.1 in its own Gradle invocation; its Loom 1.10 cannot share a build with the modern Fabric targets."
 }
 
 stonecutter {
