@@ -9,6 +9,7 @@ import committee.nova.mods.avaritia.common.entity.arrow.HeavenArrowEntity;
 import committee.nova.mods.avaritia.common.entity.arrow.TraceArrowEntity;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.ModTooltips;
+import committee.nova.mods.avaritia.util.ImmortalDropTransfer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -60,7 +61,7 @@ public class InfinityBowItem extends BowItem implements ISwitchable, InitEnchant
 
     @Override
     public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
-        if (entity.getAge() >= 0) {
+        if (entity.getAge() >= 0 && !ImmortalDropTransfer.isDisplayCopy(entity)) {
             entity.setExtendedLifetime();
         }
         return super.onEntityItemUpdate(stack, entity);

@@ -13,7 +13,22 @@ public final class ImmortalDropTransfer {
     private ImmortalDropTransfer() {
     }
 
+    /** Fabric uses its own durability marker in addition to the common tag. */
+    public interface DropRule {
+        boolean avaritia$isImmortalDrop();
+    }
+
+    public interface Display {
+        boolean avaritia$isDisplayCopy();
+    }
+
+    public static boolean isDisplayCopy(ItemEntity entity) {
+        return entity instanceof Display display && display.avaritia$isDisplayCopy();
+    }
+
     public static boolean appliesTo(ItemEntity entity, TagKey<Item> tag) {
+        // Recheck when draining the queue: /give can mark its display after the join event.
+        if (isDisplayCopy(entity)) return false;
         ItemStack stack = entity.getItem();
         return stack.is(tag) || (entity.getClass() == ItemEntity.class && stack.getItem() instanceof ImmortalDropItem);
     }

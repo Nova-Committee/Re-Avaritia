@@ -15,12 +15,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ItemEntity.class)
-public abstract class GameplayItemEntityMixin {
+public abstract class GameplayItemEntityMixin implements ImmortalDropTransfer.DropRule {
     @Shadow private java.util.UUID target;
+
+    @Override
+    public boolean avaritia$isImmortalDrop() {
+        return InfinityHandler.isImmortal(((ItemEntity) (Object) this).getItem());
+    }
+
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void avaritia$immortality(CallbackInfo ci) {
         ItemEntity entity = (ItemEntity) (Object) this;
-        if (!InfinityHandler.isImmortal(entity.getItem())) return;
+        if (ImmortalDropTransfer.isDisplayCopy(entity) || !avaritia$isImmortalDrop()) return;
         entity.setInvulnerable(true);
         entity.setUnlimitedLifetime();
         if (!entity.level().isClientSide && !(entity instanceof ImmortalItemEntity)) {
@@ -32,7 +38,7 @@ public abstract class GameplayItemEntityMixin {
     }
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void avaritia$noItemDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (InfinityHandler.isImmortal(((ItemEntity) (Object) this).getItem())) cir.setReturnValue(false);
+        if (avaritia$isImmortalDrop()) cir.setReturnValue(false);
     }
     @Inject(method = "playerTouch", at = @At("HEAD"))
     private void avaritia$clusterPickup(Player player, CallbackInfo ci) {
