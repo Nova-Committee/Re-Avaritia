@@ -3,11 +3,15 @@ package committee.nova.mods.avaritia.gametest;
 import appeng.api.config.AccessRestriction;
 import appeng.api.config.Actionable;
 import appeng.api.config.Settings;
+import appeng.api.config.StorageFilter;
+import appeng.api.config.YesNo;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.parts.PartHelper;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
+import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageCells;
 import appeng.api.util.AEColor;
@@ -20,6 +24,7 @@ import appeng.me.storage.NetworkStorage;
 import appeng.parts.storagebus.StorageBusPart;
 import committee.nova.mods.avaritia.common.tile.InfinityChestTile;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.core.channel.ServerChannel;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -89,6 +94,7 @@ final class Ae2StorageScenario {
                 && chestStorage.extract(named, Long.MAX_VALUE - 3, Actionable.MODULATE, SOURCE) == Long.MAX_VALUE - 3
                 && chestStorage.getAvailableStacks().get(named) == 3, "the named/enhanced key and near-max amount survive exact transfers");
         extraCase.accept(chestStorage, itemStorage);
+        checkNestedChest(helper, chestStorage, named);
 
         // The two physical buses face different terminals. Both terminals initially use one saved channel.
         var left = bus(helper, player, new BlockPos(1, 1, 2), Direction.NORTH);
@@ -160,7 +166,11 @@ final class Ae2StorageScenario {
         });
     }
 
-    static void runSubnets(GameTestHelper helper, ServerPlayer player, int interfaces) {
+    enum Topology {
+        SAME_SUBNET, DISTINCT_CHANNELS, NESTED, SHARED_CHANNEL, PARTITIONS
+    }
+
+    static void runSubnets(GameTestHelper helper, ServerPlayer player, Topology topology) {
         var level = helper.getLevel();
         var owner = player.getUUID();
         var manager = ServerChannelManager.getInstance();
@@ -195,20 +205,22 @@ final class Ae2StorageScenario {
         helper.setBlock(childPos.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
 
         StorageBusPart second = null;
-        if (interfaces == 1) {
+        if (topology == Topology.SAME_SUBNET || topology == Topology.PARTITIONS) {
             second = bus(helper, player, firstInterface.south(), Direction.NORTH);
             second.setPriority(10);
             second.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.WRITE);
             bindSubnetTerminal(helper, player, childPos, Direction.EAST, 0);
-        } else if (interfaces == 2) {
+        } else if (topology == Topology.DISTINCT_CHANNELS || topology == Topology.SHARED_CHANNEL) {
             helper.setBlock(leftInterface, AEBlocks.INTERFACE.block());
             second = bus(helper, player, mainPos, Direction.WEST);
             second.setPriority(10);
             helper.setBlock(leftChild.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
-            manager.tryAddChannel(player, "second subnet", false);
-            manager.getChannel(owner, 1).insertItem(id, nearMax, false);
+            if (topology == Topology.DISTINCT_CHANNELS) {
+                manager.tryAddChannel(player, "second subnet", false);
+                manager.getChannel(owner, 1).insertItem(id, nearMax, false);
+            }
             bindSubnetTerminal(helper, player, childPos, Direction.EAST, 0);
-            bindSubnetTerminal(helper, player, leftChild, Direction.WEST, 1);
+            bindSubnetTerminal(helper, player, leftChild, Direction.WEST, topology == Topology.DISTINCT_CHANNELS ? 1 : 0);
         } else {
             helper.setBlock(nestedInterface, AEBlocks.INTERFACE.block());
             bus(helper, player, childPos, Direction.EAST);
@@ -231,15 +243,28 @@ final class Ae2StorageScenario {
                     helper.assertTrue(other.getGridNode().isActive() && other.getGridNode().getGrid() == grid,
                             "the second storage bus is on the main grid");
                 }
-                if (interfaces == 2) {
+                if (topology == Topology.DISTINCT_CHANNELS) {
                     var secondSubnet = interfaceStorage(helper, leftInterface);
                     helper.assertTrue(subnet != secondSubnet && secondSubnet.getAvailableStacks().get(key) == nearMax,
                             "the second interface exposes an independent large subnet");
                 }
-                if (interfaces == 3) {
+                if (topology == Topology.NESTED) {
                     var leaf = interfaceStorage(helper, nestedInterface);
                     helper.assertTrue(leaf instanceof NetworkStorage && leaf != subnet && leaf != inventory
                             && leaf.getAvailableStacks().get(key) == nearMax, "the nested interface exposes the third grid");
+                }
+                if (topology == Topology.SHARED_CHANNEL || topology == Topology.PARTITIONS) {
+                    drive.getInternalInventory().setItemDirect(0, net.minecraft.world.item.ItemStack.EMPTY);
+                    if (topology == Topology.SHARED_CHANNEL) {
+                        var sibling = interfaceStorage(helper, leftInterface);
+                        helper.assertTrue(subnet != sibling && sibling != inventory && sibling.getAvailableStacks().get(key) == nearMax,
+                                "two independent powered grids expose the same physical channel");
+                        checkSharedChannel(helper, channel, inventory, subnet, sibling, other, key);
+                    } else {
+                        checkPartitions(helper, channel, inventory, first, other, key);
+                    }
+                    helper.succeed();
+                    return;
                 }
                 drive.setPriority(30);
                 long cellFirst = inventory.getAvailableStacks().get(key);
@@ -252,7 +277,7 @@ final class Ae2StorageScenario {
                 long extracted = 0;
                 long voidQuote = 0;
                 long accepted = 0;
-                if (interfaces == 1) {
+                if (topology == Topology.SAME_SUBNET) {
                     other.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.READ_WRITE);
                     other.tickingRequest(other.getGridNode(), 1);
                     drive.getInternalInventory().setItemDirect(0, net.minecraft.world.item.ItemStack.EMPTY);
@@ -277,20 +302,196 @@ final class Ae2StorageScenario {
                     accepted = inventory.insert(key, 64, Actionable.MODULATE, SOURCE);
                     helper.assertTrue(channel.getRealItemAmount(id) == Long.MAX_VALUE, "only three ingots fit into the subnet");
                 }
-                String evidence = "AE2 subnet bounds topology=" + interfaces + " cellFirst=" + cellFirst
+                String evidence = "AE2 subnet bounds topology=" + topology + " cellFirst=" + cellFirst
                         + " subnetFirst=" + subnetFirst + " duplicate=" + duplicated + " ordinary=" + quote + "/" + plainAccepted
                         + " extraction=" + extract + "/" + extracted + " void=" + voidQuote + "/" + accepted;
                 System.out.println(evidence);
                 helper.assertTrue(cellFirst == Long.MAX_VALUE && subnetFirst == Long.MAX_VALUE
-                        && (interfaces != 1 || duplicated == nearMax && quote == 3 && plainAccepted == 3
+                        && (topology != Topology.SAME_SUBNET || duplicated == nearMax && quote == 3 && plainAccepted == 3
                         && extract == nearMax && extracted == nearMax && voidQuote == 64 && accepted == 64), evidence);
             } finally {
                 manager.tryRemoveChannel(owner, 0);
-                if (interfaces == 2) manager.tryRemoveChannel(owner, 1);
+                if (topology == Topology.DISTINCT_CHANNELS) manager.tryRemoveChannel(owner, 1);
                 chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
             }
             helper.succeed();
         });
+    }
+
+    private static void checkNestedChest(GameTestHelper helper, MEStorage chest, AEItemKey named) {
+        var main = new NetworkStorage();
+        var left = new NetworkStorage();
+        var right = new NetworkStorage();
+        var nested = new NetworkStorage();
+        main.mount(20, left);
+        main.mount(10, right);
+        right.mount(0, nested);
+        left.mount(0, chest);
+        nested.mount(0, chest);
+        helper.assertTrue(main.getAvailableStacks().get(named) == 3
+                && main.extract(named, 6, Actionable.SIMULATE, SOURCE) == 3
+                && main.insert(named, Long.MAX_VALUE, Actionable.SIMULATE, SOURCE) == Long.MAX_VALUE - 3
+                && chest.getAvailableStacks().get(named) == 3, "nested chest routes share the same named stack and capacity");
+        var one = StorageCells.getCellInventory(AEItems.ITEM_CELL_1K.stack(), null);
+        var two = StorageCells.getCellInventory(AEItems.ITEM_CELL_1K.stack(), null);
+        helper.assertTrue(one != null && two != null && one.insert(named, 5, Actionable.MODULATE, SOURCE) == 5
+                && two.insert(named, 7, Actionable.MODULATE, SOURCE) == 7, "two independent native cells contain five and seven");
+        checkNativeCell(helper, one, named);
+        left.mount(5, one);
+        nested.mount(5, two);
+        main.mount(0, nested);
+        helper.assertTrue(main.getAvailableStacks().get(named) == 15
+                && main.extract(named, 64, Actionable.SIMULATE, SOURCE) == 15
+                && main.extract(named, 64, Actionable.MODULATE, SOURCE) == 15
+                && main.getAvailableStacks().get(named) == 0
+                && chest.insert(named, 3, Actionable.MODULATE, SOURCE) == 3, "native cells and shared chest all contribute once");
+        System.out.println("AE2 nested chest named=3 cells=5+7 quoted=15 taken=15 remaining=0 restored=3");
+    }
+
+    private static void checkNativeCell(GameTestHelper helper, MEStorage cell, AEItemKey key) {
+        var child = new NetworkStorage();
+        child.mount(0, cell);
+        // The opaque adapter exercises the same native network without exposing it to our mixin.
+        var control = new MEStorage() {
+            @Override
+            public void getAvailableStacks(KeyCounter out) {
+                child.getAvailableStacks(out);
+            }
+
+            @Override
+            public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
+                return child.extract(what, amount, mode, source);
+            }
+
+            @Override
+            public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
+                return child.insert(what, amount, mode, source);
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component getDescription() {
+                return child.getDescription();
+            }
+        };
+        var expected = new NetworkStorage();
+        var actual = new NetworkStorage();
+        for (int priority : new int[]{20, 10}) {
+            expected.mount(priority, control);
+            actual.mount(priority, child);
+        }
+        String evidence = "AE2 native cell listed=" + actual.getAvailableStacks().get(key) + "/" + expected.getAvailableStacks().get(key)
+                + " extracted=" + actual.extract(key, 64, Actionable.SIMULATE, SOURCE) + "/" + expected.extract(key, 64, Actionable.SIMULATE, SOURCE)
+                + " inserted=" + actual.insert(key, 50000, Actionable.SIMULATE, SOURCE) + "/" + expected.insert(key, 50000, Actionable.SIMULATE, SOURCE);
+        System.out.println(evidence);
+        helper.assertTrue(actual.getAvailableStacks().get(key) == expected.getAvailableStacks().get(key)
+                && actual.extract(key, 64, Actionable.SIMULATE, SOURCE) == expected.extract(key, 64, Actionable.SIMULATE, SOURCE)
+                && actual.insert(key, 50000, Actionable.SIMULATE, SOURCE) == expected.insert(key, 50000, Actionable.SIMULATE, SOURCE), evidence);
+    }
+
+    static void runCycle(GameTestHelper helper, ServerPlayer player, Function<BlockPos, MEStorage> capabilities) {
+        var pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, ModBlocks.infinity_chest.get());
+        var absolute = helper.absolutePos(pos);
+        var tile = (InfinityChestTile) helper.getLevel().getBlockEntity(absolute);
+        tile.setOwner(player.getUUID());
+        tile.setChannelId(UUID.randomUUID());
+        var chest = capabilities.apply(absolute);
+        var gold = AEItemKey.of(Items.GOLD_INGOT);
+        var main = new NetworkStorage();
+        var child = new NetworkStorage();
+        var leaf = new NetworkStorage();
+        main.mount(20, child);
+        main.mount(10, leaf);
+        child.mount(20, leaf);
+        leaf.mount(20, child);
+        leaf.mount(10, main);
+        leaf.mount(0, chest);
+        helper.assertTrue(chest.insert(gold, 20, Actionable.MODULATE, SOURCE) == 20, "seed the cyclic network");
+        for (int i = 0; i < 4; i++) {
+            helper.assertTrue(main.getAvailableStacks().get(gold) == 20 && child.getAvailableStacks().get(gold) == 20
+                    && leaf.getAvailableStacks().get(gold) == 20 && main.extract(gold, 64, Actionable.SIMULATE, SOURCE) == 20
+                    && main.insert(gold, Long.MAX_VALUE, Actionable.SIMULATE, SOURCE) == Long.MAX_VALUE - 20,
+                    "active recursion stops, completed sibling paths and subsequent root calls stay usable");
+        }
+        helper.assertTrue(main.extract(gold, 64, Actionable.MODULATE, SOURCE) == 20
+                && main.getAvailableStacks().get(gold) == 0, "cyclic extraction conserves the backing chest");
+        System.out.println("AE2 cycle grids=3 repeated=4 listed=20 quoted=20 taken=20 remaining=0");
+        helper.succeed();
+    }
+
+    private static void checkSharedChannel(GameTestHelper helper, ServerChannel channel, MEStorage main,
+            MEStorage first, MEStorage second, StorageBusPart lower, AEItemKey gold) {
+        long nearMax = Long.MAX_VALUE - 3;
+        String id = gold.getId().toString();
+        channel.extractItem(id, nearMax - 20, false);
+        helper.assertTrue(first.getAvailableStacks().get(gold) == 20 && second.getAvailableStacks().get(gold) == 20,
+                "both subnets follow the same stock change");
+        long displayed = main.getAvailableStacks().get(gold);
+        channel.insertItem(id, nearMax - 20, false);
+        markSaved(channel);
+        long quote = main.insert(gold, 64, Actionable.SIMULATE, SOURCE);
+        long extract = main.extract(gold, Long.MAX_VALUE, Actionable.SIMULATE, SOURCE);
+        helper.assertTrue(!dirty(channel) && channel.getRealItemAmount(id) == nearMax, "simulations remain read-only");
+        long taken = main.extract(gold, Long.MAX_VALUE, Actionable.MODULATE, SOURCE);
+        helper.assertTrue(channel.isEmpty() && main.insert(gold, taken, Actionable.MODULATE, SOURCE) == nearMax,
+                "shared extraction and restoration conserve all ingots");
+        long accepted = main.insert(gold, 64, Actionable.MODULATE, SOURCE);
+        helper.assertTrue(channel.getRealItemAmount(id) == Long.MAX_VALUE && channel.extractItem(id, 3, false) == 3,
+                "ordinary insertion fills exactly three units");
+        lower.getUpgrades().setItemDirect(0, AEItems.VOID_CARD.stack());
+        lower.tickingRequest(lower.getGridNode(), 1);
+        markSaved(channel);
+        long voidQuote = main.insert(gold, 64, Actionable.SIMULATE, SOURCE);
+        helper.assertTrue(!dirty(channel) && channel.getRealItemAmount(id) == nearMax, "void simulation remains read-only");
+        partition(lower, AEItemKey.of(Items.IRON_INGOT));
+        helper.assertTrue(main.insert(gold, 64, Actionable.SIMULATE, SOURCE) == 3, "a partitioned void card must reject gold");
+        partition(lower, gold);
+        lower.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.READ);
+        lower.tickingRequest(lower.getGridNode(), 1);
+        helper.assertTrue(main.insert(gold, 64, Actionable.SIMULATE, SOURCE) == 3 && !dirty(channel),
+                "a read-only child with a void card cannot accept overflow");
+        partition(lower, gold);
+        long voidAccepted = main.insert(gold, 64, Actionable.MODULATE, SOURCE);
+        String evidence = "AE2 shared channel physical=20 main=" + displayed + " ordinary=" + quote + "/" + accepted
+                + " extraction=" + extract + "/" + taken + " void=" + voidQuote + "/" + voidAccepted
+                + " stored=" + (channel.getRealItemAmount(id) - nearMax);
+        System.out.println(evidence);
+        helper.assertTrue(displayed == 20 && quote == 3 && accepted == 3 && extract == nearMax && taken == nearMax
+                && voidQuote == 64 && voidAccepted == 64 && channel.getRealItemAmount(id) == Long.MAX_VALUE, evidence);
+    }
+
+    private static void partition(StorageBusPart bus, AEItemKey key) {
+        bus.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.READ_WRITE);
+        bus.getConfigManager().putSetting(Settings.STORAGE_FILTER, StorageFilter.EXTRACTABLE_ONLY);
+        bus.getConfigManager().putSetting(Settings.FILTER_ON_EXTRACT, YesNo.YES);
+        bus.getConfig().setStack(0, new GenericStack(key, 1));
+        bus.tickingRequest(bus.getGridNode(), 1);
+    }
+
+    private static void checkPartitions(GameTestHelper helper, ServerChannel channel, MEStorage main,
+            StorageBusPart first, StorageBusPart second, AEItemKey gold) {
+        var iron = AEItemKey.of(Items.IRON_INGOT);
+        channel.extractItem(gold.getId().toString(), Long.MAX_VALUE - 23, false);
+        channel.insertItem(iron.getId().toString(), 13, false);
+        channel.insertItem("minecraft:diamond", 7, false);
+        partition(first, gold);
+        partition(second, iron);
+        var visible = main.getAvailableStacks();
+        long quote = main.extract(iron, 64, Actionable.SIMULATE, SOURCE);
+        String evidence = "AE2 partitions gold=" + visible.get(gold) + " iron=" + visible.get(iron)
+                + " hidden=" + visible.get(AEItemKey.of(Items.DIAMOND)) + " ironQuote=" + quote;
+        System.out.println(evidence);
+        helper.assertTrue(visible.get(gold) == 20 && visible.get(iron) == 13
+                && visible.get(AEItemKey.of(Items.DIAMOND)) == 0 && quote == 13, evidence);
+        second.setPriority(30);
+        var reverse = main.getAvailableStacks();
+        var diamond = AEItemKey.of(Items.DIAMOND);
+        helper.assertTrue(reverse.get(gold) == 20 && reverse.get(iron) == 13 && reverse.get(diamond) == 0
+                && main.extract(diamond, 64, Actionable.SIMULATE, SOURCE) == 0
+                && main.insert(diamond, 64, Actionable.SIMULATE, SOURCE) == 0
+                && main.extract(iron, 64, Actionable.MODULATE, SOURCE) == 13
+                && main.getAvailableStacks().get(iron) == 0 && channel.getRealItemAmount("minecraft:diamond") == 7,
+                "swapping bus priorities preserves all partitions and does not expose the hidden key");
     }
 
     private static MEStorage interfaceStorage(GameTestHelper helper, BlockPos relative) {
@@ -308,8 +509,8 @@ final class Ae2StorageScenario {
     }
 
     private static long[] mergeIndependentStorage(MEStorage inventory, StorageBusPart left, AEItemKey key,
-            committee.nova.mods.avaritia.core.channel.ServerChannel large,
-            committee.nova.mods.avaritia.core.channel.ServerChannel other) {
+            ServerChannel large,
+            ServerChannel other) {
         String id = key.getId().toString();
         long added = Long.MAX_VALUE - 3 - LARGE;
         large.insertItem(id, added, false);
@@ -334,7 +535,7 @@ final class Ae2StorageScenario {
     }
 
     private static void checkOverflowQuotes(GameTestHelper helper, MEStorage inventory, StorageBusPart right,
-            AEItemKey key, committee.nova.mods.avaritia.core.channel.ServerChannel channel, long[] merged) {
+            AEItemKey key, ServerChannel channel, long[] merged) {
         String id = key.getId().toString();
         long nearFull = Long.MAX_VALUE - 11;
         channel.insertItem(id, nearFull - LARGE, false);
@@ -375,7 +576,7 @@ final class Ae2StorageScenario {
         channel.extractItem(id, nearFull - LARGE, false);
     }
 
-    private static void markSaved(committee.nova.mods.avaritia.core.channel.ServerChannel channel) {
+    private static void markSaved(ServerChannel channel) {
         try {
             var method = channel.getClass().getDeclaredMethod("markSaved");
             method.setAccessible(true);
@@ -385,7 +586,7 @@ final class Ae2StorageScenario {
         }
     }
 
-    private static boolean dirty(committee.nova.mods.avaritia.core.channel.ServerChannel channel) {
+    private static boolean dirty(ServerChannel channel) {
         try {
             var method = channel.getClass().getDeclaredMethod("isDirtyForSave");
             method.setAccessible(true);

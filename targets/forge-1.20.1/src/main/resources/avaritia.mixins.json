@@ -7,6 +7,7 @@
     "compat.ae2.DelegatingMEInventoryAccess",
     "compat.ae2.MEInventoryHandlerAccess",
     "compat.ae2.NetworkStorageMixin",
+    "compat.ae2.NetworkIterationMixin",
     "EnderEyeItemMixin",
     "EnchantmentHelperMixin",
     "FrostWalkerEnchantmentMixin",

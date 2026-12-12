@@ -60,22 +60,40 @@ public final class Ae2StorageGameTests {
 
     @GameTest(template = "portable_ui_empty")
     public static void nativeAe2Subnet(GameTestHelper helper) {
-        runSubnet(helper, 1);
+        runSubnet(helper, Ae2StorageScenario.Topology.SAME_SUBNET);
     }
 
     @GameTest(template = "portable_ui_empty")
     public static void nativeAe2TwoSubnets(GameTestHelper helper) {
-        runSubnet(helper, 2);
+        runSubnet(helper, Ae2StorageScenario.Topology.DISTINCT_CHANNELS);
     }
 
     @GameTest(template = "portable_ui_empty")
     public static void nativeAe2NestedSubnet(GameTestHelper helper) {
-        runSubnet(helper, 3);
+        runSubnet(helper, Ae2StorageScenario.Topology.NESTED);
     }
 
-    private static void runSubnet(GameTestHelper helper, int interfaces) {
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2SharedChannelSubnets(GameTestHelper helper) {
+        runSubnet(helper, Ae2StorageScenario.Topology.SHARED_CHANNEL);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2PartitionedSubnet(GameTestHelper helper) {
+        runSubnet(helper, Ae2StorageScenario.Topology.PARTITIONS);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2CyclicSubnets(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "Ae2CycleGT"));
+        Ae2StorageScenario.runCycle(helper, player,
+                pos -> level.getBlockEntity(pos).getCapability(Capabilities.STORAGE, Direction.UP).orElseThrow(AssertionError::new));
+    }
+
+    private static void runSubnet(GameTestHelper helper, Ae2StorageScenario.Topology topology) {
         var player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Ae2SubnetGT"));
-        Ae2StorageScenario.runSubnets(helper, player, interfaces);
+        Ae2StorageScenario.runSubnets(helper, player, topology);
     }
 
     private static AEItemKey itemWithCaps(ItemStack variant, int amount) {
