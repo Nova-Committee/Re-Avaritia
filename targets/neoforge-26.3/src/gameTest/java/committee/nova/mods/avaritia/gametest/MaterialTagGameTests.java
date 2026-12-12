@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.gametest;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModItems;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -63,6 +64,19 @@ public final class MaterialTagGameTests {
         }
         helper.assertTrue(new ItemStack(ModBlocks.crystal_matrix.get()).is(Tags.Items.GEMS), "Crystal Matrix must match the common gem tag");
         helper.assertTrue(!new ItemStack(ModItems.infinity_ingot.get()).is(Tags.Items.GEMS), "Infinity ingot must not become a gem");
+        checkAdvancementTag(helper, "main/singularity", "main", new ItemStack(ModItems.singularity.get()));
+        checkAdvancementTag(helper, "recipes/misc/record_fragment", "has_music_disc", new ItemStack(Items.MUSIC_DISC_CAT));
         helper.succeed();
+    }
+
+    private static void checkAdvancementTag(GameTestHelper helper, String path, String criterion, ItemStack expected) {
+        var advancement = helper.getLevel().getServer().getAdvancements().get(Const.rl(path));
+        helper.assertTrue(advancement != null, "Missing advancement " + path);
+        var trigger = advancement.value().criteria().get(criterion).triggerInstance();
+        var inventory = (InventoryChangeTrigger.TriggerInstance) trigger;
+        helper.assertTrue(inventory.items().size() == 1, path + " must require one item predicate");
+        var predicate = inventory.items().getFirst();
+        helper.assertTrue(!predicate.test(new ItemStack(Items.COBBLESTONE)), path + " matched unrelated cobblestone");
+        helper.assertTrue(predicate.test(expected), path + " rejected " + expected);
     }
 }
