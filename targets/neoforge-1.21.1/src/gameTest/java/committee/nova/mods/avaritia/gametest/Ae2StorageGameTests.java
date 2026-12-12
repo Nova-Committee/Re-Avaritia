@@ -68,6 +68,11 @@ public final class Ae2StorageGameTests {
     }
 
     @GameTest(template = "portable_ui_empty")
+    public static void nativeAe2RejectedSubnetBus(GameTestHelper helper) {
+        runSubnet(helper, Ae2StorageScenario.Topology.REJECTED);
+    }
+
+    @GameTest(template = "portable_ui_empty")
     public static void nativeAe2CyclicSubnets(GameTestHelper helper) {
         var level = helper.getLevel();
         var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "Ae2CycleGT"));

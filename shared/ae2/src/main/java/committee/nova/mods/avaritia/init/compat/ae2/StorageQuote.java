@@ -17,7 +17,7 @@ public final class StorageQuote {
     private final boolean inserting;
     private final Set<Object> exhausted = Collections.newSetFromMap(new IdentityHashMap<>());
     private Object expectedNetwork;
-    private int backingVisits;
+    private int reservations;
 
     private StorageQuote(AEKey key, IActionSource source, boolean inserting) {
         this.key = key;
@@ -34,30 +34,33 @@ public final class StorageQuote {
     }
 
     public long simulate(Object identity, long amount, boolean voidOverflow, LongSupplier readBus) {
-        int before = backingVisits;
-        if (!voidOverflow && exhausted.contains(identity)) {
-            backingVisits++;
-            return 0;
+        int before = reservations;
+        if (!(identity instanceof NetworkStorage)) {
+            // Run the bus first. A zero from its partition or access checks reserves nothing,
+            // even when a sibling route already used this backing store.
+            long accepted = readBus.getAsLong();
+            if (voidOverflow || accepted <= 0) return accepted;
+            reservations++;
+            if (exhausted.contains(identity)) return 0;
+            if (accepted < amount) exhausted.add(identity);
+            return accepted;
         }
+        if (!voidOverflow && exhausted.contains(identity)) return 0;
         long accepted;
-        if (identity instanceof NetworkStorage) {
-            var previous = REQUEST.get();
-            var parent = expectedNetwork;
-            expectedNetwork = identity;
-            REQUEST.set(this);
-            try {
-                accepted = readBus.getAsLong();
-            } finally {
-                expectedNetwork = parent;
-                if (previous == null) REQUEST.remove();
-                else REQUEST.set(previous);
-            }
-        } else {
-            backingVisits++;
+
+        var previous = REQUEST.get();
+        var parent = expectedNetwork;
+        expectedNetwork = identity;
+        REQUEST.set(this);
+        try {
             accepted = readBus.getAsLong();
+        } finally {
+            expectedNetwork = parent;
+            if (previous == null) REQUEST.remove();
+            else REQUEST.set(previous);
         }
-        // Leave native-only subnets alone. Zero can mean a partition rejection and a full quote ends the request.
-        if (backingVisits != before && accepted > 0 && accepted < amount) exhausted.add(identity);
+        // A native cell can produce a partial quote without any Avaritia contribution.
+        if (reservations != before && accepted > 0 && accepted < amount) exhausted.add(identity);
         return accepted;
     }
 }

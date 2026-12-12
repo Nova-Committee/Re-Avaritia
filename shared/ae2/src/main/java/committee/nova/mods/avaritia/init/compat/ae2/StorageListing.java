@@ -1,9 +1,11 @@
 package committee.nova.mods.avaritia.init.compat.ae2;
 
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
 import appeng.me.storage.NetworkStorage;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -15,7 +17,8 @@ public final class StorageListing {
     private final Object network;
     private final Set<Object> exposedNetworks;
     private final Map<Object, KeyCounter> contents = new IdentityHashMap<>();
-    private boolean hasBackingStorage;
+    private final Set<AEKey> backedKeys = new HashSet<>();
+    private boolean partitionReplay;
 
     private StorageListing(Object network, Set<Object> exposedNetworks) {
         this.network = network;
@@ -28,16 +31,17 @@ public final class StorageListing {
         return new StorageListing(network, Collections.newSetFromMap(new IdentityHashMap<>()));
     }
 
-    public static boolean revisiting(Object network) {
+    public static boolean beginPartitionReplay(Object network) {
         var request = REQUEST.get();
-        return request != null && request.network == network && request.exposedNetworks.contains(network);
+        if (request == null || request.network != network || !request.exposedNetworks.contains(network)) return false;
+        request.partitionReplay = true;
+        return true;
     }
 
     public void collect(Object identity, KeyCounter out, Consumer<KeyCounter> readBus) {
         var visible = new KeyCounter();
         if (!(identity instanceof NetworkStorage)) {
             readBus.accept(visible);
-            hasBackingStorage = true;
             include(identity, visible, visible);
             return;
         }
@@ -52,43 +56,51 @@ public final class StorageListing {
             if (previous == null) REQUEST.remove();
             else REQUEST.set(previous);
         }
-        if (!child.hasBackingStorage) {
-            // Retain AE2's own multiplicity and arithmetic for ordinary subnet paths.
-            out.addAll(visible);
-            return;
+        // AE2 15 would skip this entire replay. Revisit backing keys for sibling partitions,
+        // without counting native-only keys a second time. AE2 19 visits every non-cyclic path.
+        if (!child.partitionReplay) {
+            if (child.backedKeys.isEmpty()) {
+                out.addAll(visible);
+                return;
+            }
+            for (var entry : visible) {
+                if (!child.backedKeys.contains(entry.getKey())) out.add(entry.getKey(), entry.getLongValue());
+            }
         }
-        hasBackingStorage = true;
-        // Only keys that survived this bus may contribute. Never mark a hidden key as seen.
         child.contents.forEach((storage, stacks) -> include(storage, stacks, visible));
     }
 
     private void include(Object storage, KeyCounter stacks, KeyCounter visible) {
+        if (stacks.isEmpty() || visible.isEmpty()) return;
         if (stacks == visible && contents.putIfAbsent(storage, stacks) == null) return;
         var known = contents.computeIfAbsent(storage, ignored -> new KeyCounter());
         for (var entry : stacks) {
             var key = entry.getKey();
-            if (visible.get(key) != 0 && known.get(key) == 0) known.set(key, entry.getLongValue());
+            if (visible.get(key) != 0 && known.get(key) == 0) {
+                known.set(key, entry.getLongValue());
+            }
         }
     }
 
     public void finish(KeyCounter out) {
-        // Preserve independent cell amounts before saturating. Subtraction from MAX loses provenance.
+        boolean nested = REQUEST.get() == this;
         KeyCounter cells = null;
-        if (hasBackingStorage && REQUEST.get() == this) {
-            exposedNetworks.add(network);
-            if (!out.isEmpty()) {
-                cells = new KeyCounter();
-                cells.addAll(out);
-            }
-        }
         for (var stacks : contents.values()) {
             for (var entry : stacks) {
                 var key = entry.getKey();
+                long count = out.get(key);
+                // Capture the ordinary contribution before the first addition for this key.
+                // Once saturated, a total cannot be split back into its original amounts.
+                if (nested && backedKeys.add(key) && count != 0) {
+                    if (cells == null) cells = new KeyCounter();
+                    cells.set(key, count);
+                }
                 long amount = entry.getLongValue();
-                if (amount > 0 && out.get(key) > Long.MAX_VALUE - amount) out.set(key, Long.MAX_VALUE);
+                if (amount > 0 && count > Long.MAX_VALUE - amount) out.set(key, Long.MAX_VALUE);
                 else out.add(key, amount);
             }
         }
+        if (!backedKeys.isEmpty()) exposedNetworks.add(network);
         if (cells != null) contents.put(network, cells);
     }
 }

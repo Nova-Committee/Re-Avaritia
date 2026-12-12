@@ -23,6 +23,6 @@ abstract class NetworkIterationMixin {
     private boolean avaritia$allowSiblingPartitions(NetworkStorage network, Actionable mode, Operation<Boolean> original) {
         // AE2 15 marks the entire pass before the outer bus filters. Its ordinary transfer guard
         // checks only the active stack and pairs with the same surface() call on successful entry.
-        return StorageListing.revisiting(network) ? diveList(mode) : original.call(network, mode);
+        return StorageListing.beginPartitionReplay(network) ? diveList(mode) : original.call(network, mode);
     }
 }

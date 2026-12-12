@@ -167,7 +167,7 @@ final class Ae2StorageScenario {
     }
 
     enum Topology {
-        SAME_SUBNET, DISTINCT_CHANNELS, NESTED, SHARED_CHANNEL, PARTITIONS
+        SAME_SUBNET, DISTINCT_CHANNELS, NESTED, SHARED_CHANNEL, PARTITIONS, REJECTED
     }
 
     static void runSubnets(GameTestHelper helper, ServerPlayer player, Topology topology) {
@@ -182,9 +182,9 @@ final class Ae2StorageScenario {
         channel.insertItem(id, nearMax, false);
 
         var mainPos = new BlockPos(2, 1, 2);
-        var drivePos = new BlockPos(2, 1, 1);
         var firstInterface = new BlockPos(3, 1, 2);
         var childPos = firstInterface.above();
+        var drivePos = topology == Topology.REJECTED ? childPos.above() : new BlockPos(2, 1, 1);
         var leftInterface = new BlockPos(1, 1, 2);
         var leftChild = leftInterface.above();
         var nestedInterface = childPos.east();
@@ -205,11 +205,15 @@ final class Ae2StorageScenario {
         helper.setBlock(childPos.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
 
         StorageBusPart second = null;
-        if (topology == Topology.SAME_SUBNET || topology == Topology.PARTITIONS) {
+        if (topology == Topology.SAME_SUBNET || topology == Topology.PARTITIONS || topology == Topology.REJECTED) {
             second = bus(helper, player, firstInterface.south(), Direction.NORTH);
             second.setPriority(10);
-            second.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.WRITE);
-            bindSubnetTerminal(helper, player, childPos, Direction.EAST, 0);
+            var childBus = bindSubnetTerminal(helper, player, childPos, Direction.EAST, 0);
+            if (topology == Topology.REJECTED) {
+                partition(childBus, AEItemKey.of(Items.IRON_INGOT));
+            } else {
+                second.getConfigManager().putSetting(Settings.ACCESS, AccessRestriction.WRITE);
+            }
         } else if (topology == Topology.DISTINCT_CHANNELS || topology == Topology.SHARED_CHANNEL) {
             helper.setBlock(leftInterface, AEBlocks.INTERFACE.block());
             second = bus(helper, player, mainPos, Direction.WEST);
@@ -237,12 +241,17 @@ final class Ae2StorageScenario {
                 var subnet = interfaceStorage(helper, firstInterface);
                 helper.assertTrue(first.getGridNode().isActive() && subnet instanceof NetworkStorage
                         && subnet != grid.getStorageService().getInventory(), "an empty ME Interface exposes a distinct powered subnet");
-                helper.assertTrue(subnet.getAvailableStacks().get(key) == nearMax, "the physical subnet contains MAX-3 via the interface");
                 var inventory = grid.getStorageService().getInventory();
                 if (other != null) {
                     helper.assertTrue(other.getGridNode().isActive() && other.getGridNode().getGrid() == grid,
                             "the second storage bus is on the main grid");
                 }
+                if (topology == Topology.REJECTED) {
+                    checkRejectedBus(helper, channel, inventory, subnet, cell, key);
+                    helper.succeed();
+                    return;
+                }
+                helper.assertTrue(subnet.getAvailableStacks().get(key) == nearMax, "the physical subnet contains MAX-3 via the interface");
                 if (topology == Topology.DISTINCT_CHANNELS) {
                     var secondSubnet = interfaceStorage(helper, leftInterface);
                     helper.assertTrue(subnet != secondSubnet && secondSubnet.getAvailableStacks().get(key) == nearMax,
@@ -351,6 +360,13 @@ final class Ae2StorageScenario {
     private static void checkNativeCell(GameTestHelper helper, MEStorage cell, AEItemKey key) {
         var child = new NetworkStorage();
         child.mount(0, cell);
+        var actual = new NetworkStorage();
+        actual.mount(20, child);
+        actual.mount(10, child);
+        checkCellQuotes(helper, "native cell", actual, cellControl(child), key);
+    }
+
+    private static MEStorage cellControl(MEStorage child) {
         // The opaque adapter exercises the same native network without exposing it to our mixin.
         var control = new MEStorage() {
             @Override
@@ -374,18 +390,44 @@ final class Ae2StorageScenario {
             }
         };
         var expected = new NetworkStorage();
-        var actual = new NetworkStorage();
-        for (int priority : new int[]{20, 10}) {
-            expected.mount(priority, control);
-            actual.mount(priority, child);
-        }
-        String evidence = "AE2 native cell listed=" + actual.getAvailableStacks().get(key) + "/" + expected.getAvailableStacks().get(key)
-                + " extracted=" + actual.extract(key, 64, Actionable.SIMULATE, SOURCE) + "/" + expected.extract(key, 64, Actionable.SIMULATE, SOURCE)
-                + " inserted=" + actual.insert(key, 50000, Actionable.SIMULATE, SOURCE) + "/" + expected.insert(key, 50000, Actionable.SIMULATE, SOURCE);
+        expected.mount(20, control);
+        expected.mount(10, control);
+        return expected;
+    }
+
+    private static void checkCellQuotes(GameTestHelper helper, String label, MEStorage actual, MEStorage expected, AEItemKey key) {
+        long listed = actual.getAvailableStacks().get(key);
+        long nativeListed = expected.getAvailableStacks().get(key);
+        long extracted = actual.extract(key, 64, Actionable.SIMULATE, SOURCE);
+        long nativeExtracted = expected.extract(key, 64, Actionable.SIMULATE, SOURCE);
+        long inserted = actual.insert(key, 50_000, Actionable.SIMULATE, SOURCE);
+        long nativeInserted = expected.insert(key, 50_000, Actionable.SIMULATE, SOURCE);
+        String evidence = "AE2 " + label + " listed=" + listed + "/" + nativeListed + " extracted=" + extracted
+                + "/" + nativeExtracted + " inserted=" + inserted + "/" + nativeInserted;
         System.out.println(evidence);
-        helper.assertTrue(actual.getAvailableStacks().get(key) == expected.getAvailableStacks().get(key)
-                && actual.extract(key, 64, Actionable.SIMULATE, SOURCE) == expected.extract(key, 64, Actionable.SIMULATE, SOURCE)
-                && actual.insert(key, 50000, Actionable.SIMULATE, SOURCE) == expected.insert(key, 50000, Actionable.SIMULATE, SOURCE), evidence);
+        helper.assertTrue(listed == nativeListed && extracted == nativeExtracted && nativeExtracted == 10
+                && inserted == nativeInserted && nativeInserted == 16_246, evidence);
+    }
+
+    private static void checkRejectedBus(GameTestHelper helper, ServerChannel channel, MEStorage main,
+                                         MEStorage subnet, MEStorage cell, AEItemKey gold) {
+        var pure = new NetworkStorage();
+        pure.mount(0, cell);
+        var control = cellControl(pure);
+        helper.assertTrue(subnet.getAvailableStacks().get(gold) == 5
+                && subnet.extract(gold, 64, Actionable.SIMULATE, SOURCE) == 5
+                && subnet.insert(gold, 50_000, Actionable.SIMULATE, SOURCE) == 8_123,
+                "only the drive contributes gold through the powered interface");
+        checkCellQuotes(helper, "rejected bus", main, control, gold);
+        var iron = AEItemKey.of(Items.IRON_INGOT);
+        channel.insertItem(iron.getId().toString(), 13, false);
+        markSaved(channel);
+        checkCellQuotes(helper, "mixed child", main, control, gold);
+        helper.assertTrue(main.getAvailableStacks().get(iron) == 13
+                && main.extract(iron, 64, Actionable.SIMULATE, SOURCE) == 13
+                && channel.getRealItemAmount(gold.getId().toString()) == Long.MAX_VALUE - 3
+                && cell.getAvailableStacks().get(gold) == 5 && !dirty(channel),
+                "the same bus exposes the iron once and leaves both gold stores unchanged");
     }
 
     static void runCycle(GameTestHelper helper, ServerPlayer player, Function<BlockPos, MEStorage> capabilities) {
@@ -499,13 +541,13 @@ final class Ae2StorageScenario {
         return tile.getInterfaceLogic().getInventory();
     }
 
-    private static void bindSubnetTerminal(GameTestHelper helper, ServerPlayer player, BlockPos position, Direction side, int channel) {
+    private static StorageBusPart bindSubnetTerminal(GameTestHelper helper, ServerPlayer player, BlockPos position, Direction side, int channel) {
         var terminalPos = position.relative(side);
         helper.setBlock(terminalPos, ModBlocks.tesseract.get());
         var terminal = (TesseractTile) helper.getLevel().getBlockEntity(helper.absolutePos(terminalPos));
         terminal.setOwner(player.getUUID());
         terminal.setChannel(player.getUUID(), channel);
-        bus(helper, player, position, side);
+        return bus(helper, player, position, side);
     }
 
     private static long[] mergeIndependentStorage(MEStorage inventory, StorageBusPart left, AEItemKey key,
