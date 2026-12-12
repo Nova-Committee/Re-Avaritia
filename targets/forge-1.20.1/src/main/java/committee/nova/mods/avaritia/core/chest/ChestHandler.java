@@ -129,35 +129,32 @@ public abstract class ChestHandler implements IItemHandler {
      * @return 存进去的量
      */
     public int addItem(ItemStack itemStack) {
-        if (itemStack.isEmpty()) return 0;
-        String itemId = storageKey(itemStack);
-        int count = itemStack.getCount();
+        int inserted = (int) insertItem(itemStack, itemStack.getCount(), false);
+        if (inserted > 0) itemStack.shrink(inserted);
+        return inserted;
+    }
 
-        // 如果是新的NBT物品，保存NBT数据
-        if (itemStack.hasTag() && !nbtDataCache.containsKey(itemId)) {
-            cacheVariant(itemId, itemStack);
+    /** Inserts by tag identity and leaves the caller's template unchanged. */
+    public long insertItem(ItemStack template, long count, boolean simulate) {
+        if (template.isEmpty() || count <= 0 || isRemoved()) return 0L;
+        String id = storageKey(template);
+        long before = getRealItemAmount(id);
+        long inserted = Math.min(count, Long.MAX_VALUE - before);
+        if (!simulate && inserted > 0) {
+            if (template.hasTag() && !nbtDataCache.containsKey(id)) cacheVariant(id, template);
+            setStoredAmount(id, before + inserted);
+            onItemChanged(id, before == 0);
         }
+        return inserted;
+    }
 
-        if (storageItems.containsKey(itemId)) {
-            long storageCount = storageItems.get(itemId);
-            long remainingSpaces = Long.MAX_VALUE - storageCount;
-            if (remainingSpaces >= itemStack.getCount()) {
-                setStoredAmount(itemId, storageCount + itemStack.getCount());
-                itemStack.setCount(0);
-                onItemChanged(itemId, false);
-                return count;
-            } else {
-                setStoredAmount(itemId, Long.MAX_VALUE);
-                itemStack.setCount(itemStack.getCount() - (int) remainingSpaces);
-                if (remainingSpaces > 0) onItemChanged(itemId, false);
-                return (int) remainingSpaces;
-            }
-        } else {
-            setStoredAmount(itemId, (long) itemStack.getCount());
-            itemStack.setCount(0);
-            onItemChanged(itemId, true);
-            return count;
-        }
+    /** Extracts by tag identity without constructing an output stack. */
+    public long extractItem(ItemStack template, long count, boolean simulate) {
+        if (template.isEmpty() || count <= 0 || isRemoved()) return 0L;
+        String id = storageKey(template);
+        long extracted = Math.min(count, getRealItemAmount(id));
+        if (!simulate && extracted > 0) removeItem(id, extracted);
+        return extracted;
     }
 
     /**

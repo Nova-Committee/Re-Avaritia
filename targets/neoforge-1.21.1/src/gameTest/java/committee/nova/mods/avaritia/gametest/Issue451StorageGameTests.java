@@ -1,5 +1,11 @@
 package committee.nova.mods.avaritia.gametest;
 
+import appeng.api.AECapabilities;
+import appeng.api.config.Actionable;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEItemKey;
+import net.minecraft.core.Direction;
+
 import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.block.chest.TesseractBlock;
@@ -123,8 +129,14 @@ public final class Issue451StorageGameTests {
             terminalA.action(StorageUtils.Action.LEFT_CLICK_DUMMY_SLOT, "item", "minecraft:iron_ingot");
             helper.assertTrue(a.packets.size() == 2 && b.packets.isEmpty(), "manual channel action sends immediately to A");
             int before = a.packets.size();
-            for (int index = 0; index < 10; index++) channel.addItem("minecraft:gold_ingot", 1);
-            helper.assertTrue(a.packets.size() == before, "external writes wait for the periodic flush");
+            var nativeChannel = level.getCapability(AECapabilities.ME_STORAGE, terminal.getBlockPos(), Direction.UP);
+            var gold = AEItemKey.of(Items.GOLD_INGOT);
+            var source = IActionSource.empty();
+            for (int index = 0; index < 10; index++) {
+                helper.assertTrue(nativeChannel.insert(gold, 1, Actionable.MODULATE, source) == 1,
+                        "native insertion changes the bound channel");
+            }
+            helper.assertTrue(a.packets.size() == before, "native automation waits for the periodic flush");
             waitForBoundary(helper, () -> {
                 helper.assertTrue(a.packets.size() == before + 1 && b.packets.isEmpty(), "ten external mutations flush once only to A");
                 terminalA.setCarried(ItemStack.EMPTY);
@@ -140,17 +152,32 @@ public final class Issue451StorageGameTests {
                 chestA.action(StorageUtils.Action.LEFT_CLICK_DUMMY_SLOT, diamond);
                 helper.assertTrue(a.packets.size() == actor + 1 && b.packets.size() == observer + 1,
                         "manual chest action updates both current menus before returning");
-                StorageViewers.disconnect(server, b.player);
-                chest.addItem(diamond, 35);
+                var nativeChest = level.getCapability(AECapabilities.ME_STORAGE, tile.getBlockPos(), Direction.UP);
+                var diamondKey = AEItemKey.of(Items.DIAMOND);
+                helper.assertTrue(nativeChest.insert(diamondKey, 35, Actionable.SIMULATE, source) == 35
+                        && nativeChest.getAvailableStacks().isEmpty(), "a quoted insertion leaves the empty chest unchanged");
                 waitForBoundary(helper, () -> {
-                    helper.assertTrue(a.packets.size() == actor + 2 && b.packets.size() == observer + 1,
-                            "external chest writes exclude disconnected B and closed channel A");
-                    chestA.setCarried(ItemStack.EMPTY);
-                    chestA.removed(a.player);
-                    chestB.removed(b.player);
-                    a.close();
-                    b.close();
-                    helper.succeed();
+                    helper.assertTrue(a.packets.size() == actor + 1 && b.packets.size() == observer + 1,
+                            "simulated access causes no observer increment");
+                    for (int index = 0; index < 5; index++) {
+                        helper.assertTrue(nativeChest.insert(diamondKey, 7, Actionable.MODULATE, source) == 7, "native chest insertion");
+                    }
+                    waitForBoundary(helper, () -> {
+                        helper.assertTrue(a.packets.size() == actor + 2 && b.packets.size() == observer + 2,
+                                "five native chest writes consolidate into one increment for each open observer");
+                        StorageViewers.disconnect(server, b.player);
+                        nativeChest.extract(diamondKey, 1, Actionable.MODULATE, source);
+                        waitForBoundary(helper, () -> {
+                            helper.assertTrue(a.packets.size() == actor + 3 && b.packets.size() == observer + 2,
+                                    "native access excludes disconnected B and the closed channel menu");
+                            chestA.setCarried(ItemStack.EMPTY);
+                            chestA.removed(a.player);
+                            chestB.removed(b.player);
+                            a.close();
+                            b.close();
+                            helper.succeed();
+                        });
+                    });
                 });
             });
         } catch (RuntimeException | Error ex) {
