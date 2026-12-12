@@ -2,6 +2,14 @@ def shared = rootProject.layout.projectDirectory.dir('shared')
 def targetManifest = rootProject.layout.projectDirectory.file('gradle/targets.tsv')
 def target = providers.fileContents(targetManifest).asText.get().readLines()
         .collect { it.split('\t') }.find { it[0] == project.name }
+// Both 1.20.1 targets still use the legacy ItemPredicate codec.
+if (target[1] != '1.20.1') {
+    sourceSets.test.java.srcDir(shared.dir('modern-advancements/src/test/java'))
+    tasks.named('test', Test) {
+        systemProperty 'avaritia.test.resources', sourceSets.main.output.resourcesDir.absolutePath
+    }
+}
+
 def javaRoots = [[root: shared.dir('common/src/main/java').asFile,
                   required: 'committee/nova/mods/avaritia/api/client/screen/component/PortableLayout.java']]
 target[4].split(',').each { group ->
