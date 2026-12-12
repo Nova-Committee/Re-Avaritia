@@ -3,11 +3,13 @@ package committee.nova.mods.avaritia.common.dimension;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.storage.WorldData;
 import net.minecraftforge.network.NetworkHooks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -93,7 +95,11 @@ class InfinityRingInitialPlatformTest {
 
     @Test
     void neverWritesInADebugDimension() {
-        when(level.isDebug()).thenReturn(true);
+        MinecraftServer server = mock(MinecraftServer.class);
+        WorldData worldData = mock(WorldData.class);
+        when(level.getServer()).thenReturn(server);
+        when(server.getWorldData()).thenReturn(worldData);
+        when(worldData.isDebugWorld()).thenReturn(true);
 
         assertFalse(InfinityRingInitialPlatform.prepare(level, player, point));
         verify(level, never()).setBlock(any(), any(), eq(3));

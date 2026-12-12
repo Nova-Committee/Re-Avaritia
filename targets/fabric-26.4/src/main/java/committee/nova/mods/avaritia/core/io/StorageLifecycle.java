@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.core.io;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
 import committee.nova.mods.avaritia.core.chest.ServerChestManager;
 import committee.nova.mods.avaritia.core.name.NameCacheManager;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,8 +19,7 @@ public final class StorageLifecycle {
     }
     public static void tick(MinecraftServer value) {
         if (server != value) return;
-        ServerChannelManager.getInstance().onTick(value);
-        ServerChestManager.getInstance().onTick(value);
+        StorageViewers.tick(value);
     }
     public static void save(MinecraftServer value) {
         if (server != value) return;
@@ -33,7 +33,14 @@ public final class StorageLifecycle {
             NameCacheManager.getInstance().onServerDown(value);
             ServerChannelManager.getInstance().onServerDown(value);
             ServerChestManager.getInstance().onServerDown(value);
-        } finally { server = null; }
+        } finally {
+            StorageViewers.stop(value);
+            server = null;
+        }
     }
+    public static void disconnect(ServerPlayer player) {
+        if (server != null) ServerChannelManager.getInstance().disconnect(player);
+    }
+
     public static void join(ServerPlayer player) { if (server != null) NameCacheManager.getInstance().onPlayerJoin(player); }
 }

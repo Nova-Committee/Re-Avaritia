@@ -62,15 +62,31 @@ public class ItemChannelTerminal implements IChannelTerminal {
         } catch (IllegalArgumentException e) {
             return null;
         }
+        return getBoundInfo(channelOwner, channelId, channel.getStringOr("generation", ""));
+    }
+
+    private @Nullable ChannelInfo getBoundInfo(UUID channelOwner, int channelId, String generation) {
+        if (inventory.player instanceof ServerPlayer) {
+            ServerChannelManager manager = ServerChannelManager.getInstance();
+            if (manager == null || manager.getBoundChannel(channelOwner, channelId, generation).isRemoved()) return null;
+        }
         return new ChannelInfo(channelOwner, channelId);
     }
 
     @Override
     public void setChannel(UUID channelOwner, int channelId) {
+        if (!(inventory.player instanceof ServerPlayer)) return;
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        if (manager == null) return;
+        ServerChannel resolved = manager.getChannel(channelOwner, channelId);
+        if (resolved.isRemoved()) return;
         CompoundTag root = terminal.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         CompoundTag channel = root.contains("channel") ? root.getCompoundOrEmpty("channel") : new CompoundTag();
         channel.putString("channelOwner", channelOwner.toString());
         channel.putInt("channelID", channelId);
+        String generation = resolved.generation();
+        if (generation.isEmpty()) channel.remove("generation");
+        else channel.putString("generation", generation);
         root.put("channel", channel);
         terminal.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
         ServerChannelManager.sendChannelSet((ServerPlayer) inventory.player, terminalOwner, channelOwner, channelId);

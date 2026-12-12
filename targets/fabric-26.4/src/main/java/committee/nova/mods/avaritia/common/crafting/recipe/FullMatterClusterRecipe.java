@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -35,16 +36,17 @@ public class FullMatterClusterRecipe extends ShapelessTableCraftingRecipe {
             return false;
         }
 
-        // 额外检查物质团数量是否≥4096
+        boolean full = false;
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
+            if (CompressorParcel.marked(stack)) return false;
             if (stack.getItem() instanceof MatterClusterItem) {
                 if (MatterClusterItem.getClusterSize(stack) >= 4096) {
-                    return true;
+                    full = true;
                 }
             }
         }
-        return false;
+        return full;
     }
 
     @Override

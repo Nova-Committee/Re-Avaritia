@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,7 +43,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
  */
 public final class NeutronWolfArmorHandler {
     private static final double EPSILON = 1.0E-4D;
-    private static final int TICK_INTERVAL = 20;
     private static final Identifier HEALTH_MODIFIER_ID = Const.rl("neutron_wolf_armor_health");
 
     private NeutronWolfArmorHandler() {
@@ -79,11 +79,6 @@ public final class NeutronWolfArmorHandler {
     }
 
     /** Every 20 server ticks, add or remove the transient max-health modifier. */
-    public static void tick(LivingEntity wolf) {
-        if (!wolf.level().isClientSide() && wolf.getType() == EntityTypes.WOLF && wolf.tickCount % TICK_INTERVAL == 0) {
-            syncHealthBonus(wolf);
-        }
-    }
 
     private static boolean absorbLethalHit(ServerPlayer player, DamageSource source, float amount) {
         if (ToolUtils.isInfinite(player)) {
@@ -156,11 +151,11 @@ public final class NeutronWolfArmorHandler {
     private static LivingEntity findBondWolf(ServerPlayer player) {
         double radius = ModConfig.neutronWolfBondRadius.get();
         AABB area = player.getBoundingBox().inflate(radius);
-        List<LivingEntity> candidates = player.level().getEntitiesOfClass(LivingEntity.class, area,
+        List<Wolf> candidates = player.level().getEntitiesOfClass(Wolf.class, area,
                 wolf -> isArmoredWolf(wolf) && isOwnedBy(wolf, player));
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (LivingEntity candidate : candidates) {
+        for (Wolf candidate : candidates) {
             double distance = candidate.distanceToSqr(player);
             if (distance <= radius * radius && distance < bestDistance) {
                 bestDistance = distance;
@@ -174,16 +169,20 @@ public final class NeutronWolfArmorHandler {
         return wolf instanceof OwnableEntity ownable && ownable.getOwner() == player;
     }
 
-    private static void syncHealthBonus(LivingEntity wolf) {
+    public static void syncHealthBonus(Wolf wolf) {
+        if (wolf.level().isClientSide()) return;
         AttributeInstance maxHealth = wolf.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth == null) {
             return;
         }
         if (isArmoredWolf(wolf)) {
-            boolean firstApplication = maxHealth.getModifier(HEALTH_MODIFIER_ID) == null;
-            maxHealth.addOrUpdateTransientModifier(new AttributeModifier(HEALTH_MODIFIER_ID,
-                    ModConfig.neutronWolfHealthBonus.get(), AttributeModifier.Operation.ADD_VALUE));
-            if (firstApplication) {
+            var modifier = maxHealth.getModifier(HEALTH_MODIFIER_ID);
+            var desired = new AttributeModifier(HEALTH_MODIFIER_ID,
+                    ModConfig.neutronWolfHealthBonus.get(), AttributeModifier.Operation.ADD_VALUE);
+            if (modifier == null || modifier.amount() != desired.amount() || modifier.operation() != desired.operation()) {
+                maxHealth.addOrUpdateTransientModifier(desired);
+            }
+            if (modifier == null) {
                 wolf.setHealth(wolf.getMaxHealth());
             }
         } else if (maxHealth.removeModifier(HEALTH_MODIFIER_ID)) {

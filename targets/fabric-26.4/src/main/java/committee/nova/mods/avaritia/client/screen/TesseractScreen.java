@@ -179,7 +179,23 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
                 continue;
             }
             DummyChannelContainer.Entry entry = menu.projected().entry(menuIndex - TesseractMenu.CHANNEL_START);
-            if (entry.kind() != DummyChannelContainer.Kind.FLUID || !slot.isActive()) {
+            if (!slot.isActive()) {
+                continue;
+            }
+            if (entry.kind() == DummyChannelContainer.Kind.ITEM) {
+                // 26.4 的槽位提取不再调用 renderSlotContents：DummyChannelContainer 只放 1 个物品，
+                // 原版只会画出 count=1 的图标，数量叠加层必须在这里补。
+                graphics.item(entry.item(), slot.x, slot.y);
+                graphics.itemDecorations(font, entry.item(), slot.x, slot.y, formatAmount(entry.amount()));
+                continue;
+            }
+            if (entry.kind() == DummyChannelContainer.Kind.ENERGY) {
+                ItemStack energy = new ItemStack(committee.nova.mods.avaritia.init.registry.ModItems.forge_energy.get());
+                graphics.item(energy, slot.x, slot.y);
+                graphics.itemDecorations(font, energy, slot.x, slot.y, formatAmount(entry.amount()));
+                continue;
+            }
+            if (entry.kind() != DummyChannelContainer.Kind.FLUID) {
                 continue;
             }
             FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()

@@ -4,19 +4,22 @@ import committee.nova.mods.avaritia.common.net.channel.ChannelState;
 import committee.nova.mods.avaritia.common.net.chest.S2CInfinityChestStatePack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.util.StorageUtils;
+import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
-import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * @author cnlimiter
  */
 public class ServerChestHandler extends ChestHandler {
-    private final HashSet<String> changedItems = new HashSet<>();
-    private final HashSet<ServerPlayer> players = new HashSet<>();
+    private final StorageViewers<String> viewers = new StorageViewers<>(this::sendUpdate);
+    private boolean dirtyForSave;
     private boolean removed = false;
 
     public ServerChestHandler() {}
@@ -28,7 +31,8 @@ public class ServerChestHandler extends ChestHandler {
     @Override
     public void onItemChanged(String itemId, boolean listChanged) {
         super.onItemChanged(itemId, listChanged);
-        changedItems.add(itemId);
+        dirtyForSave = true;
+        viewers.changed(itemId);
     }
 
     public void initialize(CompoundTag dat) {
@@ -70,59 +74,53 @@ public class ServerChestHandler extends ChestHandler {
         updateItemKeys();
     }
 
-    public void addListener(ServerPlayer player) {
-        players.add(player);
-        NetworkHandler.CHANNEL.sendTo(player, new S2CInfinityChestStatePack(ChannelState.FULL, buildData()));
-    }
-
-    public void removeListener(ServerPlayer player) {
-        players.remove(player);
-    }
-
-    public void sendUpdate() {
-        if (!hasChanged()) return;
-        if (!players.isEmpty()) {
-            CompoundTag tag = new CompoundTag();
-            CompoundTag items = new CompoundTag();
-            CompoundTag components = new CompoundTag();
-            CompoundTag nbtData = new CompoundTag();
-
-            changedItems.forEach(itemId -> {
-                items.putLong(itemId, storageItems.getOrDefault(itemId, 0L));
-
-                // 发送完整组件快照（如果是带组件物品）
-                CompoundTag snapshot = componentDataCache.get(itemId);
-                if (snapshot != null) {
-                    components.put(itemId, snapshot);
-                } else if (nbtDataCache.get(itemId) instanceof CompoundTag compoundTag) {
-                    // 旧版 CUSTOM_DATA 条目
-                    nbtData.put(itemId, compoundTag);
-                }
-            });
-
-            tag.put("items", items);
-            tag.put("components", components);
-            tag.put("nbtData", nbtData);
-
-            players.forEach(player -> NetworkHandler.CHANNEL.sendTo(player, new S2CInfinityChestStatePack(ChannelState.COMMON, tag)));
+    public void addListener(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!removed && viewers.add(player, menu)) {
+            NetworkHandler.CHANNEL.sendTo(player, new S2CInfinityChestStatePack(ChannelState.FULL, buildData()));
         }
-        resetChanged();
     }
 
-    private boolean hasChanged() {
-        return !changedItems.isEmpty();
+    public void removeListener(ServerPlayer player, AbstractContainerMenu menu) {
+        viewers.remove(player, menu);
     }
 
-    private void resetChanged() {
-        changedItems.clear();
+    public StorageViewers.ManualUpdate manualUpdate() {
+        return viewers.manualUpdate();
     }
 
-    public void sendFullUpdate() {
-        if (!hasChanged()) return;
-        if (!players.isEmpty()) {
-            players.forEach(player -> NetworkHandler.CHANNEL.sendTo(player, new S2CInfinityChestStatePack(ChannelState.FULL, buildData())));
+    private void sendUpdate(List<ServerPlayer> recipients, Set<String> changes) {
+        CompoundTag tag = new CompoundTag();
+        CompoundTag items = new CompoundTag();
+        CompoundTag nbtData = new CompoundTag();
+        CompoundTag components = new CompoundTag();
+        for (String id : changes) {
+            long amount = storageItems.getOrDefault(id, 0L);
+            items.putLong(id, amount);
+            if (amount == 0L) continue;
+            CompoundTag snapshot = componentDataCache.get(id);
+            if (snapshot != null) {
+                components.put(id, snapshot);
+                continue;
+            }
+            if (nbtDataCache.get(id) instanceof CompoundTag data) nbtData.put(id, data);
         }
-        changedItems.clear();
+        tag.put("items", items);
+        tag.put("nbtData", nbtData);
+        tag.put("components", components);
+        var packet = new S2CInfinityChestStatePack(ChannelState.COMMON, tag);
+        recipients.forEach(player -> NetworkHandler.CHANNEL.sendTo(player, packet));
+    }
+
+    boolean isDirtyForSave() {
+        return dirtyForSave;
+    }
+
+    void markCreated() {
+        dirtyForSave = true;
+    }
+
+    void markSaved() {
+        dirtyForSave = false;
     }
 
     public CompoundTag buildData() {
@@ -155,7 +153,7 @@ public class ServerChestHandler extends ChestHandler {
     }
 
     public void setRemoved() {
-        players.clear();
+        viewers.clear();
         this.removed = true;
     }
 }

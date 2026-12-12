@@ -1,6 +1,9 @@
 package committee.nova.mods.avaritia.common.block.compressor;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
@@ -58,6 +61,14 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
     }
 
     @Override
+    protected @NotNull InteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level,
+            @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
+        if (!CompressorParcel.marked(stack)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        CompressorParcel.deposit(level, pos, player, stack);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
     public @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult trace) {
         if (!level.isClientSide()) {
             var tile = level.getBlockEntity(pos);
@@ -87,6 +98,6 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
 
     @Override//提供配方至客户端以便渲染
     protected <T extends BlockEntity> BlockEntityTicker<T> getClientTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return createTicker(type, ModTileEntities.neutron_compressor_tile.get(), NeutronCompressorTile::tick);
+        return null;
     }
 }

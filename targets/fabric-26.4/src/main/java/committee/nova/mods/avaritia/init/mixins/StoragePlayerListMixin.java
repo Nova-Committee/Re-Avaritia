@@ -13,4 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class StoragePlayerListMixin {
     @Inject(method = "placeNewPlayer(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/network/CommonListenerCookie;)V", at = @At("TAIL"))
     private void avaritia$syncNames(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci) { StorageLifecycle.join(player); }
+
+    @Inject(method = "remove", at = @At("HEAD"))
+    private void avaritia$releaseStorageViews(ServerPlayer player, CallbackInfo ci) {
+        StorageLifecycle.disconnect(player);
+    }
 }

@@ -26,22 +26,10 @@ public final class AreaToolFilter {
     }
 
     /** Drops are collected only after the server successfully changes the block. */
-    @SuppressWarnings("unchecked")
     private static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, Player player) {
-        try {
-            var method = Block.class.getMethod("getDrops", BlockState.class, ServerLevel.class, BlockPos.class,
-                    net.minecraft.world.level.block.entity.BlockEntity.class, net.minecraft.world.entity.Entity.class,
-                    ItemStack.class);
-            return (List<ItemStack>) method.invoke(null, state, level, pos, null, player, ItemStack.EMPTY);
-        } catch (ReflectiveOperationException ignored) {
-            try {
-                var method = Block.class.getMethod("getDrops", BlockState.class, ServerLevel.class, BlockPos.class,
-                        net.minecraft.world.level.block.entity.BlockEntity.class);
-                return (List<ItemStack>) method.invoke(null, state, level, pos, null);
-            } catch (ReflectiveOperationException legacy) {
-                return List.of();
-            }
-        }
+        // 所有目标的 Block.getDrops 都提供六参重载（1.20.1 起），直接调用可避免反射在
+        // Fabric 1.20.1 发行包中因方法名被重映射为 intermediary 而查找失败。
+        return Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, player.getMainHandItem());
     }
 
     public boolean harvest(ServerLevel level, Player player, BlockPos pos, BlockState state,

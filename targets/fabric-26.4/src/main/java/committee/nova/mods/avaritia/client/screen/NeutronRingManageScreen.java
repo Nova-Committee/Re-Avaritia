@@ -425,8 +425,9 @@ public final class NeutronRingManageScreen extends Screen {
         boolean openReset = drag == Drag.PAN && !panMoved;
         stopDrag();
         if (openReset && previewEntry != null) {
-            openPreviewMenu(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) * width / minecraft.getWindow().getScreenWidth(),
-                    minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) * height / minecraft.getWindow().getScreenHeight());
+            // getScaledXPos/getScaledYPos 已经是 GUI 坐标，不能再乘缩放比例，否则高 GUI 缩放下菜单会偏向左上。
+            openPreviewMenu(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),
+                    minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
         }
     }
 

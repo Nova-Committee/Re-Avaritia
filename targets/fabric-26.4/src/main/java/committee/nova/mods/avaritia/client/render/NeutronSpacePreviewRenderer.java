@@ -230,7 +230,7 @@ public final class NeutronSpacePreviewRenderer {
                 fluidRenderer.tesselate(getter, pos,
                         (layer, x, y, z, quad, tint, brightness, lightCoords) ->
                                 recordings.computeIfAbsent(layer, l -> new RecordingVertexConsumer())
-                                        .recordQuad(quad, tint, brightness, lightCoords),
+                                        .recordQuad(quad, tint, brightness, lightCoords, x, y, z),
                         blockState, fluid);
                 recordings.forEach((layer, recording) ->
                         collector.submitCustomGeometry(poseStack, layerType(layer),
@@ -345,13 +345,19 @@ public final class NeutronSpacePreviewRenderer {
         }
 
         void recordQuad(net.minecraft.client.resources.model.geometry.BakedQuad quad, int tint,
-                        int brightness, int lightCoords) {
+                        int brightness, int lightCoords, float offsetX, float offsetY, float offsetZ) {
             ops.add((out, pose) -> {
                 var instance = new com.mojang.blaze3d.vertex.QuadInstance();
                 instance.setColor(tint);
                 instance.setBrightness((short) brightness);
                 instance.setLightCoords(lightCoords);
-                out.putBakedQuad(pose, quad, instance);
+                // 26.4 的流体回调以 x/y/z 提供逐方块偏移，必须叠加到四边形的位姿上，
+                // 否则流体只按区段原点平移，和周围方块错位。
+                PoseStack offsetPose = new PoseStack();
+                offsetPose.last().pose().set(pose.pose());
+                offsetPose.last().normal().set(pose.normal());
+                offsetPose.translate(offsetX, offsetY, offsetZ);
+                out.putBakedQuad(offsetPose.last(), quad, instance);
             });
         }
 

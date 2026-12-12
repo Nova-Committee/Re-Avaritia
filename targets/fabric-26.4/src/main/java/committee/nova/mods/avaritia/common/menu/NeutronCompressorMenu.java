@@ -9,6 +9,7 @@ import committee.nova.mods.avaritia.init.registry.ModMenus;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
@@ -25,25 +26,31 @@ import org.jetbrains.annotations.NotNull;
  * Version: 1.0
  */
 public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
-    public static final int DATA_PROGRESS = 0;
-    public static final int DATA_MATERIAL_COUNT = 1;
-    public static final int DATA_MATERIALS_REQUIRED = 2;
-    public static final int DATA_TIME_REQUIRED = 3;
-    public static final int DATA_COUNT = 4;
 
+    private final ItemStackWrapper boundInventory;
     private final ContainerData progressData;
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
-        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(DATA_COUNT));
+        this(id, playerInventory, NeutronCompressorTile.createInventoryHandler(), buffer.readBlockPos(), new SimpleContainerData(CompressorMenuData.SIZE));
     }
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, ItemStackWrapper inventory, BlockPos pos, ContainerData data) {
         super(ModMenus.compressor.get(), id, playerInventory, pos);
         this.progressData = data;
+        this.boundInventory = inventory;
         this.addDataSlots(progressData);
         this.addSlot(new OutputSlot(inventory, 0, 120, 35));
         this.addSlot(new ItemStackWrapperSlot(inventory, 1, 39, 35));
         createInventorySlots(playerInventory);
+    }
+
+    @Override
+    public boolean stillValid(@NotNull Player player) {
+        if (!super.stillValid(player)) return false;
+        if (!(level instanceof ServerLevel server)) return true;
+        return player.level() == server && server.hasChunkAt(getBlockPos())
+                && server.getBlockEntity(getBlockPos()) instanceof NeutronCompressorTile tile
+                && tile.getInventory() == boundInventory;
     }
 
     @Override
@@ -90,19 +97,19 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
     }
 
     public int getProgress() {
-        return this.progressData.get(DATA_PROGRESS);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.PROGRESS);
     }
 
     public int getMaterialCount() {
-        return this.progressData.get(DATA_MATERIAL_COUNT);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIAL_COUNT);
     }
 
     public int getMaterialsRequired() {
-        return this.progressData.get(DATA_MATERIALS_REQUIRED);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.MATERIALS_REQUIRED);
     }
 
     public int getTimeRequired() {
-        return this.progressData.get(DATA_TIME_REQUIRED);
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.TIME_REQUIRED);
     }
 
     public NeutronCompressorTile getTileEntity() {
@@ -112,4 +119,11 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
         return null;
     }
 
+    public int getInputCount() {
+        return CompressorMenuData.readInt(this.progressData, CompressorMenuData.INPUT_COUNT);
+    }
+
+    public boolean isRecipeLocked() {
+        return this.progressData.get(CompressorMenuData.LOCKED) != 0;
+    }
 }

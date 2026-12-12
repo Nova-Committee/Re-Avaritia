@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "avaritia:singularity"
+            "items": "#avaritia:singularity"
           }
         ]
       },

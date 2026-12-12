@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.common.net;
 
+import committee.nova.mods.avaritia.common.menu.InfinityClockMenu;
 import net.minecraft.core.Holder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
@@ -32,11 +33,7 @@ public class C2SSetTimePacket {
     public void run(Supplier<PacketContext> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null || time < 0 || time >= 24000
-                    || !(player.containerMenu instanceof committee.nova.mods.avaritia.common.menu.InfinityClockMenu)
-                    || !player.containerMenu.stillValid(player)
-                    || !committee.nova.mods.avaritia.Const.findInventoryItem(player,
-                    stack -> stack.is(committee.nova.mods.avaritia.init.registry.ModItems.infinity_clock.get()), false, stack -> true)) return;
+            if (player == null || !InfinityClockMenu.canSetTime(player, time)) return;
 
             MinecraftServer server = player.level().getServer();
             if (server == null) return;

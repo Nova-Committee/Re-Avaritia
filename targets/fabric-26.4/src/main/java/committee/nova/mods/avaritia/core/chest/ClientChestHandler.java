@@ -25,6 +25,7 @@ public class ClientChestHandler extends ChestHandler {
         storageItems.clear();
         componentDataCache.clear();
         nbtDataCache.clear();
+        updateItemKeys();
     }
 
     @Override
@@ -45,7 +46,7 @@ public class ClientChestHandler extends ChestHandler {
             long count = items.getLongOr(itemId, 0L);
             if (count <= 0L) {
                 if (storageItems.containsKey(itemId)) {
-                    storageItems.remove(itemId);
+                    setStoredAmount(itemId, 0L);
                     componentDataCache.remove(itemId);
                     nbtDataCache.remove(itemId);
                     fullUpdate.set(true);
@@ -54,11 +55,11 @@ public class ClientChestHandler extends ChestHandler {
             } else {
                 if (storageItems.containsKey(itemId)) {
                     if (storageItems.get(itemId) != count) {
-                        storageItems.replace(itemId, count);
+                        setStoredAmount(itemId, count);
                         needRefreshContainer.set(true);
                     }
                 } else {
-                    storageItems.put(itemId, count);
+                    setStoredAmount(itemId, count);
                     fullUpdate.set(true);
                     needRefreshContainer.set(true);
                 }
@@ -84,8 +85,8 @@ public class ClientChestHandler extends ChestHandler {
             });
         }
 
+        if (fullUpdate.get()) updateItemKeys();
         if (needRefreshContainer.get()) container.refreshContainer(fullUpdate.get());
-        if (fullUpdate.get()) {updateItemKeys();}
     }
 
     public void fullUpdate(CompoundTag tag) {
