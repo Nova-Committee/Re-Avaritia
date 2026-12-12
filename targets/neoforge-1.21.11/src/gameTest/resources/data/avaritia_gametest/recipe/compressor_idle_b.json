@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressor",
+  "ingredient": "minecraft:barrier",
+  "inputCount": 1,
+  "timeCost": 1,
+  "result": {
+    "id": "minecraft:gold_ingot"
+  }
+}
