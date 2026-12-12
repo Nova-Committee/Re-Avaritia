@@ -1,0 +1,74 @@
+package committee.nova.mods.avaritia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import committee.nova.mods.avaritia.common.tile.TierCraftTile;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+import java.util.UUID;
+
+public final class TierCraftGameTests {
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_sculk(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 3);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_nether(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 5);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_end(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 7);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_extreme(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 9);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_legacy(GameTestHelper helper) {
+        TierCraftScenario.legacy(helper);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_outputs(GameTestHelper helper) {
+        TierCraftScenario.outputs(helper);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_obstructed(GameTestHelper helper) {
+        TierCraftScenario.obstructed(helper);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_buckets(GameTestHelper helper) {
+        TierCraftScenario.buckets(helper);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_bottles(GameTestHelper helper) {
+        TierCraftScenario.bottles(helper);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_manual(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var level = helper.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        TierCraftScenario.manual(helper, player);
+    }
+
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+        var tag = table.saveWithFullMetadata(level.registryAccess());
+        if (legacy) tag.remove("RedstonePowered");
+        return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag, level.registryAccess());
+    }
+}

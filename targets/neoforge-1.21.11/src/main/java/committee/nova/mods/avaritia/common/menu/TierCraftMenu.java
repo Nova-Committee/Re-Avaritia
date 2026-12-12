@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.common.menu;
 
+import committee.nova.mods.avaritia.api.common.crafting.ITierCraftingRecipe;
+import committee.nova.mods.avaritia.api.common.crafting.TierInput;
 import committee.nova.mods.avaritia.api.common.menu.BaseTileMenu;
 import committee.nova.mods.avaritia.common.container.ModCraftContainer;
 import committee.nova.mods.avaritia.common.container.slot.ModCraftResultSlot;
@@ -18,6 +20,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
@@ -144,6 +147,10 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
         return currentCount > 0 && currentCount == displayedCount && sameItemAndComponents;
     }
 
+    public static ItemStack assembleRecipe(ServerLevel serverLevel, RecipeHolder<ITierCraftingRecipe> recipe, TierInput inventory) {
+        return recipe.value().assemble(inventory, serverLevel.registryAccess());
+    }
+
     private ItemStack assembleCurrentResult() {
         if (!(this.world instanceof ServerLevel serverLevel)
                 || !this.stillValid(this.player)
@@ -154,7 +161,7 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
         var inventory = this.craftContainer.asCraftInput();
         return serverLevel.recipeAccess()
                 .getRecipeFor(ModRecipeTypes.CRAFTING_TABLE_RECIPE.get(), inventory, serverLevel)
-                .map(recipe -> recipe.value().assemble(inventory, serverLevel.registryAccess()))
+                .map(recipe -> assembleRecipe(serverLevel, recipe, inventory))
                 .orElse(ItemStack.EMPTY);
     }
 

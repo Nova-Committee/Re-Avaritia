@@ -25,6 +25,12 @@ if ('legacy-chest' in target[4].split(',')) {
                                  required: 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh'])
 }
 
+// The current Fabric 26.3 fixtures and their native entrypoints live in armorTest.
+def nativeTests = project.name == 'fabric-26.3' ? 'armorTest' : 'gameTest'
+sourceSets.matching { it.name == nativeTests }.configureEach {
+    java.srcDir shared.dir('common/src/gameTest/java')
+}
+
 def checks = sharedSources.collectMany { kind, sources ->
     sourceSets.main[kind].srcDirs(sources.collect { it.root })
     sources.collect { source ->

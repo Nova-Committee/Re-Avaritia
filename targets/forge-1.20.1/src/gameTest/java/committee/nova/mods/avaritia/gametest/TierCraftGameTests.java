@@ -1,0 +1,76 @@
+package committee.nova.mods.avaritia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.tile.TierCraftTile;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+@GameTestHolder(Const.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class TierCraftGameTests {
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_sculk(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 3);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_nether(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 5);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_end(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 7);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_extreme(GameTestHelper helper) {
+        TierCraftScenario.pulse(helper, 9);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_legacy(GameTestHelper helper) {
+        TierCraftScenario.legacy(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_outputs(GameTestHelper helper) {
+        TierCraftScenario.outputs(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_obstructed(GameTestHelper helper) {
+        TierCraftScenario.obstructed(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_buckets(GameTestHelper helper) {
+        TierCraftScenario.buckets(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_bottles(GameTestHelper helper) {
+        TierCraftScenario.bottles(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_manual(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
+        var player = FakePlayerFactory.get(helper.getLevel(), profile);
+        TierCraftScenario.manual(helper, player);
+    }
+
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+        var tag = table.saveWithFullMetadata();
+        if (legacy) tag.remove("RedstonePowered");
+        return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag);
+    }
+}
