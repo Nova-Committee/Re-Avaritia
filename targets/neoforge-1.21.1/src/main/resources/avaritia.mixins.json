@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "avaritia.refmap.json",
   "mixins": [
+    "GiveDisplayMixin",
     "compat.ae2.DelegatingMEInventoryAccess",
     "compat.ae2.MEInventoryHandlerAccess",
     "compat.ae2.NetworkStorageMixin",

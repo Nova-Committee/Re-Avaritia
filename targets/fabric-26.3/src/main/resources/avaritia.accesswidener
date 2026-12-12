@@ -55,6 +55,7 @@ accessible method net/minecraft/world/level/block/state/BlockBehaviour isRandoml
 accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow getPickupItem ()Lnet/minecraft/world/item/ItemStack;
 # Immortal item entities inherit the vanilla return-to-player target UUID.
 accessible field net/minecraft/world/entity/item/ItemEntity target Ljava/util/UUID;
+accessible field net/minecraft/world/entity/item/ItemEntity pickupDelay I
 
 # --- Custom halo texture atlas ---
 # Registering avaritia:halo at AtlasManager construction needs the private
