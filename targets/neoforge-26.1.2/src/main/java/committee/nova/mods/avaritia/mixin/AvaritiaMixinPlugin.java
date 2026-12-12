@@ -48,7 +48,9 @@ public final class AvaritiaMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        return null;
+        if (!isLoadedDuringMixinSelection("ae2")) return List.of();
+        return List.of("compat.ae2.DelegatingMEInventoryAccess", "compat.ae2.MEInventoryHandlerAccess",
+                "compat.ae2.NetworkStorageMixin");
     }
 
     @Override

@@ -155,6 +155,21 @@ neoForge {
 }
 
 dependencies {
+    // These integrations are compiled into the release but only loaded when AE2 is present.
+    def ae2ModsDir = providers.gradleProperty('ae2ModernModsDir').orNull
+    if (ae2ModsDir != null) {
+        def ae2 = file("${ae2ModsDir}/appliedenergistics2-26.1.13-beta.jar")
+        def guide = file("${ae2ModsDir}/guideme-26.1.17-beta.jar")
+        if (!ae2.isFile() || !guide.isFile()) {
+            throw new GradleException('ae2ModernModsDir requires the pinned AE2 and GuideME release JARs')
+        }
+        compileOnly files(ae2)
+        gameTestRuntimeOnly files(ae2, guide)
+    } else {
+        compileOnly 'maven.modrinth:ae2:26.1.13-beta'
+        gameTestRuntimeOnly 'maven.modrinth:ae2:26.1.13-beta', 'maven.modrinth:guideme:26.1.17-beta'
+    }
+
     // MixinExtras — needed by RecipeManagerMixin @Local
     implementation neo2612.mixinextras
 

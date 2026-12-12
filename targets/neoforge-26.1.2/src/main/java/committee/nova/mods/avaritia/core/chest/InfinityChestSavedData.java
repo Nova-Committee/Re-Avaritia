@@ -6,6 +6,7 @@ import committee.nova.mods.avaritia.Const;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -60,9 +61,13 @@ public final class InfinityChestSavedData extends SavedData {
         return created;
     }
 
-    public boolean contains(UUID owner, UUID channel) {
+    public @Nullable ServerChestHandler get(UUID owner, UUID channel) {
         Map<UUID, ServerChestHandler> owned = channels.get(owner);
-        return owned != null && owned.containsKey(channel);
+        return owned == null ? null : owned.get(channel);
+    }
+
+    public boolean contains(UUID owner, UUID channel) {
+        return get(owner, channel) != null;
     }
 
     /** 旧文件只导入到尚不存在的同名通道，避免重启后叠加重复。 */

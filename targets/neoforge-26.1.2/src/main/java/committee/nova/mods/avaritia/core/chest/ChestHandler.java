@@ -84,6 +84,35 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         return Set.copyOf(items.keySet());
     }
 
+    public final void forEachItem(java.util.function.BiConsumer<ItemResource, Long> consumer) {
+        items.forEach(consumer);
+    }
+
+    /** A single-key operation with no enclosing NeoForge transaction. */
+    public final long transferDirect(ItemResource resource, long amount, boolean simulate, boolean extract) {
+        if (amount <= 0 || resource.isEmpty() || isRemoved()) return 0L;
+        long stored = amount(resource);
+        long transferred = extract ? ChestAmounts.extractable(stored, amount) : insertable(stored, amount);
+        if (transferred > 0 && !simulate) {
+            setAmount(resource, stored, extract ? stored - transferred : stored + transferred);
+            onDirectItemChange(resource);
+        }
+        return transferred;
+    }
+
+    private long insertable(long stored, long amount) {
+        return stored == 0 && items.size() >= MAX_VARIANTS ? 0L : ChestAmounts.insertable(stored, amount);
+    }
+
+    private void setAmount(ItemResource resource, long before, long after) {
+        if (before == 0 || after == 0) indexedItems = null;
+        if (after == 0) items.remove(resource);
+        else items.put(resource, after);
+    }
+
+    protected void onDirectItemChange(ItemResource resource) {
+    }
+
     /** 在同一事务中处理超过 {@code int} 的导入数量。 */
     public final long insertLong(ItemResource resource, long amount, TransactionContext transaction) {
         if (resource == null || resource.isEmpty()) {
@@ -95,16 +124,11 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         if (amount == 0L || isRemoved()) {
             return 0L;
         }
-        boolean present = items.containsKey(resource);
-        if (!present && items.size() >= MAX_VARIANTS) {
-            return 0L;
-        }
-        long stored = items.getOrDefault(resource, 0L);
-        long inserted = ChestAmounts.insertable(stored, amount);
+        long stored = amount(resource);
+        long inserted = insertable(stored, amount);
         if (inserted > 0L) {
             updateSnapshots(transaction);
-            items.put(resource, stored + inserted);
-            if (!present) indexedItems = null;
+            setAmount(resource, stored, stored + inserted);
         }
         return inserted;
     }
@@ -124,13 +148,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         long extracted = ChestAmounts.extractable(stored, amount);
         if (extracted > 0L) {
             updateSnapshots(transaction);
-            long remaining = stored - extracted;
-            if (remaining == 0L) {
-                indexedItems = null;
-                items.remove(resource);
-            } else {
-                items.put(resource, remaining);
-            }
+            setAmount(resource, stored, stored - extracted);
         }
         return extracted;
     }
@@ -183,17 +201,15 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         }
 
         ItemResource current = getResource(index);
-        boolean present = items.containsKey(resource);
-        if ((!current.isEmpty() && !current.equals(resource)) || (!present && items.size() >= MAX_VARIANTS)) {
+        if (!current.isEmpty() && !current.equals(resource)) {
             return 0;
         }
 
-        long stored = items.getOrDefault(resource, 0L);
-        int inserted = (int) ChestAmounts.insertable(stored, amount);
+        long stored = amount(resource);
+        int inserted = (int) insertable(stored, amount);
         if (inserted > 0) {
             updateSnapshots(transaction);
-            items.put(resource, stored + inserted);
-            if (!present) indexedItems = null;
+            setAmount(resource, stored, stored + inserted);
         }
         return inserted;
     }
@@ -216,13 +232,7 @@ public class ChestHandler extends SnapshotJournal<ChestHandler.Snapshot>
         int extracted = (int) ChestAmounts.extractable(stored, amount);
         if (extracted > 0) {
             updateSnapshots(transaction);
-            long remaining = stored - extracted;
-            if (remaining == 0L) {
-                indexedItems = null;
-                items.remove(resource);
-            } else {
-                items.put(resource, remaining);
-            }
+            setAmount(resource, stored, stored - extracted);
         }
         return extracted;
     }

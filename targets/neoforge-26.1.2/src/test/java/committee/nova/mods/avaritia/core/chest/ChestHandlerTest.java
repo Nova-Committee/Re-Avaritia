@@ -37,8 +37,8 @@ class ChestHandlerTest {
                 () -> assertTrue(source.contains("LinkedHashMap<ItemResource,Long>items")),
                 () -> assertTrue(source.contains("ItemResource.CODEC.fieldOf(\"resource\")")),
                 () -> assertTrue(source.contains("ItemResource.STREAM_CODEC.decode(buffer)")),
-                () -> assertTrue(source.contains("updateSnapshots(transaction);items.put(resource,stored+inserted)")),
-                () -> assertTrue(source.contains("updateSnapshots(transaction);longremaining=stored-extracted")),
+                () -> assertTrue(source.contains("updateSnapshots(transaction);setAmount(resource,stored,stored+inserted)")),
+                () -> assertTrue(source.contains("updateSnapshots(transaction);setAmount(resource,stored,stored-extracted)")),
                 () -> assertTrue(source.contains("protectedvoidonRootCommit(SnapshotoriginalState)"))
         );
     }
