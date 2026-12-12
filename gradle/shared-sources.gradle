@@ -2,6 +2,7 @@ def shared = rootProject.layout.projectDirectory.dir('shared')
 def targetManifest = rootProject.layout.projectDirectory.file('gradle/targets.tsv')
 def target = providers.fileContents(targetManifest).asText.get().readLines()
         .collect { it.split('\t') }.find { it[0] == project.name }
+sourceSets.test.java.srcDir(shared.dir('common/src/test/java'))
 // Both 1.20.1 targets still use the legacy ItemPredicate codec.
 if (target[1] != '1.20.1') {
     sourceSets.test.java.srcDir(shared.dir('modern-advancements/src/test/java'))

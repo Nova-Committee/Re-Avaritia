@@ -146,18 +146,10 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         }
         if (progress < duration) return;
 
-        var output = inventory.getStackInSlot(0);
-        var inputForRecipe = toCraftingInput();
-        var baseResult = recipe.assemble(inputForRecipe, level.registryAccess());
-        var result = baseResult.copyWithCount(baseResult.getCount() * tier.outputAmplifier);
-        if (ItemUtils.canCombineStacks(result, output)) {
-            finishRecipe(result, required);
+        var result = recipe.assemble(toCraftingInput(), level.registryAccess());
+        if (CompressorOutput.tryInsert(inventory, result, tier.outputAmplifier, ItemUtils::areStacksSameType)) {
+            finishCycle(required);
         }
-    }
-
-    private void finishRecipe(ItemStack result, int required) {
-        updateResult(result);
-        finishCycle(required);
     }
 
     private void finishCycle(int required) {
@@ -356,17 +348,6 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements Wo
         var active = getActiveRecipe();
         return materialCount > 0 && (active == null || materialCount < getMaterialsRequired());
     }
-
-    private void updateResult(ItemStack stack) {
-        var result = this.inventory.getStackInSlot(0);
-
-        if (result.isEmpty()) {
-            this.inventory.setStackInSlot(0, stack);
-        } else {
-            this.inventory.setStackInSlot(0, ItemUtils.grow(result, stack.getCount()));
-        }
-    }
-
 
     // 从别的容器输入到本容器的验证
     @Override

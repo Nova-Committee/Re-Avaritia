@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.gametest;
 
+import committee.nova.mods.avaritia.common.crafting.recipe.CompressorRecipe;
 import committee.nova.mods.avaritia.common.crafting.recipe.FullMatterClusterRecipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -218,6 +219,17 @@ public final class CompressorIdleGameTests {
         machine.getSideConfiguration().setSideMode(Direction.UP, SideMode.ACTIVE_MIXIN);
         machine.getSideConfiguration().setSideMode(Direction.DOWN, SideMode.PASSIVE_INPUT);
         return machine;
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void outputBatches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        new CompressorOutputScenario(helper, rank -> tierMachine(helper, rank),
+                result -> new CompressorRecipe(Ingredient.of(Items.STRUCTURE_VOID), result, 1, 1),
+                tile -> {
+                    var saved = tile.saveWithFullMetadata(level.registryAccess());
+                    tile.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+                }).run(batchKey());
     }
 
     @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)

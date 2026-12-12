@@ -145,10 +145,8 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
         }
         if (progress < duration) return;
 
-        var output = inventory.getStackInSlot(0);
         var result = recipe.assemble(inventory.toIInventory(), level.registryAccess());
-        if (ItemUtils.canCombineStacks(result, output)) {
-            updateResult(result, tier.outputAmplifier);
+        if (CompressorOutput.tryInsert(inventory, result, tier.outputAmplifier, ItemUtils::areStacksSameType)) {
             finishCycle(required);
         }
     }
@@ -344,17 +342,6 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
     public int getTimeRequired() {
         var active = getActiveRecipe();
         return active == null ? 0 : Mth.ceil((double) active.getTimeCost() * tier.timeAmplifier);
-    }
-
-
-    private void updateResult(ItemStack stack, int outputAmplifier) {
-        var result = this.inventory.getStackInSlot(0);
-
-        if (result.isEmpty()) {
-            this.inventory.setStackInSlot(0, stack.copyWithCount(outputAmplifier));
-        } else {
-            this.inventory.setStackInSlot(0, ItemUtils.grow(result, stack.getCount() * outputAmplifier));
-        }
     }
 
     // 新增方法：配方锁定相关
