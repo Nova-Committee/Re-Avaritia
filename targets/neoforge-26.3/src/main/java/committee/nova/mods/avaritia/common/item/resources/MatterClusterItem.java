@@ -1,5 +1,8 @@
 package committee.nova.mods.avaritia.common.item.resources;
 
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
+import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
+import net.minecraft.world.item.context.UseOnContext;
 import committee.nova.mods.avaritia.api.common.container.NoMenuContainer;
 import committee.nova.mods.avaritia.api.utils.ContainerUtils;
 import committee.nova.mods.avaritia.api.utils.ItemUtils;
@@ -80,7 +83,11 @@ public class MatterClusterItem extends Item {
 
     public static List<ItemStack> makeClusters(Collection<ItemStack> input) {
         LinkedList<ItemStack> clusters = new LinkedList<>();
-        LinkedList<ItemStack> stacks = new LinkedList<>(input);
+        LinkedList<ItemStack> stacks = new LinkedList<>();
+        for (var item : input) {
+            if (CompressorParcel.marked(item)) clusters.add(item.copy());
+            else stacks.add(item);
+        }
 
         while (!stacks.isEmpty()) {
             NoMenuContainer inv = new NoMenuContainer(CAPACITY);
@@ -109,6 +116,7 @@ public class MatterClusterItem extends Item {
     }
 
     public static boolean mergeClusters(ItemStack from, ItemStack to) {
+        if (CompressorParcel.marked(from) || CompressorParcel.marked(to)) return false;
         NoMenuContainer toInv = readClusterInventory(to);
         int current = Arrays.stream(toInv.items).mapToInt(ItemStack::getCount).sum();
         if (current >= CAPACITY) return false;
@@ -150,6 +158,7 @@ public class MatterClusterItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        if (CompressorParcel.tooltip(stack, tooltip)) return;
         if (!NBTUtils.hasClusterItems(stack)) return;
 
         int total = getClusterSize(stack);
@@ -194,10 +203,26 @@ public class MatterClusterItem extends Item {
 
 
     @Override
+    public @NotNull InteractionResult useOn(@NotNull UseOnContext context) {
+        var stack = context.getItemInHand();
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        if (!CompressorParcel.marked(stack) || !(level.getBlockEntity(pos) instanceof NeutronCompressorTile)) {
+            return super.useOn(context);
+        }
+        CompressorParcel.deposit(level, pos, context.getPlayer(), stack);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
     public @NotNull InteractionResult use(
             Level level, Player player, @NotNull InteractionHand hand) {
 
         ItemStack stack = player.getItemInHand(hand);
+        if (CompressorParcel.marked(stack)) {
+            CompressorParcel.unpack(level, player, stack);
+            return InteractionResult.SUCCESS;
+        }
 
         if (!level.isClientSide()) {
             ItemUtils.dropInventory(level, player.blockPosition(),

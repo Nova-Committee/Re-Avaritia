@@ -1,12 +1,12 @@
 package committee.nova.mods.avaritia.common.block.compressor;
 
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -60,6 +60,11 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
 
     @Override
     public @NotNull InteractionResult use(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult trace) {
+        var held = player.getItemInHand(hand);
+        if (CompressorParcel.marked(held)) {
+            CompressorParcel.deposit(level, pos, player, held);
+            return InteractionResult.SUCCESS;
+        }
         if (!level.isClientSide()) {
             var tile = level.getBlockEntity(pos);
 
@@ -77,7 +82,7 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
             var tile = level.getBlockEntity(pos);
 
             if (tile instanceof NeutronCompressorTile compressor) {
-                Containers.dropContents(level, pos, compressor.getInventory().getStacks());
+                compressor.dropContents();
             }
         }
 

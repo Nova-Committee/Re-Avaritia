@@ -1,6 +1,22 @@
 package committee.nova.mods.avaritia.gametest;
 
+import committee.nova.mods.avaritia.common.crafting.recipe.FullMatterClusterRecipe;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.crafting.Ingredient;
 import com.mojang.authlib.GameProfile;
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
+import committee.nova.mods.avaritia.common.item.resources.MatterClusterItem;
+import committee.nova.mods.avaritia.common.menu.NeutronCompressorMenu;
+import committee.nova.mods.avaritia.core.io.SideConfiguration.SideMode;
+import committee.nova.mods.avaritia.util.CompressorRecipeEpoch;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import committee.nova.mods.avaritia.core.io.CompressorInputPort;
+
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
 import committee.nova.mods.avaritia.common.net.C2SCompressorEjectPacket;
@@ -179,6 +195,232 @@ public final class CompressorIdleGameTests {
             data.setGameTime(originalGameTime);
         }
         System.out.println("Compressor expiresAndDispatchesAfterGameTimeRollback: 10000 -> 1000; EMPTY dispatched once at 1040");
+        helper.succeed();
+    }
+
+    private static ItemStack batchKey() {
+        var stack = new ItemStack(Items.SPECTRAL_ARROW);
+        stack.setHoverName(Component.literal("test-batch"));
+        return stack;
+    }
+
+    private static int submit(NeutronCompressorTile tile, Direction side, ItemStack key, long amount, boolean simulate) {
+        var handler = tile.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElseThrow(AssertionError::new);
+        return ((CompressorInputPort) handler).insertInput(side == null ? 1 : 0, key, amount, simulate);
+    }
+
+    private static NeutronCompressorTile tierMachine(GameTestHelper helper, int rank) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        var blocks = List.of(ModBlocks.neutron_compressor.get(), ModBlocks.dense_neutron_compressor.get(),
+                ModBlocks.denser_neutron_compressor.get(), ModBlocks.densest_neutron_compressor.get());
+        level.setBlockAndUpdate(pos, blocks.get(rank).defaultBlockState());
+        var machine = (NeutronCompressorTile) level.getBlockEntity(pos);
+        machine.getSideConfiguration().setSideMode(Direction.UP, SideMode.ACTIVE_MIXIN);
+        machine.getSideConfiguration().setSideMode(Direction.DOWN, SideMode.PASSIVE_INPUT);
+        return machine;
+    }
+
+    @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
+    public static void tierCapacity(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var key = batchKey();
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"));
+        int[] limits = {64, 512, 4096, Integer.MAX_VALUE};
+        for (int rank = 0; rank < limits.length; rank++) {
+            int limit = limits[rank];
+            var tile = tierMachine(helper, rank);
+            helper.assertTrue(submit(tile, Direction.UP, new ItemStack(Items.SPAWNER), limit, false) == 0, "no recipe");
+            helper.assertTrue(submit(tile, Direction.UP, key, limit - 1L, true) == limit - 1
+                    && submit(tile, Direction.UP, key, limit, true) == limit
+                    && submit(tile, Direction.UP, key, limit + 1L, true) == limit && tile.getInputCount() == 0, "bounds " + rank);
+            var up = tile.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElseThrow(AssertionError::new);
+            helper.assertTrue(up.insertItem(0, key.copyWithCount(17), true).isEmpty(), "ordinary stack simulation");
+            helper.assertTrue(submit(tile, null, key, limit, true) == limit && tile.getInputCount() == 0,
+                    "unsided slot 1 simulation");
+            var empty = tile.saveWithFullMetadata();
+            helper.assertTrue(submit(tile, Direction.UP, key, limit - 1L, false) == limit - 1
+                    && submit(tile, Direction.DOWN, key, 2, false) == 1 && tile.getInputCount() == limit,
+                    "two faces share one capacity");
+            tile.load(empty);
+            helper.assertTrue(submit(tile, null, key, limit + 1L, false) == limit && tile.getInputCount() == limit,
+                    "one over the limit returns the excess");
+            tile.load(empty);
+            helper.assertTrue(submit(tile, Direction.UP, key, limit, false) == limit, "single full submission");
+            helper.assertTrue(submit(tile, Direction.DOWN, key, 1, false) == 0 && tile.getInputCount() == limit,
+                    "second face must see the same full queue");
+            var menu = (NeutronCompressorMenu) tile.createMenu(2, player.getInventory());
+            helper.assertTrue(menu.getInputCount() == limit && menu.getSlot(1).getItem().getCount() == 64, "ordinary menu front");
+            var saved = tile.saveWithFullMetadata();
+            tile.load(saved);
+            if (rank == 3) {
+                var malformed = saved.copy();
+                malformed.putInt("InputReserve", Integer.MAX_VALUE);
+                tile.load(malformed);
+                helper.assertTrue(tile.getInputCount() == 64, "corrupt extra count cannot overflow or overwrite the front");
+                tile.load(saved);
+            }
+            helper.assertTrue(menu.quickMoveStack(player, 1).getCount() == 64 && tile.getInputCount() == limit - 64,
+                    "shift out only the visible stack");
+            helper.assertTrue(menu.quickMoveStack(player, 2).getCount() == 64 && tile.getInputCount() == limit,
+                    "shift back into a normal slot");
+            var taken = menu.getSlot(1).remove(9);
+            helper.assertTrue(taken.getCount() == 9 && tile.getInputCount() == limit - 9, "manual removal");
+            helper.assertTrue(submit(tile, Direction.DOWN, new ItemStack(Items.SPECTRAL_ARROW), 10, false) == 0,
+                    "different components");
+            helper.assertTrue(submit(tile, Direction.DOWN, key, 10, false) == 9 && tile.getInputCount() == limit, "partial acceptance");
+            CompressorRecipeEpoch.serverReloaded();
+            NeutronCompressorTile.tick(level, tile.getBlockPos(), tile.getBlockState(), tile);
+            helper.assertTrue(tile.getMaterialCount() == Math.min(limit, tile.getMaterialsRequired())
+                    && (long) tile.getMaterialCount() + tile.getInputCount() == limit, "batch consumption after reload");
+            System.out.println("TIER capacity=" + limit + " credited=" + tile.getMaterialCount() + " waiting=" + tile.getInputCount());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
+    public static void tierPull(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var tile = tierMachine(helper, 1);
+        var pos = tile.getBlockPos();
+        var key = batchKey();
+        level.setBlockAndUpdate(pos.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (ChestBlockEntity) level.getBlockEntity(pos.above());
+        for (int i = 0; i < 10; i++) chest.setItem(i, key.copyWithCount(64));
+        chest.setItem(1, new ItemStack(Items.SPECTRAL_ARROW, 64));
+        for (int n = 0; n < 19; n++) NeutronCompressorTile.tick(level, pos, tile.getBlockState(), tile);
+        helper.assertTrue(tile.getInputCount() == 0 && tile.getMaterialCount() == 0, "unchanged IO interval");
+        NeutronCompressorTile.tick(level, pos, tile.getBlockState(), tile);
+        helper.assertTrue(tile.getMaterialCount() == 512 && chest.getItem(1).getCount() == 64 && chest.getItem(9).getCount() == 64,
+                "mixed chest must combine eight matching slots, actual=" + tile.getMaterialCount());
+        var limited = new ItemStackWrapper(1, null) {
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return super.extractItem(slot, Math.min(amount, simulate ? 5 : 3), simulate);
+            }
+        };
+        limited.setStackInSlot(0, key.copyWithCount(64));
+        tile.extractFromHandler(limited, Direction.UP);
+        helper.assertTrue(tile.getInputCount() == 3 && limited.getStackInSlot(0).getCount() == 61, "supplier limits");
+        tile.getInventory().setStackInSlot(0, new ItemStack(Items.BEDROCK));
+        tile.extractFromHandler(limited, Direction.UP);
+        helper.assertTrue(limited.getStackInSlot(0).getCount() == 61, "blocked output");
+        tile.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"));
+        player.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+        var menu = tile.createMenu(4, player.getInventory());
+        helper.assertTrue(menu.stillValid(player), "menu initially bound");
+        tile.setRecipeLock(true, tile.getActiveRecipe());
+        helper.assertTrue(tile.upgradeTo(ModBlocks.denser_neutron_compressor.get().defaultBlockState()), "upgrade");
+        var next = (NeutronCompressorTile) level.getBlockEntity(pos);
+        helper.assertTrue(!menu.stillValid(player) && level.getEntitiesOfClass(ItemEntity.class, new AABB(pos)).isEmpty(),
+                "upgrade invalidates old slots without drops");
+        helper.assertTrue(next.isRecipeLocked() && next.getMaterialCount() == 512 && next.getInputCount() == 3
+                && next.getMaterialsRequired() == 75000 && next.getSideConfiguration().getSideMode(Direction.UP) == SideMode.ACTIVE_MIXIN
+                && submit(next, Direction.UP, key, 5000, false) == 4093, "upgrade must preserve both ledgers and raise capacity");
+        var top = tierMachine(helper, 3);
+        helper.assertTrue(submit(top, Direction.UP, key, 49977, false) == 49977, "prime gap");
+        NeutronCompressorTile.tick(level, pos, top.getBlockState(), top);
+        helper.assertTrue(submit(top, Direction.DOWN, key, 7, false) == 7, "pending material");
+        var source = ItemStackWrapper.create(1);
+        source.setStackInSlot(0, key.copyWithCount(64));
+        top.extractFromHandler(source, Direction.UP);
+        top.extractFromHandler(source, Direction.UP);
+        helper.assertTrue(source.getStackInSlot(0).getCount() == 48 && top.getInputCount() == 23, "gap subtracts both ledgers");
+        NeutronCompressorTile.tick(level, pos, top.getBlockState(), top);
+        top.extractFromHandler(source, Direction.UP);
+        helper.assertTrue(source.getStackInSlot(0).getCount() == 48 && top.getMaterialCount() == 50000,
+                "already credited batch cannot pull");
+        var bounded = tierMachine(helper, 2);
+        var many = ItemStackWrapper.create(257);
+        many.setStackInSlot(256, key.copyWithCount(64));
+        bounded.extractFromHandler(many, Direction.UP);
+        helper.assertTrue(bounded.getInputCount() == 0, "first pass bounded");
+        bounded.extractFromHandler(many, Direction.UP);
+        helper.assertTrue(bounded.getInputCount() == 64, "scan resumes at the skipped slot");
+        // A normal provider offers 65 legal stacks. The last tier is limited by supply here.
+        int[] available = {64, 512, 4096, 4160};
+        for (int rank = 0; rank < available.length; rank++) {
+            var machine = tierMachine(helper, rank);
+            var provider = ItemStackWrapper.create(65);
+            for (int i = 0; i < 65; i++) provider.setStackInSlot(i, key.copyWithCount(64));
+            machine.extractFromHandler(provider, Direction.UP);
+            int left = 0;
+            for (int i = 0; i < 65; i++) left += provider.getStackInSlot(i).getCount();
+            helper.assertTrue(machine.getInputCount() == available[rank] && left + machine.getInputCount() == 4160,
+                    "ordinary supplier conservation, tier=" + rank);
+        }
+        System.out.println("TIER ordinary-source=64,512,4096,4160");
+        var single = tierMachine(helper, 0);
+        helper.assertTrue(submit(single, Direction.UP, new ItemStack(Items.CARROT_ON_A_STICK), 64, false) == 64
+                && single.getInventory().getStackInSlot(1).getCount() == 1, "unstackable front");
+        System.out.println("TIER chest=512 limited=3 gap=16 upgraded=4096 unstackable=1");
+        helper.succeed();
+    }
+
+    @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
+    public static void tierRecovery(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var tile = tierMachine(helper, 3);
+        var pos = tile.getBlockPos();
+        var key = batchKey();
+        int max = Integer.MAX_VALUE;
+        helper.assertTrue(submit(tile, Direction.UP, key, max, false) == max, "MAX");
+        NeutronCompressorTile.tick(level, pos, tile.getBlockState(), tile);
+        helper.assertTrue(submit(tile, Direction.DOWN, key, max, false) == 50000, "independent second ledger");
+        level.destroyBlock(pos, false);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+        var parcels = drops.stream().map(ItemEntity::getItem).filter(CompressorParcel::marked).toList();
+        long total = parcels.stream().mapToLong(CompressorParcel::remaining).sum();
+        helper.assertTrue(parcels.size() == 2 && total == (long) max + 50000, "bounded drops=" + drops.size() + " total=" + total);
+        var parcel = parcels.stream().filter(i -> CompressorParcel.remaining(i) == max).findFirst().orElseThrow().copy();
+        drops.forEach(ItemEntity::discard);
+        var regular = MatterClusterItem.makeClusters(List.of(key.copyWithCount(4))).get(0);
+        helper.assertTrue(!CompressorParcel.marked(regular) && !MatterClusterItem.mergeClusters(parcel, regular)
+                && !MatterClusterItem.mergeClusters(regular, parcel) && MatterClusterItem.getClusterSize(regular) == 4,
+                "return parcels never merge with ordinary clusters");
+        helper.assertTrue(CompressorParcel.marked(MatterClusterItem.makeClusters(List.of(parcel)).get(0))
+                && CompressorParcel.pack(level, parcel, 10).isEmpty(), "no recursive packaging");
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"));
+        player.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+        for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.BEDROCK, 64));
+        player.getInventory().setItem(0, parcel);
+        helper.assertTrue(CompressorParcel.unpack(level, player, parcel) == 0 && CompressorParcel.remaining(parcel) == max, "full inventory");
+        player.getInventory().setItem(1, key.copyWithCount(61));
+        helper.assertTrue(CompressorParcel.unpack(level, player, parcel) == 3 && player.getInventory().getItem(1).getCount() == 64,
+                "only the partial stack fits");
+        var recipient = tierMachine(helper, 1);
+        helper.assertTrue(CompressorParcel.deposit(level, pos, player, parcel) == 512
+                && CompressorParcel.deposit(level, pos, player, parcel) == 0 && recipient.getInputCount() == 512
+                && CompressorParcel.remaining(parcel) == max - 515 && ItemStack.isSameItemSameTags(key, recipient.getInventory().getStackInSlot(1)),
+                "refill debit must equal acceptance");
+        var full = CompressorParcel.eject(level, key, 4096).get(0);
+        var ingredients = NonNullList.<Ingredient>create();
+        ingredients.add(Ingredient.of(regular.getItem()));
+        var recipe = new FullMatterClusterRecipe(Const.rl("tier_parcel_test"), "tier_parcel_test", ingredients, 1);
+        java.util.function.Predicate<ItemStack> matches = stack -> recipe.matches(new net.minecraft.world.SimpleContainer(stack), level);
+        helper.assertTrue(matches.test(full) && !matches.test(regular) && !matches.test(parcel),
+                "only a full legacy cluster can craft");
+        var disguised = full.copy();
+        disguised.getOrCreateTag().putInt("AvaritiaCompressorReturn", 0);
+        helper.assertTrue(!matches.test(disguised), "a marked cluster cannot craft even with a full legacy inventory");
+        System.out.println("TIER recipe=legacy-full-only");
+        var broken = parcel.copy();
+        broken.getOrCreateTag().putInt("AvaritiaCompressorReturn", -1);
+        player.getInventory().setItem(1, ItemStack.EMPTY);
+        helper.assertTrue(CompressorParcel.marked(broken) && CompressorParcel.unpack(level, player, broken) == 0
+                && CompressorParcel.deposit(level, pos, player, broken) == 0 && !broken.isEmpty()
+                && !MatterClusterItem.mergeClusters(regular, broken), "invalid marker never takes the ordinary route");
+        var last = CompressorParcel.pack(level, key, 7);
+        helper.assertTrue(CompressorParcel.unpack(level, player, last) == 7 && last.isEmpty()
+                && CompressorParcel.unpack(level, player, last) == 0, "last withdrawal can only happen once");
+        helper.assertTrue(MatterClusterItem.getClusterSize(CompressorParcel.eject(level, key, 127).get(0)) == 127
+                && CompressorParcel.remaining(CompressorParcel.eject(level, key, 50000).get(0)) == 50000,
+                "small eject remains ordinary, large eject is counted");
+        System.out.println("TIER guards=invalid,empty,legacy,stale,shift,bounded");
+        System.out.println("TIER recovery=" + total + " parcels=2 manual=3 deposit=512 remaining=" + CompressorParcel.remaining(parcel));
         helper.succeed();
     }
 

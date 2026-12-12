@@ -13,8 +13,6 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 
-import java.util.List;
-
 /**
  * CapHandler
  *
@@ -46,19 +44,9 @@ public class CapHandler {
                 (be, side) -> be
         );
 
-        var sidedVanillaContainers = List.of(
-                ModTileEntities.neutron_collector_tile.get(),
-                ModTileEntities.neutron_compressor_tile.get()
-        );
-
-        for (var type : sidedVanillaContainers) {
-            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, (sidedContainer, side) -> {
-                // 如果没有指定面向,则使用普通的库存包装器(InvWrapper)
-                // 否则,使用支持面向访问的库存包装器(SidedInvWrapper)
-                return side == null ? new InvWrapper(sidedContainer) : new SidedInvWrapper(sidedContainer, side);
-            });
-        }
-
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModTileEntities.neutron_collector_tile.get(),
+                (tile, side) -> side == null ? new InvWrapper(tile) : new SidedInvWrapper(tile, side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModTileEntities.neutron_compressor_tile.get(),
+                (tile, side) -> tile.inputView(side));
     }
-
 }

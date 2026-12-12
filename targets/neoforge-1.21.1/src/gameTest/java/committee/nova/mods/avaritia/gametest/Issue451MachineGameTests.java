@@ -99,7 +99,7 @@ public final class Issue451MachineGameTests {
             saved.putInt("MaterialCount", 100_000);
             compressor.loadWithComponents(saved, level.registryAccess());
             var serverData = new CompressorMenuData(compressor::getProgress, compressor::getMaterialCount,
-                    compressor::getMaterialsRequired, compressor::getTimeRequired, compressor::isRecipeLocked);
+                    compressor::getMaterialsRequired, compressor::getTimeRequired, compressor::isRecipeLocked, () -> Integer.MAX_VALUE);
             var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
             var clientData = new SimpleContainerData(CompressorMenuData.SIZE);
             var clientMenu = new NeutronCompressorMenu(7, player.getInventory(), NeutronCompressorTile.createInventoryHandler(), pos, clientData);
@@ -115,8 +115,9 @@ public final class Issue451MachineGameTests {
                 }
             }
             helper.assertTrue(clientMenu.getMaterialsRequired() == 100_000 && clientMenu.getTimeRequired() == 2_000_000
-                            && clientMenu.getMaterialCount() == 100_000 && clientMenu.getProgress() == 1_280_000 && clientMenu.isRecipeLocked(),
-                    "all nine slots survive the native signed-short packet codec");
+                            && clientMenu.getMaterialCount() == 100_000 && clientMenu.getProgress() == 1_280_000 && clientMenu.isRecipeLocked()
+                            && clientMenu.getInputCount() == Integer.MAX_VALUE,
+                    "all eleven slots survive the native signed-short packet codec");
             compressor.clearMaterials();
             saved = compressor.saveWithFullMetadata(level.registryAccess());
             var restored = new NeutronCompressorTile(pos, compressor.getBlockState());

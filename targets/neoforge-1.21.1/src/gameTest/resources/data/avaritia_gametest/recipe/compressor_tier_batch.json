@@ -1,0 +1,11 @@
+{
+  "type": "avaritia:compressor",
+  "ingredient": {
+    "item": "minecraft:spectral_arrow"
+  },
+  "inputCount": 100000,
+  "timeCost": 200,
+  "result": {
+    "id": "minecraft:diamond"
+  }
+}

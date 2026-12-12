@@ -1,5 +1,8 @@
 package committee.nova.mods.avaritia.common.block.compressor;
 
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
@@ -53,6 +56,14 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected @NotNull InteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level,
+            @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
+        if (!CompressorParcel.marked(stack)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        CompressorParcel.deposit(level, pos, player, stack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

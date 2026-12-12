@@ -1,21 +1,16 @@
 package committee.nova.mods.avaritia.common.net;
 
-import committee.nova.mods.avaritia.api.util.ItemUtils;
-import committee.nova.mods.avaritia.common.item.resources.MatterClusterItem;
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
 import committee.nova.mods.avaritia.common.menu.NeutronCompressorMenu;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import committee.nova.mods.avaritia.api.common.net.PacketContext;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -61,54 +56,14 @@ public class C2SCompressorEjectPacket {
         if (compressor.getMaterialCount() > 0) {
             ItemStack materialStack = compressor.getMaterialStack();
             if (!materialStack.isEmpty()) {
-                int materialCount = compressor.getMaterialCount();
-
-                // 创建一个包含所有材料的集合，用于打包成物质团
-                Set<ItemStack> drops = new HashSet<>();
-                ItemStack fullMaterialStack = materialStack.copy();
-                fullMaterialStack.setCount(materialCount);
-                drops.add(fullMaterialStack);
-
-                // 使用ClustersUtils创建物质团
-                List<ItemStack> clusters = MatterClusterItem.makeClusters(drops);
-
-                // 将生成的物质团添加到玩家物品栏或丢弃到地面
-                for (ItemStack cluster : clusters) {
-                    boolean addedToInventory = false;
-                    Inventory playerInventory = player.getInventory();
-
-                    // 尝试添加到玩家物品栏
-                    for (int i = 0; i < playerInventory.getContainerSize(); i++) {
-                        ItemStack slotStack = playerInventory.getItem(i);
-                        if (slotStack.isEmpty()) {
-                            // 空槽位，直接放入
-                            playerInventory.setItem(i, cluster.copy());
-                            addedToInventory = true;
-                            break;
-                        } else if (ItemUtils.areStacksSameType(slotStack, cluster) &&
-                                slotStack.getCount() < slotStack.getMaxStackSize()) {
-                            // 相同物品且有空间
-                            int canAdd = Math.min(cluster.getCount(),
-                                    slotStack.getMaxStackSize() - slotStack.getCount());
-                            if (canAdd > 0) {
-                                slotStack.grow(canAdd);
-                                cluster.shrink(canAdd);
-                                if (cluster.isEmpty()) {
-                                    addedToInventory = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    // 如果物品栏装不下，弹出到地上
-                    if (!addedToInventory && !cluster.isEmpty()) {
-                        player.drop(cluster, false);
-                    }
-                }
-
-                // 清空压缩器中的材料
+                var clusters = CompressorParcel.eject(level, materialStack, compressor.getMaterialCount());
+                if (clusters.isEmpty() || clusters.get(0).isEmpty()) return;
                 compressor.clearMaterials();
+                for (var cluster : clusters) {
+                    int free = player.getInventory().getFreeSlot();
+                    if (free >= 0) player.getInventory().setItem(free, cluster);
+                    else player.drop(cluster, false);
+                }
 
                 // 发送成功消息
                 player.sendSystemMessage(Component.translatable("tooltip.avaritia.compressor_eject.message_2"));
