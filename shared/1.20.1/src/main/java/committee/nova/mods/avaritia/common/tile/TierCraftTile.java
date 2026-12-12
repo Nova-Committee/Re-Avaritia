@@ -1,48 +1,25 @@
 package committee.nova.mods.avaritia.common.tile;
 
-import committee.nova.mods.avaritia.api.common.tile.BaseInventoryTileEntity;
-import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
 import committee.nova.mods.avaritia.api.util.lang.Localizable;
-import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
-import committee.nova.mods.avaritia.init.registry.ModBlocks;
-import committee.nova.mods.avaritia.init.registry.ModTileEntities;
-import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
+import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Description:
- * @author cnlimiter
- * Date: 2022/4/2 8:44
- * Version: 1.0
- */
-public class TierCraftTile extends BaseInventoryTileEntity {
+import java.util.List;
 
-    private final ItemStackWrapper inventory;
-    public ModCraftTier tier;
-
-    public TierCraftTile(BlockPos pos, BlockState blockState) {
-        super(ModTileEntities.mod_craft_tile.get(), pos, blockState);
-        if (blockState.is(ModBlocks.sculk_crafting_table.get())) {
-            tier = ModCraftTier.SCULK;
-        } else if (blockState.is(ModBlocks.nether_crafting_table.get())) {
-            tier = ModCraftTier.NETHER;
-        } else if (blockState.is(ModBlocks.end_crafting_table.get())) {
-            tier = ModCraftTier.END;
-        } else if (blockState.is(ModBlocks.extreme_crafting_table.get())) {
-            tier = ModCraftTier.EXTREME;
-        }
-        this.inventory = ItemStackWrapper.create(tier.size * tier.size, (slot) -> this.setChangedAndDispatch(), builder -> {});
-    }
-
-    @Override
-    public @NotNull ItemStackWrapper getInventory() {
-        return inventory;
+public class TierCraftTile extends TierCraftBase {
+    public TierCraftTile(BlockPos pos, BlockState state) {
+        super(pos, state);
     }
 
     @Override
@@ -50,24 +27,34 @@ public class TierCraftTile extends BaseInventoryTileEntity {
         return Localizable.of("block.avaritia." + tier.name).build();
     }
 
-    @Nullable
     @Override
-    public AbstractContainerMenu createMenu(int pContainerId, @NotNull Inventory pInventory) {
-        switch (tier) {
-            case SCULK -> {
-                return TierCraftMenu.sculk(pContainerId, pInventory, this.getBlockPos());
-            }
-            case END -> {
-                return TierCraftMenu.end(pContainerId, pInventory, this.getBlockPos());
-            }
-            case NETHER -> {
-                return TierCraftMenu.nether(pContainerId, pInventory, this.getBlockPos());
-            }
-            case EXTREME -> {
-                return TierCraftMenu.extreme(pContainerId, pInventory, this.getBlockPos());
-            }
-        }
-        return TierCraftMenu.extreme(pContainerId, pInventory, this.getBlockPos());
+    protected void enqueueSample(MinecraftServer server, TickTask task) {
+        server.tell(task);
     }
 
+    @Override
+    protected @Nullable Craft match(ServerLevel level, List<ItemStack> snapshot) {
+        var input = new SimpleContainer(snapshot.toArray(ItemStack[]::new));
+        var recipe = level.getRecipeManager()
+                .getRecipeFor(ModRecipeTypes.CRAFTING_TABLE_RECIPE.get(), input, level).orElse(null);
+        if (recipe == null) return null;
+        var result = recipe.assemble(input, level.registryAccess());
+        return result.isEmpty() ? null : new Craft(result, recipe.getRemainingItems(input),
+                tier.size, tier.size, 0, 0);
+    }
+
+    @Override
+    public void load(@NotNull CompoundTag tag) {
+        super.load(tag);
+        redstonePowered = tag.contains("RedstonePowered") ? tag.getBoolean("RedstonePowered") : null;
+        pending.clear();
+        ContainerHelper.loadAllItems(tag.getCompound("PendingCraft"), pending);
+    }
+
+    @Override
+    public void saveAdditional(@NotNull CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (redstonePowered != null) tag.putBoolean("RedstonePowered", redstonePowered);
+        if (hasPending()) tag.put("PendingCraft", ContainerHelper.saveAllItems(new CompoundTag(), pending));
+    }
 }

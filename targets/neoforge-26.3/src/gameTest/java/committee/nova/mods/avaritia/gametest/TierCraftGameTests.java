@@ -1,0 +1,57 @@
+package committee.nova.mods.avaritia.gametest;
+
+import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.tile.TierCraftTile;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+import java.util.Map;
+import java.util.function.Consumer;
+
+@EventBusSubscriber(modid = "avaritia_gametest")
+public final class TierCraftGameTests {
+    private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.of(
+            "tier_craft_sculk", h -> TierCraftScenario.pulse(h, 3),
+            "tier_craft_nether", h -> TierCraftScenario.pulse(h, 5),
+            "tier_craft_end", h -> TierCraftScenario.pulse(h, 7),
+            "tier_craft_extreme", h -> TierCraftScenario.pulse(h, 9),
+            "tier_craft_legacy", TierCraftScenario::legacy,
+            "tier_craft_outputs", TierCraftScenario::outputs,
+            "tier_craft_obstructed", TierCraftScenario::obstructed,
+            "tier_craft_buckets", TierCraftScenario::buckets,
+            "tier_craft_bottles", TierCraftScenario::bottles,
+            "tier_craft_manual", h -> TierCraftScenario.manual(h, GameTestPlayers.create(h, "TierCraftGT")));
+
+    @SubscribeEvent
+    public static void registerFunctions(RegisterEvent event) {
+        TESTS.forEach((name, function) -> event.register(Registries.TEST_FUNCTION, Const.rl(name), () -> function));
+    }
+
+    @SubscribeEvent
+    public static void registerTests(RegisterGameTestsEvent event) {
+        var environment = event.registerEnvironment(Const.rl("tier_craft"), new TestEnvironmentDefinition.AllOf());
+        for (var name : TESTS.keySet()) {
+            var id = Const.rl(name);
+            var function = ResourceKey.<Consumer<GameTestHelper>>create(Registries.TEST_FUNCTION, id);
+            event.registerTest(id, new FunctionGameTestInstance(function,
+                    new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 0, true)));
+        }
+    }
+
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+        var tag = table.saveWithFullMetadata(level.registryAccess());
+        if (legacy) tag.remove("RedstonePowered");
+        return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag, level.registryAccess());
+    }
+}

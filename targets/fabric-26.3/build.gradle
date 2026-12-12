@@ -60,6 +60,8 @@ if (project.hasProperty('armorTests')) {
             java.include 'committee/nova/mods/avaritia/gametest/ArmorPersistenceProbe.java'
             java.include 'committee/nova/mods/avaritia/gametest/ChannelGenerationGameTests.java'
             java.include 'committee/nova/mods/avaritia/gametest/CompressorIdleGameTests.java'
+            java.include 'committee/nova/mods/avaritia/gametest/TierCraftScenario.java'
+            java.include 'committee/nova/mods/avaritia/gametest/TierCraftGameTests.java'
             compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
             runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
         }

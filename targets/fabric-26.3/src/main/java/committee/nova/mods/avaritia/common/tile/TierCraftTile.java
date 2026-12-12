@@ -1,48 +1,27 @@
 package committee.nova.mods.avaritia.common.tile;
 
-import committee.nova.mods.avaritia.api.common.tile.BaseInventoryTileEntity;
-import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
+import com.mojang.serialization.Codec;
 import committee.nova.mods.avaritia.api.util.lang.Localizable;
-import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
-import committee.nova.mods.avaritia.init.registry.ModBlocks;
-import committee.nova.mods.avaritia.init.registry.ModTileEntities;
-import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
+import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Description:
- * @author cnlimiter
- * Date: 2022/4/2 8:44
- * Version: 1.0
- */
-public class TierCraftTile extends BaseInventoryTileEntity {
+import java.util.List;
 
-    private final ItemStackWrapper inventory;
-    public ModCraftTier tier;
-
-    public TierCraftTile(BlockPos pos, BlockState blockState) {
-        super(ModTileEntities.mod_craft_tile.get(), pos, blockState);
-        if (blockState.is(ModBlocks.sculk_crafting_table.get())) {
-            tier = ModCraftTier.SCULK;
-        } else if (blockState.is(ModBlocks.nether_crafting_table.get())) {
-            tier = ModCraftTier.NETHER;
-        } else if (blockState.is(ModBlocks.end_crafting_table.get())) {
-            tier = ModCraftTier.END;
-        } else if (blockState.is(ModBlocks.extreme_crafting_table.get())) {
-            tier = ModCraftTier.EXTREME;
-        }
-        this.inventory = ItemStackWrapper.create(tier.size * tier.size, (slot) -> this.setChangedAndDispatch(), builder -> {});
-    }
-
-    @Override
-    public @NotNull ItemStackWrapper getInventory() {
-        return inventory;
+public class TierCraftTile extends TierCraftBase {
+    public TierCraftTile(BlockPos pos, BlockState state) {
+        super(pos, state);
     }
 
     @Override
@@ -50,24 +29,40 @@ public class TierCraftTile extends BaseInventoryTileEntity {
         return Localizable.of("block.avaritia." + tier.name).build();
     }
 
-    @Nullable
     @Override
-    public AbstractContainerMenu createMenu(int pContainerId, @NotNull Inventory pInventory) {
-        switch (tier) {
-            case SCULK -> {
-                return TierCraftMenu.sculk(pContainerId, pInventory, this.getBlockPos());
-            }
-            case END -> {
-                return TierCraftMenu.end(pContainerId, pInventory, this.getBlockPos());
-            }
-            case NETHER -> {
-                return TierCraftMenu.nether(pContainerId, pInventory, this.getBlockPos());
-            }
-            case EXTREME -> {
-                return TierCraftMenu.extreme(pContainerId, pInventory, this.getBlockPos());
-            }
-        }
-        return TierCraftMenu.extreme(pContainerId, pInventory, this.getBlockPos());
+    protected void enqueueSample(MinecraftServer server, TickTask task) {
+        server.schedule(task);
     }
 
+    @Override
+    protected @Nullable Craft match(ServerLevel level, List<ItemStack> snapshot) {
+        var input = new CraftingInput(tier.size, tier.size, snapshot);
+        var recipe = level.recipeAccess()
+                .getRecipeFor(ModRecipeTypes.CRAFTING_TABLE_RECIPE.get(), input, level).map(holder -> holder.value()).orElse(null);
+        if (recipe == null) return null;
+        var result = recipe.assemble(input);
+        return result.isEmpty() ? null : new Craft(result, recipe.getRemainingItems(input),
+                tier.size, tier.size, 0, 0);
+    }
+
+    @Override
+    protected void loadAdditional(@NotNull ValueInput input) {
+        super.loadAdditional(input);
+        redstonePowered = input.read("RedstonePowered", Codec.BOOL).orElse(null);
+        pending.clear();
+        input.child("PendingCraft").ifPresent(child -> ContainerHelper.loadAllItems(child, pending));
+    }
+
+    @Override
+    protected void saveAdditional(@NotNull ValueOutput output) {
+        super.saveAdditional(output);
+        if (redstonePowered != null) output.putBoolean("RedstonePowered", redstonePowered);
+        if (hasPending()) ContainerHelper.saveAllItems(output.child("PendingCraft"), pending);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        dropPending();
+        super.preRemoveSideEffects(pos, state);
+    }
 }

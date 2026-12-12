@@ -7,15 +7,18 @@ import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -32,6 +35,25 @@ public class TierCraftTableBlock extends BaseTileEntityBlock {
     public TierCraftTableBlock(ModCraftTier tier, BlockBehaviour.Properties properties) {
         super(MapColor.METAL, tier.sound, tier.hardness, tier.resistance, true,properties);
         this.tier = tier;
+    }
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        if (!oldState.is(this)) updatePower(level, pos);
+    }
+
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor,
+                                @Nullable Orientation orientation, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, orientation, moving);
+        updatePower(level, pos);
+    }
+
+    private static void updatePower(Level level, BlockPos pos) {
+        if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TierCraftTile table) {
+            table.updatePower(server);
+        }
     }
 
     @Override
