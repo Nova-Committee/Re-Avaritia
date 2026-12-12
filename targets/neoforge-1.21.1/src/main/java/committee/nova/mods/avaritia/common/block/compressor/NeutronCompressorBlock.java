@@ -1,11 +1,14 @@
 package committee.nova.mods.avaritia.common.block.compressor;
 
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.ItemInteractionResult;
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -57,6 +60,14 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
     }
 
     @Override
+    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level,
+            @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
+        if (!CompressorParcel.marked(stack)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        CompressorParcel.deposit(level, pos, player, stack);
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
     public @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult trace) {
         if (!level.isClientSide()) {
             var tile = level.getBlockEntity(pos);
@@ -75,7 +86,7 @@ public class NeutronCompressorBlock extends BaseTileEntityBlock {
             var tile = level.getBlockEntity(pos);
 
             if (tile instanceof NeutronCompressorTile compressor) {
-                Containers.dropContents(level, pos, compressor.getInventory().getStacks());
+                compressor.dropContents();
             }
         }
 

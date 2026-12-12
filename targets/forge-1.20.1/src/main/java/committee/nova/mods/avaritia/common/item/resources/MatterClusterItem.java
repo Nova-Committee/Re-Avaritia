@@ -1,5 +1,9 @@
 package committee.nova.mods.avaritia.common.item.resources;
 
+import committee.nova.mods.avaritia.common.tile.CompressorParcel;
+import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionResult;
 import committee.nova.mods.avaritia.api.common.container.NoMenuContainer;
 import committee.nova.mods.avaritia.api.util.ContainerUtils;
 import committee.nova.mods.avaritia.api.util.ItemUtils;
@@ -52,7 +56,11 @@ public class MatterClusterItem extends Item {
 
     public static List<ItemStack> makeClusters(Collection<ItemStack> input) {
         LinkedList<ItemStack> clusters = new LinkedList<>();
-        LinkedList<ItemStack> stacks = new LinkedList<>(input);
+        LinkedList<ItemStack> stacks = new LinkedList<>();
+        for (var item : input) {
+            if (CompressorParcel.marked(item)) clusters.add(item.copy());
+            else stacks.add(item);
+        }
 
         while (!stacks.isEmpty()) {
             NoMenuContainer clusterInventory = new NoMenuContainer(CAPACITY);
@@ -81,6 +89,7 @@ public class MatterClusterItem extends Item {
     }
 
     public static boolean mergeClusters(ItemStack spawnCluster, ItemStack slotCluster) {
+        if (CompressorParcel.marked(spawnCluster) || CompressorParcel.marked(slotCluster)) return false;
         NoMenuContainer receivingInv = readClusterInventory(slotCluster);
         int recipientCount = Arrays.stream(receivingInv.items).mapToInt(ItemStack::getCount).sum();
 
@@ -143,6 +152,7 @@ public class MatterClusterItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level worldIn, @NotNull List<Component> tooltip, @NotNull TooltipFlag flagIn) {
+        if (CompressorParcel.tooltip(stack, tooltip::add)) return;
         if (stack.hasTag() || !stack.getOrCreateTag().contains("items", Tag.TAG_LIST)) {
             int total = getClusterSize(stack);
             tooltip.add(Component.translatable("tooltip.avaritia.matter_cluster.counter", total, Math.max(total, CAPACITY)));
@@ -168,8 +178,24 @@ public class MatterClusterItem extends Item {
     }
 
     @Override
+    public @NotNull InteractionResult useOn(@NotNull UseOnContext context) {
+        var stack = context.getItemInHand();
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        if (!CompressorParcel.marked(stack) || !(level.getBlockEntity(pos) instanceof NeutronCompressorTile)) {
+            return super.useOn(context);
+        }
+        CompressorParcel.deposit(level, pos, context.getPlayer(), stack);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
     public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (CompressorParcel.marked(stack)) {
+            CompressorParcel.unpack(level, player, stack);
+            return InteractionResultHolder.success(stack);
+        }
         if (!level.isClientSide) {
             ItemUtils.dropInventory(level, player.blockPosition(), readClusterInventory(stack));
             //if (player.isShiftKeyDown()) player.openMenu(new SimpleMenuProvider((id, playerInventory, playerx) -> ))

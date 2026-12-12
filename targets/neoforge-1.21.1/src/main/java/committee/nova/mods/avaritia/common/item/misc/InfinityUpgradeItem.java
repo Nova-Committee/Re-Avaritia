@@ -7,7 +7,6 @@ import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
 import committee.nova.mods.avaritia.init.registry.enums.CollectorTier;
-import committee.nova.mods.avaritia.init.registry.enums.CompressorTier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -76,26 +75,20 @@ public class InfinityUpgradeItem extends ResourceItem {
         if (tile instanceof NeutronCompressorTile compressorTile && player instanceof ServerPlayer serverPlayer && serverPlayer.isCrouching()) {
             switch (compressorTile.getTier()) {
                 case DEFAULT -> {
-                    compressorTile.setTier(CompressorTier.DENSE);
-                    level.setBlockAndUpdate(blockpos, ModBlocks.dense_neutron_compressor.get().withPropertiesOf(blockstate));
+                    if (!compressorTile.upgradeTo(ModBlocks.dense_neutron_compressor.get().withPropertiesOf(blockstate))) return InteractionResult.FAIL;
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
-                    compressorTile.setSideConfiguration(compressorTile.getSideConfiguration());
                     itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 case DENSE -> {
-                    compressorTile.setTier(CompressorTier.DENSER);
-                    level.setBlockAndUpdate(blockpos, ModBlocks.denser_neutron_compressor.get().withPropertiesOf(blockstate));
+                    if (!compressorTile.upgradeTo(ModBlocks.denser_neutron_compressor.get().withPropertiesOf(blockstate))) return InteractionResult.FAIL;
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
-                    compressorTile.setSideConfiguration(compressorTile.getSideConfiguration());
                     itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }
                 case DENSER -> {
-                    compressorTile.setTier(CompressorTier.DENSEST);
-                    level.setBlockAndUpdate(blockpos, ModBlocks.densest_neutron_compressor.get().withPropertiesOf(blockstate));
+                    if (!compressorTile.upgradeTo(ModBlocks.densest_neutron_compressor.get().withPropertiesOf(blockstate))) return InteractionResult.FAIL;
                     level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS);
-                    compressorTile.setSideConfiguration(compressorTile.getSideConfiguration());
                     itemInHand.setDamageValue(Math.min(itemInHand.getDamageValue() + 1, itemInHand.getMaxDamage()));
                     return InteractionResult.SUCCESS;
                 }

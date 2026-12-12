@@ -11,8 +11,10 @@ public final class CompressorMenuData implements ContainerData {
     public static final int MATERIALS_REQUIRED = 4;
     public static final int TIME_REQUIRED = 6;
     public static final int LOCKED = 8;
-    public static final int SIZE = 9;
+    public static final int INPUT_COUNT = 9;
+    public static final int SIZE = 11;
 
+    private final IntSupplier inputCount;
     private final IntSupplier progress;
     private final IntSupplier materialCount;
     private final IntSupplier materialsRequired;
@@ -20,7 +22,8 @@ public final class CompressorMenuData implements ContainerData {
     private final BooleanSupplier locked;
 
     public CompressorMenuData(IntSupplier progress, IntSupplier materialCount, IntSupplier materialsRequired,
-                              IntSupplier timeRequired, BooleanSupplier locked) {
+                              IntSupplier timeRequired, BooleanSupplier locked, IntSupplier inputCount) {
+        this.inputCount = inputCount;
         this.progress = progress;
         this.materialCount = materialCount;
         this.materialsRequired = materialsRequired;
@@ -31,6 +34,9 @@ public final class CompressorMenuData implements ContainerData {
     @Override
     public int get(int index) {
         if (index == LOCKED) return locked.getAsBoolean() ? 1 : 0;
+        if (index == INPUT_COUNT || index == INPUT_COUNT + 1) {
+            return (short) (inputCount.getAsInt() >>> ((index - INPUT_COUNT) * Short.SIZE));
+        }
         int value = switch (index & ~1) {
             case PROGRESS -> progress.getAsInt();
             case MATERIAL_COUNT -> materialCount.getAsInt();

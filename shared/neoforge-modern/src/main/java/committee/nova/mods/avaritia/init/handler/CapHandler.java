@@ -5,7 +5,6 @@ import committee.nova.mods.avaritia.api.iface.item.IItemCapability;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import net.minecraft.core.Holder;
-import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -13,8 +12,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
-
-import java.util.List;
 
 /**
  * CapHandler
@@ -47,15 +44,9 @@ public class CapHandler {
                 (be, side) -> be
         );
 
-        var sidedVanillaContainers = List.of(
-                ModTileEntities.neutron_collector_tile.get(),
-                ModTileEntities.neutron_compressor_tile.get()
-        );
-
-        for (var type : sidedVanillaContainers) {
-            event.registerBlockEntity(Capabilities.Item.BLOCK, type, (sidedContainer, side) ->
-                    sidedContainer instanceof WorldlyContainer container ? new WorldlyContainerWrapper(container, side) : null);
-        }
-
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.neutron_collector_tile.get(),
+                (tile, side) -> new WorldlyContainerWrapper(tile, side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.neutron_compressor_tile.get(),
+                (tile, side) -> tile.inputView(side));
     }
 }

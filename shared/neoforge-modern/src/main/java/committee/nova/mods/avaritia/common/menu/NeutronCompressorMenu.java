@@ -24,6 +24,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
 
+    private final ItemStackWrapper boundInventory;
     private final ContainerData data;
 
     public NeutronCompressorMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
@@ -33,17 +34,20 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
     public NeutronCompressorMenu(int id, Inventory playerInventory, ItemStackWrapper inventory, BlockPos pos, ContainerData data) {
         super(ModMenus.neutron_compressor.get(), id, playerInventory, pos);
         this.data = data;
+        this.boundInventory = inventory;
         this.addDataSlots(data);
-        inventory.setCanInsert((slot, stack) -> {
-            if (slot == 1 && level instanceof ServerLevel serverLevel
-                    && serverLevel.getBlockEntity(pos) instanceof NeutronCompressorTile compressor) {
-                return compressor.canInsertItem(stack);
-            }
-            return true;
-        });
         this.addSlot(new OutputSlot(inventory, inventory::set, 0, 120, 35));
         this.addSlot(new ItemStackWrapperSlot(inventory, inventory::set, 1, 39, 35));
         createInventorySlots(playerInventory);
+    }
+
+    @Override
+    public boolean stillValid(@NotNull Player player) {
+        if (!super.stillValid(player)) return false;
+        if (!(level instanceof ServerLevel server)) return true;
+        return player.level() == server && server.hasChunkAt(getBlockPos())
+                && server.getBlockEntity(getBlockPos()) instanceof NeutronCompressorTile tile
+                && tile.getInventory() == boundInventory;
     }
 
     @Override
@@ -108,6 +112,10 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
 
     public int getTimeRequired() {
         return CompressorMenuData.readInt(this.data, CompressorMenuData.TIME_REQUIRED);
+    }
+
+    public int getInputCount() {
+        return CompressorMenuData.readInt(this.data, CompressorMenuData.INPUT_COUNT);
     }
 
     public boolean isRecipeLocked() {

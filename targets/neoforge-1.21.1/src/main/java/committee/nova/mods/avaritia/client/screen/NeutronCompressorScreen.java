@@ -168,6 +168,11 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
         var title = this.getTitle().getString();
         stack.drawString(font, title, (this.imageWidth / 2 - this.font.width(title) / 2), 6, 4210752, false);
         stack.drawString(font, this.playerInventoryTitle, 8, this.imageHeight - 94, 4210752, false);
+        int pending = getMenu().getInputCount();
+        if (pending > 0) {
+            var count = Component.translatable("gui.avaritia.compressor.pending", Integer.toString(pending));
+            stack.drawString(font, count, 62, 58, 4210752, false);
+        }
     }
 
 
