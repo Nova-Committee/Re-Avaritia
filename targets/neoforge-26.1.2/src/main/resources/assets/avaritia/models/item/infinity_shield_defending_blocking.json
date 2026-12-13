@@ -3,6 +3,7 @@
 	"credit": "Made with Blockbench",
 	"texture_size": [32, 32],
 	"textures": {
+		"particle": "#layer0",
 		"layer0": "avaritia:item/tools/infinity_shield/infinity_shield_model"
 	},
 	"elements": [

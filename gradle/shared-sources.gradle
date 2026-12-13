@@ -3,6 +3,14 @@ def targetManifest = rootProject.layout.projectDirectory.file('gradle/targets.ts
 def target = providers.fileContents(targetManifest).asText.get().readLines()
         .collect { it.split('\t') }.find { it[0] == project.name }
 sourceSets.test.java.srcDir(shared.dir('common/src/test/java'))
+if ('neoforge-modern' in target[4].split(',')) {
+    sourceSets.test.java.srcDir(shared.dir('neoforge-modern/src/test/java'))
+    def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    tasks.named('test', Test) {
+        inputs.file(modJar)
+        systemProperty 'avaritia.test.jar', modJar.get().asFile.absolutePath
+    }
+}
 // Both 1.20.1 targets still use the legacy ItemPredicate codec.
 if (target[1] != '1.20.1') {
     sourceSets.test.java.srcDir(shared.dir('modern-advancements/src/test/java'))
