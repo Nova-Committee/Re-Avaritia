@@ -16,6 +16,6 @@ Status: implemented
 
 ## Consequences
 
-生存拆台更费时，空手挖到底会损失台体。格内材料和[红石合成的待交付物](../feature/2026-12-12-issue-455-redstone-crafting.md)通过移除回调独立返还。原有工作台直接使用修正后的注册值，存档字段和槽位保持原样。终焉锻造台有单独的瞬破设置。
+生存拆台更费时，空手挖到底会损失台体。合适工具采收时[输入随台保留](2026-12-13-tier-table-carry-inputs.md)，没有台体时原槽材料直接返还。[红石合成的待交付物](../feature/2026-12-12-issue-455-redstone-crafting.md)始终单独结算。原有工作台直接使用修正后的注册值，存档字段和槽位保持原样。终焉锻造台有单独的瞬破设置。
 
 运行 `./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:runGameTestServer`。[四项采收测试](../../../../targets/neoforge-1.21.1/src/gameTest/java/committee/nova/mods/avaritia/gametest/TierCraftGameTests.java)读取已放置方块的属性和空手进度，检查木镐准入，再通过服务端拆台核对台体与材料。实际持续输入和中断后的开窗需用图形客户端另验。

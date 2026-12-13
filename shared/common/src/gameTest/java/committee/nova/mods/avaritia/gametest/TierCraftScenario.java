@@ -4,19 +4,27 @@ import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import committee.nova.mods.avaritia.common.tile.TierCraftTile;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModItems;
+import committee.nova.mods.avaritia.util.AreaToolFilter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Drives the real neighbour callbacks, recipe manager, menus and block entity codecs. */
@@ -299,6 +307,205 @@ final class TierCraftScenario {
         helper.assertTrue(chest.countItem(ModItems.ultimate_stew.get()) == 1 && chest.countItem(Items.GLASS_BOTTLE) == 1,
                 "occupied honey slot preserves one honey bottle and exports the glass bottle");
         helper.succeed();
+    }
+
+    static void carry(GameTestHelper helper, ServerPlayer player) {
+        for (Block block : List.of(ModBlocks.sculk_crafting_table.get(), ModBlocks.nether_crafting_table.get(),
+                ModBlocks.end_crafting_table.get(), ModBlocks.extreme_crafting_table.get())) {
+            var f = new TierCraftScenario(helper, block);
+            player.setPos(f.pos.getX() + 0.5, f.pos.getY(), f.pos.getZ() - 1.5);
+            f.set(f.pos.below(), Blocks.STONE);
+            int last = f.table.tier.size * f.table.tier.size - 1;
+            f.put(0, Items.FLINT, 3);
+            f.put(last / 2, Items.IRON_PICKAXE, 1);
+            f.slot(last / 2).setDamageValue(42);
+            f.put(last, Items.EMERALD, 2);
+            var before = f.grid();
+            f.reload(true);
+            f.expectGrid(before, 0);
+            var menu = (TierCraftMenu) f.table.createMenu(1, player.getInventory());
+            var packed = f.mine(player, block);
+            helper.assertTrue(!menu.stillValid(player), "the original menu must close");
+            helper.assertTrue(!ItemStack.matches(packed, new ItemStack(block)), "loaded table merged with empty table");
+            f.tryCreativePlacement(player, packed);
+            f.place(player, packed.copy());
+            f.expectGrid(before, 0);
+            f.reload(false);
+            f.expectGrid(before, 0);
+            helper.assertTrue(ItemStack.matches(packed, f.mine(player, block)), "second harvest changed cargo");
+            f.place(player, new ItemStack(block));
+            helper.assertTrue(f.grid().stream().allMatch(ItemStack::isEmpty), "old empty table");
+            var empty = new ItemStack(block);
+            var other = (TierCraftMenu) f.table.createMenu(2, player.getInventory());
+            helper.assertTrue(other.getSlot(1).mayPlace(empty) && !other.getSlot(1).mayPlace(packed), "manual nesting");
+            var inventory = f.table.getInventory();
+            helper.assertTrue(inventory.insertItem(0, empty.copy(), true).isEmpty()
+                    && ItemStack.matches(inventory.insertItem(0, packed.copy(), false), packed) && f.slot(0).isEmpty(), "automatic nesting");
+            helper.assertTrue(ItemStack.matches(empty, f.mine(player, block)), "empty drop changed");
+            f.place(player, empty.copy());
+            f.put(0, Items.EMERALD, 3);
+            helper.assertTrue(!ItemStack.matches(packed, f.mine(player, block)), "different inputs merged");
+            f.place(player, empty.copy());
+            f.put(last, Items.FLINT, 3);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            helper.assertTrue(player.gameMode.destroyBlock(f.pos) && f.level.isEmptyBlock(f.pos), "bare hand break");
+            var loose = f.level.getEntitiesOfClass(ItemEntity.class, new AABB(f.pos).inflate(0.1));
+            helper.assertTrue(loose.size() == 1 && ItemStack.matches(loose.get(0).getItem(), new ItemStack(Items.FLINT, 3)),
+                    "bare hands must recover inputs without a carrier");
+            loose.get(0).discard();
+            f.areaHarvest(player, block, packed, before);
+            if (last == 80) {
+                var pending = new TierCraftScenario(helper, ModBlocks.sculk_crafting_table.get());
+                pending.carryPending(player);
+                pending.power(false);
+                f.smithingIngredient(player, packed);
+            }
+        }
+        helper.succeed();
+    }
+
+    private void carryPending(ServerPlayer player) {
+        power(false);
+        for (Direction face : Direction.values()) set(pos.relative(face), Blocks.STONE);
+        ingredients(2);
+        var original = grid();
+        power(true);
+        expectGrid(original, 1);
+        reload(false);
+        var menu = (TierCraftMenu) table.createMenu(4, player.getInventory());
+        var result = ModItems.diamond_lattice.get();
+        helper.assertTrue(menu.canTakeCraftingResult() && drops(result, pos, 1) == 0, "preview with pending output");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        helper.assertTrue(player.gameMode.destroyBlock(pos) && !menu.canTakeCraftingResult(), "break expires preview");
+        var loose = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+        helper.assertTrue(loose.size() == 2 && drops(result, pos, 1) == 1, "deliver pending once, never the preview");
+        var packed = loose.stream().map(ItemEntity::getItem).filter(i -> !i.is(result)).findFirst().orElseThrow().copy();
+        loose.forEach(ItemEntity::discard);
+        place(player, packed.copy());
+        set(pos.west(), Blocks.GLASS);
+        expectGrid(original, 1);
+        helper.assertTrue(ItemStack.matches(packed, mine(player, ModBlocks.sculk_crafting_table.get())),
+                "powered relocation must not craft or deliver twice");
+    }
+
+    private void areaHarvest(ServerPlayer player, Block block, ItemStack packed, List<ItemStack> before) {
+        place(player, packed.copy());
+        var state = level.getBlockState(pos);
+        var collected = new ArrayList<ItemStack>();
+        var whitelist = new CompoundTag();
+        whitelist.putBoolean("Whitelist", true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        helper.assertTrue(!new AreaToolFilter(whitelist).harvest(level, player, pos, state, collected), "filtered table");
+        expectGrid(before, 0);
+        var filter = new AreaToolFilter(new CompoundTag());
+        helper.assertTrue(filter.harvest(level, player, pos, state, collected) && level.isEmptyBlock(pos), "area harvest");
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+        helper.assertTrue(collected.isEmpty() && drops.size() == 1 && ItemStack.matches(packed, drops.get(0).getItem()),
+                "area harvest must not duplicate, unpack or wrap a loaded table in a matter cluster");
+        drops.get(0).discard();
+        place(player, new ItemStack(block));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        helper.assertTrue(filter.harvest(level, player, pos, level.getBlockState(pos), collected)
+                && collected.size() == 1 && ItemStack.matches(collected.get(0), new ItemStack(block)), "ordinary empty table");
+
+        boolean previous = TierCraftGameTests.setBlockDrops(level, false);
+        try {
+            for (boolean area : new boolean[]{false, true}) {
+                place(player, packed.copy());
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+                collected.clear();
+                if (area) {
+                    Block stale = block == ModBlocks.sculk_crafting_table.get()
+                            ? ModBlocks.end_crafting_table.get() : ModBlocks.sculk_crafting_table.get();
+                    helper.assertTrue(!filter.harvest(level, player, pos, stale.defaultBlockState(), collected),
+                            "a stale target must not remove the grid");
+                    expectGrid(before, 0);
+                    helper.assertTrue(filter.harvest(level, player, pos, level.getBlockState(pos), collected), "range break");
+                } else {
+                    helper.assertTrue(player.gameMode.destroyBlock(pos), "ordinary break");
+                }
+                expectLooseInputs(before, area ? "range with block drops off" : "ordinary with block drops off");
+                helper.assertTrue(area ? collected.size() == 1 && ItemStack.matches(collected.get(0), new ItemStack(block))
+                        : collected.isEmpty(), "only the range collection keeps an empty table");
+            }
+        } finally {
+            TierCraftGameTests.setBlockDrops(level, previous);
+        }
+
+        // A loot replacement can omit the carrier. Repeated loot queries must not refund twice.
+        place(player, packed.copy());
+        table.setHarvesting(true);
+        helper.assertTrue(level.destroyBlock(pos, false, player), "remove without carrier");
+        table.packDrops(List.of());
+        table.packDrops(List.of());
+        expectLooseInputs(before, "missing carrier");
+    }
+
+    private void expectLooseInputs(List<ItemStack> inputs, String reason) {
+        var loose = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+        var expected = inputs.stream().filter(s -> !s.isEmpty()).toList();
+        helper.assertTrue(level.isEmptyBlock(pos) && loose.size() == expected.size()
+                        && expected.stream().allMatch(s -> loose.stream().anyMatch(e -> ItemStack.matches(s, e.getItem()))),
+                reason + " must return all inputs once, got " + loose.stream().map(ItemEntity::getItem).toList());
+        loose.forEach(ItemEntity::discard);
+    }
+
+    private void tryCreativePlacement(ServerPlayer player, ItemStack packed) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, packed.copy());
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos), Direction.UP, pos.below(), false);
+        player.getAbilities().instabuild = true;
+        try {
+            packed.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+            helper.assertTrue(level.isEmptyBlock(pos) && ItemStack.matches(packed, player.getMainHandItem()),
+                    "creative placement must not duplicate the grid");
+        } finally {
+            player.getAbilities().instabuild = false;
+        }
+    }
+
+    private void smithingIngredient(ServerPlayer player, ItemStack packed) {
+        place(player, new ItemStack(ModBlocks.extreme_crafting_table.get()));
+        String pattern = "aaaaaaaaa" + "bccfgfccb" + "bcdhhhdcb" + "lfhijihfl" + "eghjkjhge"
+                + "lfhijihfl" + "bcdhhhdcb" + "bccfgfccb" + "bleeeeelb";
+        Item[] items = { ModBlocks.neutron.get().asItem(), ModItems.neutron_ingot.get(), ModItems.diamond_lattice.get(),
+                ModItems.blaze_cube.get(), ModBlocks.crystal_matrix.get().asItem(), ModItems.infinity_nugget.get(),
+                ModItems.infinity_ingot.get(), ModItems.neutron_gear.get(), ModItems.infinity_catalyst.get(), Items.SMITHING_TABLE,
+                ModBlocks.extreme_crafting_table.get().asItem(), ModItems.crystal_matrix_ingot.get() };
+        for (int i = 0; i < pattern.length(); i++) put(i, items[pattern.charAt(i) - 'a'], 1);
+        var menu = (TierCraftMenu) table.createMenu(3, player.getInventory());
+        helper.assertTrue(menu.canTakeCraftingResult() && menu.getSlot(0).getItem().is(ModBlocks.extreme_smithing_table.get().asItem()),
+                "an empty table must still be a valid ingredient");
+        // Simulate a direct third-party grid write after the menu showed a valid preview.
+        table.getInventory().setStackInSlot(40, packed.copy());
+        var before = grid();
+        helper.assertTrue(!menu.canTakeCraftingResult() && menu.getSlot(0).getItem().isEmpty(), "stale recipe preview");
+        power(true);
+        expectGrid(before, 0);
+        helper.assertTrue(drops(ModBlocks.extreme_smithing_table.get().asItem(), pos, 1) == 0, "redstone consumed cargo");
+    }
+
+    private ItemStack mine(ServerPlayer player, Block block) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        var state = level.getBlockState(pos);
+        helper.assertTrue(!player.isCreative() && player.hasCorrectToolForDrops(state), "need survival and a valid pickaxe");
+        var live = Block.getDrops(state, level, pos, table, player, player.getMainHandItem());
+        helper.assertTrue(live.size() == 1 && ItemStack.matches(live.get(0), new ItemStack(block)), "query leaked live inputs");
+        helper.assertTrue(player.gameMode.destroyBlock(pos) && level.isEmptyBlock(pos), "survival harvest failed");
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+        helper.assertTrue(drops.size() == 1, block + " must carry all inputs, got " + drops.size() + " drops " + drops.stream().map(ItemEntity::getItem).toList());
+        var drop = drops.get(0);
+        var stack = drop.getItem().copy();
+        helper.assertTrue(stack.is(block.asItem()) && stack.getCount() == 1, "expected one table");
+        drop.discard();
+        return stack;
+    }
+
+    private void place(ServerPlayer player, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos), Direction.UP, pos.below(), false);
+        stack.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        table = (TierCraftTile) level.getBlockEntity(pos);
+        helper.assertTrue(table != null && player.getMainHandItem().isEmpty(), "placement must consume the carrier");
     }
 
     static void manual(GameTestHelper helper, ServerPlayer player) {

@@ -1,6 +1,8 @@
 package committee.nova.mods.avaritia.util;
 
+import committee.nova.mods.avaritia.common.block.craft.TierCraftTableBlock;
 import committee.nova.mods.avaritia.common.net.ItemFilterTags;
+import committee.nova.mods.avaritia.common.tile.TierCraftBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -41,20 +43,38 @@ public final class AreaToolFilter {
         }
 
         List<ItemStack> drops = getDrops(state, level, pos, player);
-        if (drops.isEmpty()) {
+        boolean grid = state.getBlock() instanceof TierCraftTableBlock;
+        if (drops.isEmpty() && !grid) {
             String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
             // Some blocks have an item with the same ID despite producing no loot without a tool.
             if (blockItem != Items.AIR && blockId.equals(id(blockItem))) {
                 drops = List.of(new ItemStack(blockItem));
             }
         }
-        if (!allowsBlock(blockListed, drops.stream().map(stack -> id(stack.getItem())).toList())
-                || !level.destroyBlock(pos, false, player)) {
+        if (!allowsBlock(blockListed, drops.stream().map(stack -> id(stack.getItem())).toList())) return false;
+
+        // Secondary breaks query live loot first and suppress the usual player loot callback.
+        if (grid) {
+            if (player.isCreative() || !player.hasCorrectToolForDrops(state) || level.getBlockState(pos) != state
+                    || !(level.getBlockEntity(pos) instanceof TierCraftBase table)) return false;
+            // popResource obeys the block drops rule. When disabled, leave the inputs to the
+            // normal removal callback and collect only the plain loot queried above.
+            table.setHarvesting(TierCraftTableBlock.blockDropsEnabled(level));
+            try {
+                if (!level.destroyBlock(pos, false, player)) return false;
+            } finally {
+                table.setHarvesting(false);
+            }
+            table.packDrops(drops);
+        } else if (!level.destroyBlock(pos, false, player)) {
             return false;
         }
 
         for (ItemStack drop : drops) {
-            if (collectsDrop(blockListed, id(drop.getItem()))) {
+            if (grid && TierCraftBase.isPackedTable(drop)) {
+                // A full matter cluster can itself be consumed in a recipe. Keep cargo out of it.
+                Block.popResource(level, pos, drop);
+            } else if (collectsDrop(blockListed, id(drop.getItem()))) {
                 collected.add(drop);
             } else {
                 Block.popResource(level, pos, drop);

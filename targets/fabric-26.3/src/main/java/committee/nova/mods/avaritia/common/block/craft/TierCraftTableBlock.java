@@ -8,6 +8,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -15,9 +18,13 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Description:
@@ -35,6 +42,34 @@ public class TierCraftTableBlock extends BaseTileEntityBlock {
                 .strength(tier.hardness, tier.resistance)
                 .requiresCorrectToolForDrops());
         this.tier = tier;
+    }
+
+    public static boolean blockDropsEnabled(ServerLevel level) {
+        return level.getGameRules().get(GameRules.BLOCK_DROPS);
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        var removed = super.playerWillDestroy(level, pos, state, player);
+        if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TierCraftTile table) {
+            table.setHarvesting(!player.preventsBlockDrops() && player.hasCorrectToolForDrops(state)
+                    && blockDropsEnabled(server));
+        }
+        return removed;
+    }
+
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        var drops = super.getDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof TierCraftTile table) {
+            table.packDrops(drops);
+        }
+        return drops;
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        return TierCraftTile.mayPlace(context) ? super.getStateForPlacement(context) : null;
     }
 
     @Override

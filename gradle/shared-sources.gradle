@@ -26,8 +26,8 @@ if ('legacy-chest' in target[4].split(',')) {
                                  required: 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh'])
 }
 
-// The current Fabric 26.3 fixtures and their native entrypoints live in armorTest.
-def nativeTests = project.name == 'fabric-26.3' ? 'armorTest' : 'gameTest'
+// Current Fabric fixtures and their native entrypoints live in armorTest.
+def nativeTests = project.name in ['fabric-26.3', 'fabric-26.4'] ? 'armorTest' : 'gameTest'
 sourceSets.matching { it.name == nativeTests }.configureEach {
     java.srcDir shared.dir('common/src/gameTest/java')
 }

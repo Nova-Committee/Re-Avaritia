@@ -4,6 +4,7 @@ import committee.nova.mods.avaritia.api.common.crafting.TierInput;
 import committee.nova.mods.avaritia.api.utils.lang.Localizable;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,16 @@ import java.util.List;
 public class TierCraftTile extends TierCraftBase {
     public TierCraftTile(BlockPos pos, BlockState state) {
         super(pos, state);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        var contents = input.get(DataComponents.CONTAINER);
+        if (contents != null) {
+            input.get(DataComponents.MAX_STACK_SIZE);
+            TierCraftInputs.restore(this, contents);
+        }
     }
 
     @Override

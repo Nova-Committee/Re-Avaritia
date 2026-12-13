@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.MapColor;
@@ -80,6 +81,13 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_carry(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "CarryGT");
+        var player = FakePlayerFactory.get(helper.getLevel(), profile);
+        TierCraftScenario.carry(helper, player);
+    }
+
+    @GameTest(template = "portable_ui_empty")
     public static void tier_craft_sculk_mining(GameTestHelper helper) {
         checkMining(helper, ModBlocks.sculk_crafting_table.get(), ModCraftTier.SCULK);
     }
@@ -122,7 +130,7 @@ public final class TierCraftGameTests {
                 tier + " hardness=" + hardness + ", resistance=" + resistance + ", sound=" + sound
                         + ", metal=" + metal + ", bare harvest=" + bare + ", progress=" + progress);
 
-        // The tool gates the table drop. The grid must spill in both cases.
+        // The tool gates the table drop. Only a break without a carrier spills the grid.
         for (var tool : new ItemStack[]{ItemStack.EMPTY, new ItemStack(Items.DIAMOND_PICKAXE)}) {
             level.setBlockAndUpdate(pos, state);
             var table = (TierCraftTile) level.getBlockEntity(pos);
@@ -138,10 +146,17 @@ public final class TierCraftGameTests {
                 else helper.fail("Unexpected drop " + stack);
                 entity.discard();
             }
-            helper.assertTrue(tables == (tool.isEmpty() ? 0 : 1) && flint == 3,
+            helper.assertTrue(tables == (tool.isEmpty() ? 0 : 1) && flint == (tool.isEmpty() ? 3 : 0),
                     tier + " tool=" + tool + ", tables=" + tables + ", flint=" + flint);
         }
         helper.succeed();
+    }
+
+    static boolean setBlockDrops(ServerLevel level, boolean enabled) {
+        var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        boolean previous = rule.get();
+        rule.set(enabled, level.getServer());
+        return previous;
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {

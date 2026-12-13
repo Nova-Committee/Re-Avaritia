@@ -6,6 +6,7 @@ import committee.nova.mods.avaritia.common.tile.TierCraftTile;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -66,6 +67,20 @@ public final class TierCraftGameTests {
         var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
         var player = FakePlayerFactory.get(helper.getLevel(), profile);
         TierCraftScenario.manual(helper, player);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_carry(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "CarryGT");
+        var player = FakePlayerFactory.get(helper.getLevel(), profile);
+        TierCraftScenario.carry(helper, player);
+    }
+
+    static boolean setBlockDrops(ServerLevel level, boolean enabled) {
+        var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        boolean previous = rule.get();
+        rule.set(enabled, level.getServer());
+        return previous;
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
