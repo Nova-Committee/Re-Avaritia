@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.init.data.provider;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import committee.nova.mods.avaritia.Const;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
@@ -276,24 +277,13 @@ public class AvaritiaCompatRecipeProvider implements DataProvider {
     }
 
     private static JsonElement ingredient(String ingredient) {
-        JsonObject json = new JsonObject();
         if (ingredient.startsWith("#")) {
-            json.addProperty("tag", ingredient.substring(1));
-            return json;
+            JsonObject tag = new JsonObject();
+            tag.addProperty("tag", ingredient.substring(1));
+            return tag;
         }
-        if (ingredient.startsWith(Const.MOD_ID + ":") || ingredient.startsWith("minecraft:")) {
-            json.addProperty("item", ingredient);
-            return json;
-        }
-
-        // 外部模组物品在 datagen 阶段可能不存在，沿用原项目的 compound 写法避免解析缺席注册项。
-        JsonArray ingredients = new JsonArray();
-        JsonObject item = new JsonObject();
-        item.addProperty("item", ingredient);
-        ingredients.add(item);
-        json.addProperty("type", "neoforge:compound");
-        json.add("ingredients", ingredients);
-        return json;
+        // 单物品 ID 由 Ingredient.CODEC 在加载条件通过后解析，生成时无需安装联动模组。
+        return new JsonPrimitive(ingredient);
     }
 
     private static String[] mods(String... ids) {

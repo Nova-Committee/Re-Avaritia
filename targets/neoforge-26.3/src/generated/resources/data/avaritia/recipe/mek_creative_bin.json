@@ -11,52 +11,13 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "A": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanismgenerators:fusion_reactor_frame"
-        }
-      ]
-    },
-    "B": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_energy_cube"
-        }
-      ]
-    },
-    "C": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_fluid_tank"
-        }
-      ]
-    },
-    "D": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_chemical_tank"
-        }
-      ]
-    },
-    "E": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_bin"
-        }
-      ]
-    },
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "S": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "A": "mekanismgenerators:fusion_reactor_frame",
+    "B": "mekanism:ultimate_energy_cube",
+    "C": "mekanism:ultimate_fluid_tank",
+    "D": "mekanism:ultimate_chemical_tank",
+    "E": "mekanism:ultimate_bin",
+    "I": "avaritia:infinity_ingot",
+    "S": "avaritia:infinity_catalyst"
   },
   "pattern": [
     "AAAAAAAAA",

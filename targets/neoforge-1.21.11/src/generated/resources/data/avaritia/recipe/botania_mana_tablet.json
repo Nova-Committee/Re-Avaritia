@@ -7,169 +7,27 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "A": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "B": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_envy"
-        }
-      ]
-    },
-    "C": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_gluttony"
-        }
-      ]
-    },
-    "D": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_winter"
-        }
-      ]
-    },
-    "E": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_lust"
-        }
-      ]
-    },
-    "F": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_pride"
-        }
-      ]
-    },
-    "G": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_wrath"
-        }
-      ]
-    },
-    "H": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_greed"
-        }
-      ]
-    },
-    "I": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:rune_sloth"
-        }
-      ]
-    },
-    "J": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:infinite_fruit"
-        }
-      ]
-    },
-    "K": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:flight_tiara"
-        }
-      ]
-    },
-    "L": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:king_key"
-        }
-      ]
-    },
-    "M": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:flugel_eye"
-        }
-      ]
-    },
-    "N": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:odin_ring"
-        }
-      ]
-    },
-    "O": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:spawner_mover"
-        }
-      ]
-    },
-    "P": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:mana_mirror"
-        }
-      ]
-    },
-    "Q": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:thor_ring"
-        }
-      ]
-    },
-    "R": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:mana_tablet"
-        }
-      ]
-    },
-    "S": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:dice"
-        }
-      ]
-    },
-    "T": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:fabulous_pool"
-        }
-      ]
-    },
-    "U": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:terrasteel_block"
-        }
-      ]
-    }
+    "A": "avaritia:infinity_ingot",
+    "B": "botania:rune_envy",
+    "C": "botania:rune_gluttony",
+    "D": "botania:rune_winter",
+    "E": "botania:rune_lust",
+    "F": "botania:rune_pride",
+    "G": "botania:rune_wrath",
+    "H": "botania:rune_greed",
+    "I": "botania:rune_sloth",
+    "J": "botania:infinite_fruit",
+    "K": "botania:flight_tiara",
+    "L": "botania:king_key",
+    "M": "botania:flugel_eye",
+    "N": "botania:odin_ring",
+    "O": "botania:spawner_mover",
+    "P": "botania:mana_mirror",
+    "Q": "botania:thor_ring",
+    "R": "botania:mana_tablet",
+    "S": "botania:dice",
+    "T": "botania:fabulous_pool",
+    "U": "botania:terrasteel_block"
   },
   "pattern": [
     "BAAACAAAD",

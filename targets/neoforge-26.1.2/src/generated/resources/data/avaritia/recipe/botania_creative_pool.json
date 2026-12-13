@@ -7,44 +7,12 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "C": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:mana_pool"
-        }
-      ]
-    },
-    "E": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:dragonstone_block"
-        }
-      ]
-    },
-    "F": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:mana_tablet"
-        }
-      ]
-    },
-    "N": {
-      "item": "avaritia:neutron_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_catalyst"
-    },
-    "Y": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "botania:fabulous_pool"
-        }
-      ]
-    }
+    "C": "botania:mana_pool",
+    "E": "botania:dragonstone_block",
+    "F": "botania:mana_tablet",
+    "N": "avaritia:neutron_ingot",
+    "X": "avaritia:infinity_catalyst",
+    "Y": "botania:fabulous_pool"
   },
   "pattern": [
     "NNNNNNNNN",

@@ -7,49 +7,12 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "A": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "ae2:vibration_chamber"
-        }
-      ]
-    },
-    "B": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "ae2:calculation_processor"
-        }
-      ]
-    },
-    "C": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "D": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "ae2:cell_component_256k"
-        }
-      ]
-    },
-    "X": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "ae2:singularity"
-        }
-      ]
-    },
-    "Y": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "ae2:dense_energy_cell"
-        }
-      ]
-    }
+    "A": "ae2:vibration_chamber",
+    "B": "ae2:calculation_processor",
+    "C": "avaritia:infinity_ingot",
+    "D": "ae2:cell_component_256k",
+    "X": "ae2:singularity",
+    "Y": "ae2:dense_energy_cell"
   },
   "pattern": [
     "YYYYXYYYY",

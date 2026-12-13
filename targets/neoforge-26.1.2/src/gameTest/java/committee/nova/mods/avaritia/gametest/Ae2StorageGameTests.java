@@ -20,14 +20,17 @@ import appeng.parts.storagebus.StorageBusPart;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
+import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
 import committee.nova.mods.avaritia.common.net.chest.S2CInfinityChestStatePacket;
 import committee.nova.mods.avaritia.common.tile.InfinityChestTile;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
+import committee.nova.mods.avaritia.common.tile.TierCraftTile;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
 import committee.nova.mods.avaritia.core.channel.TesseractSavedData;
 import committee.nova.mods.avaritia.core.chest.InfinityChestSavedData;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
+import committee.nova.mods.avaritia.init.registry.ModItems;
 import io.netty.channel.ChannelFutureListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -79,6 +82,7 @@ import static appeng.api.config.Actionable.SIMULATE;
 public final class Ae2StorageGameTests {
     private static final Identifier GRID = Const.rl("modern_ae2_storage_grid");
     private static final Identifier SAVES = Const.rl("modern_ae2_storage_observers");
+    private static final Identifier CELL = Const.rl("modern_ae2_creative_cell");
     private static final long LARGE = 3_500_000_000L;
     private static final IActionSource SOURCE = IActionSource.empty();
 
@@ -86,6 +90,7 @@ public final class Ae2StorageGameTests {
     public static void registerFunctions(RegisterEvent event) {
         if (!ModList.get().isLoaded("ae2")) return;
         event.register(Registries.TEST_FUNCTION, GRID, () -> Ae2StorageGameTests::grid);
+        event.register(Registries.TEST_FUNCTION, CELL, () -> Ae2StorageGameTests::creativeCell);
         event.register(Registries.TEST_FUNCTION, SAVES, () -> Ae2StorageGameTests::persistenceAndObservers);
     }
 
@@ -93,10 +98,47 @@ public final class Ae2StorageGameTests {
     public static void registerTests(RegisterGameTestsEvent event) {
         if (!ModList.get().isLoaded("ae2")) return;
         var environment = event.registerEnvironment(Const.rl("modern_ae2_storage"), new TestEnvironmentDefinition.AllOf());
-        for (var id : List.of(GRID, SAVES)) {
+        for (var id : List.of(GRID, SAVES, CELL)) {
             event.registerTest(id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id),
                     new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 180, 0, true)));
         }
+    }
+
+    private static void creativeCell(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var key = ResourceKey.create(Registries.RECIPE, Const.rl("ae2_creative_energy_cell"));
+        helper.assertTrue(level.recipeAccess().byKey(key).isPresent(), "missing AE2 creative energy cell recipe");
+
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos, ModBlocks.extreme_crafting_table.get().defaultBlockState());
+        var table = (TierCraftTile) level.getBlockEntity(pos);
+        var player = GameTestPlayers.create(helper, "CellCraft");
+        player.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+        var ingredients = Map.of('A', AEBlocks.VIBRATION_CHAMBER.asItem(), 'B', AEItems.CALCULATION_PROCESSOR.asItem(),
+                'C', ModItems.infinity_ingot.get(), 'D', AEItems.CELL_COMPONENT_256K.asItem(),
+                'X', AEItems.SINGULARITY.asItem(), 'Y', AEBlocks.DENSE_ENERGY_CELL.asItem());
+        String pattern = "YYYYXYYYY" + "YCACXCACY" + "YACBXBCAY" + "YCBBXBBCY" + "XXXXDXXXX"
+                + "YCBBXBBCY" + "YACBXBCAY" + "YCACXCACY" + "YYYYXYYYY";
+        var inventory = table.getInventory();
+        for (int i = 0; i < pattern.length(); i++) {
+            inventory.setStackInSlot(i, new ItemStack(ingredients.get(pattern.charAt(i))));
+        }
+        var menu = (TierCraftMenu) table.createMenu(1, player.getInventory());
+        helper.assertTrue(ItemStack.matches(menu.getSlot(0).getItem(), AEBlocks.CREATIVE_ENERGY_CELL.stack()),
+                "the real table must preview one creative energy cell");
+        inventory.setStackInSlot(40, new ItemStack(Items.STONE));
+        helper.assertTrue(menu.quickMoveStack(player, 0).isEmpty() && player.getInventory().isEmpty(),
+                "wrong center must invalidate the preview");
+        for (int i = 0; i < 81; i++) {
+            var expected = i == 40 ? Items.STONE : ingredients.get(pattern.charAt(i));
+            helper.assertTrue(ItemStack.matches(inventory.getStackInSlot(i), new ItemStack(expected)), "lost input " + i);
+        }
+        inventory.setStackInSlot(40, AEItems.CELL_COMPONENT_256K.stack());
+        var restored = (TierCraftMenu) table.createMenu(2, player.getInventory());
+        restored.quickMoveStack(player, 0);
+        helper.assertTrue(player.getInventory().countItem(AEBlocks.CREATIVE_ENERGY_CELL.asItem()) == 1
+                && inventory.getStacks().stream().allMatch(ItemStack::isEmpty), "consume 81 inputs for one cell");
+        helper.succeed();
     }
 
     private static void grid(GameTestHelper helper) {

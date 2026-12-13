@@ -7,52 +7,13 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "A": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_energy_cube"
-        }
-      ]
-    },
-    "B": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:induction_casing"
-        }
-      ]
-    },
-    "C": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:induction_port"
-        }
-      ]
-    },
-    "D": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_induction_cell"
-        }
-      ]
-    },
-    "E": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_induction_provider"
-        }
-      ]
-    },
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "S": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "A": "mekanism:ultimate_energy_cube",
+    "B": "mekanism:induction_casing",
+    "C": "mekanism:induction_port",
+    "D": "mekanism:ultimate_induction_cell",
+    "E": "mekanism:ultimate_induction_provider",
+    "I": "avaritia:infinity_ingot",
+    "S": "avaritia:infinity_catalyst"
   },
   "pattern": [
     "BBBCECBBB",

@@ -10,20 +10,9 @@
     "D": {
       "tag": "storagedrawers:drawers"
     },
-    "E": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "storagedrawers:emerald_storage_upgrade"
-        }
-      ]
-    },
-    "N": {
-      "item": "avaritia:neutron_nugget"
-    },
-    "S": {
-      "item": "minecraft:nether_star"
-    }
+    "E": "storagedrawers:emerald_storage_upgrade",
+    "N": "avaritia:neutron_nugget",
+    "S": "minecraft:nether_star"
   },
   "pattern": [
     "    S    ",
