@@ -67,17 +67,22 @@ public final class InfinitySwordGameTests {
             ModConfig.isSwordAttackEndless.set(true);
             var attacker = helper.makeMockPlayer(GameType.SURVIVAL);
             var dragon = helper.spawn(EntityTypes.ENDER_DRAGON, new BlockPos(2, 2, 2));
-            var sword = (InfinitySwordItem) ModItems.infinity_sword.get();
+            try {
+                var sword = (InfinitySwordItem) ModItems.infinity_sword.get();
 
-            boolean handled = sword.onLeftClickEntity(new ItemStack(sword), attacker, dragon.getParts()[0]);
+                boolean handled = sword.onLeftClickEntity(new ItemStack(sword), attacker, dragon.getParts()[0]);
 
-            helper.assertTrue(handled, "Infinity Sword should handle an Ender Dragon part hit");
-            helper.assertTrue(dragon.dead, "Ender Dragon parent should enter the terminal death state");
-            helper.assertValueEqual(dragon.getHealth(), 0.0F, "Ender Dragon health after an infinity hit");
-            helper.succeed();
+                helper.assertTrue(handled, "Infinity Sword should handle an Ender Dragon part hit");
+                helper.assertTrue(dragon.dead, "Ender Dragon parent should enter the terminal death state");
+                helper.assertValueEqual(dragon.getHealth(), 0.0F, "Ender Dragon health after an infinity hit");
+            } finally {
+                // The dying dragon can still obstruct placements in adjacent tests.
+                dragon.discard();
+            }
         } finally {
             ModConfig.isSwordAttackEndless.set(previous);
         }
+        helper.succeed();
     }
 
     private static void killsRangedTarget(GameTestHelper helper) {
