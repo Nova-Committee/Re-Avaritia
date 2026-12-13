@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -369,14 +371,28 @@ final class TierCraftScenario {
         for (Direction face : Direction.values()) set(pos.relative(face), Blocks.STONE);
         ingredients(2);
         var original = grid();
+        var peer = TierCraftGameTests.observer(helper);
+        peer.setPos(player.getX(), player.getY(), player.getZ());
+        var b = (TierCraftMenu) table.createMenu(8, peer.getInventory());
+        var expected = b.getSlot(0).getItem().copy();
+        helper.assertTrue(expected.is(ModItems.diamond_lattice.get()), "preview before blocked redstone");
+        long rev = table.getInventoryRevision();
         power(true);
+        b.broadcastChanges();
+        helper.assertTrue(ItemStack.matches(b.getSlot(0).getItem(), expected) && b.getSlot(1).getItem().getCount() == 1
+                && table.getInventoryRevision() == rev + 1, "second craft remains available after a single batch");
         expectGrid(original, 1);
         reload(false);
+        helper.assertTrue(!b.stillValid(peer), "old preview invalid after replacement");
+        b = (TierCraftMenu) table.createMenu(10, peer.getInventory());
         var menu = (TierCraftMenu) table.createMenu(4, player.getInventory());
         var result = ModItems.diamond_lattice.get();
         helper.assertTrue(menu.canTakeCraftingResult() && drops(result, pos, 1) == 0, "preview with pending output");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         helper.assertTrue(player.gameMode.destroyBlock(pos) && !menu.canTakeCraftingResult(), "break expires preview");
+        b.broadcastChanges();
+        helper.assertTrue(!b.stillValid(peer) && b.quickMoveStack(peer, 0).isEmpty() && peer.getInventory().isEmpty()
+                && b.getCarried().isEmpty(), "breaking with pending output never credits peer preview");
         var loose = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
         helper.assertTrue(loose.size() == 2 && drops(result, pos, 1) == 1, "deliver pending once, never the preview");
         var packed = loose.stream().map(ItemEntity::getItem).filter(i -> !i.is(result)).findFirst().orElseThrow().copy();
@@ -475,8 +491,21 @@ final class TierCraftScenario {
         var menu = (TierCraftMenu) table.createMenu(3, player.getInventory());
         helper.assertTrue(menu.canTakeCraftingResult() && menu.getSlot(0).getItem().is(ModBlocks.extreme_smithing_table.get().asItem()),
                 "an empty table must still be a valid ingredient");
-        // Simulate a direct third-party grid write after the menu showed a valid preview.
+        var peer = TierCraftGameTests.observer(helper);
+        peer.setPos(player.getX(), player.getY(), player.getZ());
+        var b = (TierCraftMenu) table.createMenu(9, peer.getInventory());
+        var expected = menu.getSlot(0).getItem().copy();
+        helper.assertTrue(ItemStack.matches(expected, b.getSlot(0).getItem()), "peer initially sees empty-table recipe");
+        // Change only the tag/components. Keep slot, item type and count identical.
         table.getInventory().setStackInSlot(40, packed.copy());
+        b.broadcastChanges();
+        helper.assertTrue(b.getSlot(0).getItem().isEmpty() && ItemStack.matches(b.getSlot(41).getItem(), packed), "passive packed rejection");
+        table.getInventory().setStackInSlot(40, new ItemStack(ModBlocks.extreme_crafting_table.get()));
+        b.broadcastFullState();
+        helper.assertTrue(ItemStack.matches(expected, b.getSlot(0).getItem()), "unpacked recipe returns on full sync");
+        table.getInventory().setStackInSlot(40, packed.copy());
+        b.sendAllDataToRemote();
+        helper.assertTrue(b.getSlot(0).getItem().isEmpty() && peer.getInventory().isEmpty(), "packed rejection in direct snapshot");
         var before = grid();
         helper.assertTrue(!menu.canTakeCraftingResult() && menu.getSlot(0).getItem().isEmpty(), "stale recipe preview");
         power(true);
@@ -528,6 +557,133 @@ final class TierCraftScenario {
         menu.quickMoveStack(player, 0);
         f.expectGrid(before, 1);
         helper.assertTrue(player.getInventory().countItem(ModItems.star_fuel.get()) == 1 && !menu.canTakeCraftingResult(), "manual craft once");
+
+        var peer = TierCraftGameTests.observer(helper);
+        peer.setPos(player.getX(), player.getY(), player.getZ());
+        helper.assertTrue(!player.getUUID().equals(peer.getUUID()), "two distinct players");
+        var stale = new java.util.ArrayList<Integer>();
+        for (var block : List.of(ModBlocks.sculk_crafting_table.get(), ModBlocks.nether_crafting_table.get(),
+                ModBlocks.end_crafting_table.get(), ModBlocks.extreme_crafting_table.get())) {
+            f.set(f.pos, Blocks.AIR);
+            f = new TierCraftScenario(helper, block);
+            if (!f.preview(player, peer)) stale.add(f.table.tier.size);
+        }
+        helper.assertTrue(stale.isEmpty(), "stale passive preview for grid widths " + stale);
         helper.succeed();
+    }
+
+    private static final class ResultChanges implements ContainerListener {
+        private final List<ItemStack> changes = new java.util.ArrayList<>();
+
+        @Override
+        public void slotChanged(AbstractContainerMenu menu, int slot, ItemStack stack) {
+            if (slot == 0) changes.add(stack.copy());
+        }
+
+        @Override
+        public void dataChanged(AbstractContainerMenu menu, int id, int value) {}
+    }
+
+    private boolean preview(ServerPlayer player, ServerPlayer peer) {
+        int mid = table.tier.size * table.tier.size / 2;
+        ingredients(1);
+        var center = slot(mid).copy();
+        table.getInventory().setStackInSlot(mid, ItemStack.EMPTY);
+        var a = (TierCraftMenu) table.createMenu(2, player.getInventory());
+        var b = (TierCraftMenu) table.createMenu(3, peer.getInventory());
+        set(pos.west(), table.getBlockState().getBlock());
+        var adjacent = (TierCraftTile) level.getBlockEntity(pos.west());
+        var neighbor = TierCraftGameTests.observer(helper);
+        neighbor.setPos(player.getX() - 1, player.getY(), player.getZ());
+        var other = (TierCraftMenu) adjacent.createMenu(4, neighbor.getInventory());
+        var updates = new ResultChanges();
+        b.addSlotListener(updates);
+        helper.assertTrue(a.stillValid(player) && b.stillValid(peer) && b.getSlot(0).getItem().isEmpty(), "open on incomplete recipe");
+        a.getSlot(mid + 1).set(center);
+        var result = a.getSlot(0).getItem().copy();
+        helper.assertTrue(!result.isEmpty(), "active preview for " + table.tier);
+        // B must not click, re-open or invoke any validation before observing the broadcast.
+        b.broadcastChanges();
+        boolean fresh = ItemStack.matches(result, b.getSlot(0).getItem());
+        var idle = b.getSlot(0).getItem();
+        for (int i = 0; i < 32; i++) b.broadcastChanges();
+        other.broadcastChanges();
+        helper.assertTrue(idle == b.getSlot(0).getItem() && other.stillValid(neighbor) && other.getSlot(0).getItem().isEmpty()
+                && other.getSlot(mid + 1).getItem().isEmpty(), "idle preview or adjacent table changed");
+        a.getSlot(mid + 1).set(ItemStack.EMPTY);
+        b.broadcastFullState();
+        helper.assertTrue(b.getSlot(0).getItem().isEmpty(), "full sync retained a broken recipe");
+        var inventory = table.getInventory();
+        inventory.setStackInSlot(mid, center.copy());
+        b.broadcastFullState();
+        fresh &= ItemStack.matches(result, b.getSlot(0).getItem());
+        a.slotsChanged(a.getSlot(1).container);
+        var before = grid();
+        int count = player.getInventory().countItem(result.getItem());
+        a.quickMoveStack(player, 0);
+        expectGrid(before, 1);
+        b.broadcastChanges();
+        fresh &= b.getSlot(0).getItem().isEmpty();
+        helper.assertTrue(player.getInventory().countItem(result.getItem()) == count + result.getCount()
+                && peer.getInventory().isEmpty() && b.getCarried().isEmpty(), "only one player collected the result");
+        if (!fresh) return false;
+        helper.assertTrue(updates.changes.size() == 4 && ItemStack.matches(updates.changes.get(0), result)
+                && updates.changes.get(1).isEmpty() && ItemStack.matches(updates.changes.get(2), result)
+                && updates.changes.get(3).isEmpty(), "observer result changes " + updates.changes);
+        ingredients(1);
+        b.broadcastChanges();
+        slot(mid).shrink(1);
+        b.broadcastChanges();
+        helper.assertTrue(b.getSlot(0).getItem().isEmpty(), "in-place depletion");
+        helper.assertTrue(inventory.insertItem(mid, center.copy(), false).isEmpty(), "external insertion");
+        b.sendAllDataToRemote();
+        helper.assertTrue(ItemStack.matches(result, b.getSlot(0).getItem()), "direct full snapshot");
+        helper.assertTrue(ItemStack.matches(inventory.extractItem(mid, 1, false), center), "external extraction");
+        b.broadcastChanges();
+        helper.assertTrue(b.getSlot(0).getItem().isEmpty(), "external removal retained a preview");
+        inventory.setStackInSlot(mid, center.copy());
+        b.broadcastChanges();
+        helper.assertTrue(ItemStack.matches(result, b.getSlot(0).getItem()), "restored preview");
+        if (table.tier.size == 3) {
+            // Shift fills matching stacks before using the first empty slot.
+            for (int i : new int[]{0, 2, 6, 8}) put(i, Items.DIAMOND, i == 0 ? 63 : 64);
+            b.broadcastChanges();
+            var corner = slot(0);
+            player.getInventory().setItem(9, new ItemStack(Items.DIAMOND));
+            a.quickMoveStack(player, 10);
+            b.broadcastChanges();
+            helper.assertTrue(slot(0) == corner && corner.getCount() == 64 && slot(1).isEmpty()
+                    && player.getInventory().getItem(9).isEmpty() && ItemStack.matches(result, b.getSlot(0).getItem()),
+                    "in-place Shift merge");
+            corner.shrink(1);
+            player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 2));
+            a.quickMoveStack(player, 10);
+            b.broadcastChanges();
+            helper.assertTrue(corner.getCount() == 64 && slot(1).is(Items.DIAMOND) && slot(1).getCount() == 1
+                    && player.getInventory().getItem(9).isEmpty() && b.getSlot(0).getItem().isEmpty(), "partial Shift merge");
+            a.quickMoveStack(player, 2);
+            b.broadcastChanges();
+            helper.assertTrue(ItemStack.matches(result, b.getSlot(0).getItem()), "Shift restoration");
+            for (int i = 0; i < 9; i++) {
+                if (i >= 6) inventory.setStackInSlot(i, ItemStack.EMPTY);
+                else put(i, i % 3 == 1 ? Items.NETHER_STAR : ModItems.diamond_lattice.get(), 1);
+            }
+            var changed = grid();
+            helper.assertTrue(b.quickMoveStack(peer, 0).isEmpty() && peer.getInventory().isEmpty()
+                    && b.getSlot(0).getItem().is(ModItems.crystal_matrix_ingot.get()), "reject previous recipe before sync");
+            expectGrid(changed, 0);
+            for (int i = 0; i < 9; i++) inventory.setStackInSlot(i, before.get(i).copy());
+            b.broadcastChanges();
+            helper.assertTrue(ItemStack.matches(result, b.getSlot(0).getItem()), "passive recipe switch after rejection");
+        }
+        a.removed(player);
+        expectGrid(before, 0);
+        var block = table.getBlockState().getBlock();
+        int prior = drops(result.getItem(), pos, 1);
+        set(pos, Blocks.AIR);
+        set(pos, block);
+        helper.assertTrue(!b.stillValid(peer) && b.quickMoveStack(peer, 0).isEmpty() && peer.getInventory().isEmpty()
+                && drops(result.getItem(), pos, 1) == prior, "replaced table must invalidate the original menu");
+        return true;
     }
 }

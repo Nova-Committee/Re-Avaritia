@@ -82,4 +82,9 @@ public final class TierCraftGameTests {
         if (legacy) tag.remove("RedstonePowered");
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag);
     }
+
+    static net.minecraft.server.level.ServerPlayer observer(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "ObserverGT");
+        return NativeTestPlayers.get(helper.getLevel(), profile);
+    }
 }

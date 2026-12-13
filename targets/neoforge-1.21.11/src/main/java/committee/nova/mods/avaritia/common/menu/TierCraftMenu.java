@@ -2,7 +2,6 @@ package committee.nova.mods.avaritia.common.menu;
 
 import committee.nova.mods.avaritia.api.common.crafting.ITierCraftingRecipe;
 import committee.nova.mods.avaritia.api.common.crafting.TierInput;
-import committee.nova.mods.avaritia.api.common.menu.BaseTileMenu;
 import committee.nova.mods.avaritia.common.container.ModCraftContainer;
 import committee.nova.mods.avaritia.common.container.slot.ModCraftResultSlot;
 import committee.nova.mods.avaritia.common.tile.TierCraftTile;
@@ -17,7 +16,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -30,9 +28,8 @@ import org.jetbrains.annotations.NotNull;
  * @CreateTime: 2022/2/19 19:42
  * @Description: 1.0
  */
-public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
+public class TierCraftMenu extends TierCraftPreviewMenu {
     private final Level world;
-    private final ResultContainer result;
     private final Player player;
     private final ModCraftTier tier;
     private final TierCraftTile craftTile;
@@ -48,7 +45,6 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
         super(type, id, playerInventory, pos);
         this.player = playerInventory.player;
         this.world = playerInventory.player.level();
-        this.result = new ResultContainer();
         this.tier = tier;
         this.craftTile = getTileEntity();
 
@@ -73,6 +69,7 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
             this.addSlot(new Slot(playerInventory, j, tier.hotBarX + j * 18, tier.hotBarY));
         }
 
+        this.watchInputs(craftContainer, this::assembleCurrentResult);
         this.slotsChanged(craftContainer);
     }
 
@@ -138,6 +135,7 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
         );
         if (!valid) {
             this.result.setItem(0, currentResult);
+            this.captureChanges();
             this.broadcastChanges();
         }
         return valid;
