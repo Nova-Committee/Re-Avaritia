@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -62,5 +63,9 @@ public final class TierCraftGameTests {
         var tag = table.saveWithFullMetadata(level.registryAccess());
         if (legacy) tag.remove("RedstonePowered");
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag, level.registryAccess());
+    }
+
+    static ServerPlayer observer(GameTestHelper helper) {
+        return GameTestPlayers.create(helper, "ObserverGT");
     }
 }
