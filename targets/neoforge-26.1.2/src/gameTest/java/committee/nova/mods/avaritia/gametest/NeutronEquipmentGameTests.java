@@ -24,6 +24,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -59,19 +61,27 @@ public final class NeutronEquipmentGameTests {
     }
 
     private static void check(GameTestHelper helper, int scenario) {
-        switch (scenario) {
-            case 0 -> checkSummon(helper);
-            case 1 -> checkShield(helper);
-            case 2 -> checkGhastReduction(helper);
-            case 3 -> checkOwnerBinding(helper);
-            case 4 -> checkLandBreath(helper);
-            default -> checkWaterReduction(helper);
+        // Summoning searches the whole level. Only remove this scenario's own entities.
+        List<Entity> spawned = new ArrayList<>(2);
+        try {
+            switch (scenario) {
+                case 0 -> checkSummon(helper, spawned);
+                case 1 -> checkShield(helper, spawned);
+                case 2 -> checkGhastReduction(helper, spawned);
+                case 3 -> checkOwnerBinding(helper, spawned);
+                case 4 -> checkLandBreath(helper);
+                default -> checkWaterReduction(helper);
+            }
+        } finally {
+            spawned.forEach(Entity::discard);
         }
+        helper.succeed();
     }
 
     /** 空中按键：把已加载区域里最近的穿铠善良恶魂瞬移到脚下。 */
-    private static void checkSummon(GameTestHelper helper) {
+    private static void checkSummon(GameTestHelper helper, List<Entity> spawned) {
         var ghast = helper.spawn(EntityType.HAPPY_GHAST, new BlockPos(8, 3, 8));
+        spawned.add(ghast);
         ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(ModItems.neutron_harness.get()));
         var player = GameTestPlayers.create(helper, "SummonProbe");
         var high = helper.absolutePos(new BlockPos(2, 10, 2));
@@ -91,29 +101,31 @@ public final class NeutronEquipmentGameTests {
         helper.assertTrue(teleported,
                 "summon must teleport an armored happy ghast under the player (spawned ghast at "
                         + ghast.getX() + "," + ghast.getZ() + ", player at " + player.getX() + "," + player.getZ() + ")");
-        helper.succeed();
     }
 
     /** 护盾内的友方实体免疫一切伤害。 */
-    private static void checkShield(GameTestHelper helper) {
+    private static void checkShield(GameTestHelper helper, List<Entity> spawned) {
         var player = GameTestPlayers.create(helper, "ShieldProbe");
         var ghast = helper.spawn(EntityType.HAPPY_GHAST, new BlockPos(2, 2, 2));
+        spawned.add(ghast);
         ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(ModItems.neutron_harness.get()));
         player.setPos(ghast.getX(), ghast.getY() + 2.0D, ghast.getZ());
         player.startRiding(ghast, true, true);
         NeutronHarnessHandler.registerShieldForTest(player, ghast, 100L);
         var wolf = helper.spawn(EntityType.WOLF, new BlockPos(4, 2, 4));
+        spawned.add(wolf);
         float healthBefore = wolf.getHealth();
         wolf.hurtServer(helper.getLevel(), helper.getLevel().damageSources().magic(), 10.0F);
         helper.assertTrue(wolf.getHealth() == healthBefore,
                 "entities inside the harness dome must be immune to damage");
-        helper.succeed();
     }
 
     /** 穿铠的善良恶魂比裸装的少挨一大截伤害。 */
-    private static void checkGhastReduction(GameTestHelper helper) {
+    private static void checkGhastReduction(GameTestHelper helper, List<Entity> spawned) {
         var bare = helper.spawn(EntityType.HAPPY_GHAST, new BlockPos(6, 2, 6));
+        spawned.add(bare);
         var armored = helper.spawn(EntityType.HAPPY_GHAST, new BlockPos(2, 2, 2));
+        spawned.add(armored);
         armored.setItemSlot(EquipmentSlot.BODY, new ItemStack(ModItems.neutron_harness.get()));
         float bareBefore = bare.getHealth();
         float armoredBefore = armored.getHealth();
@@ -124,12 +136,12 @@ public final class NeutronEquipmentGameTests {
         helper.assertTrue(bareLost > 0.0F, "the bare ghast must take damage (lost=" + bareLost + ")");
         helper.assertTrue(armoredLost <= bareLost * 0.5F,
                 "an armored happy ghast must take far less damage (bare=" + bareLost + ", armored=" + armoredLost + ")");
-        helper.succeed();
     }
 
     /** 召唤无主的穿铠恶魂后，它会认下召唤者。 */
-    private static void checkOwnerBinding(GameTestHelper helper) {
+    private static void checkOwnerBinding(GameTestHelper helper, List<Entity> spawned) {
         var ghast = helper.spawn(EntityType.HAPPY_GHAST, new BlockPos(8, 3, 8));
+        spawned.add(ghast);
         ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(ModItems.neutron_harness.get()));
         var player = GameTestPlayers.create(helper, "OwnerProbe");
         var high = helper.absolutePos(new BlockPos(2, 10, 2));
@@ -148,14 +160,12 @@ public final class NeutronEquipmentGameTests {
             }
         }
         helper.assertTrue(bound, "summoning an unowned ghast must bind it to the summoner");
-        helper.succeed();
     }
 
     /** 水下减伤按配置换算，默认 99%。 */
     private static void checkWaterReduction(GameTestHelper helper) {
         float reduced = NeutronNautilusArmorHandler.reduceWaterDamage(100.0F);
         helper.assertTrue(reduced <= 2.0F, "submerged armored nautilus must take about 1% damage (got=" + reduced + ")");
-        helper.succeed();
     }
 
     /** 穿铠的鹦鹉螺离水时应当补氧。 */
@@ -167,6 +177,5 @@ public final class NeutronEquipmentGameTests {
         nautilus.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
         helper.assertTrue(!NeutronNautilusArmorHandler.shouldRefillAir(nautilus),
                 "a bare nautilus must not gain the air refill");
-        helper.succeed();
     }
 }
