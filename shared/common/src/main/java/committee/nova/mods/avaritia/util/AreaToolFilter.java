@@ -26,6 +26,12 @@ public final class AreaToolFilter {
     }
 
     /** Drops are collected only after the server successfully changes the block. */
+    private static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, Player player) {
+        // 所有目标的 Block.getDrops 都提供六参重载（1.20.1 起），直接调用可避免反射在
+        // Fabric 1.20.1 发行包中因方法名被重映射为 intermediary 而查找失败。
+        return Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, player.getMainHandItem());
+    }
+
     public boolean harvest(ServerLevel level, Player player, BlockPos pos, BlockState state,
                            Collection<ItemStack> collected) {
         Item blockItem = state.getBlock().asItem();
@@ -34,7 +40,7 @@ public final class AreaToolFilter {
             return false;
         }
 
-        List<ItemStack> drops = Block.getDrops(state, level, pos, null);
+        List<ItemStack> drops = getDrops(state, level, pos, player);
         if (drops.isEmpty()) {
             String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
             // Some blocks have an item with the same ID despite producing no loot without a tool.

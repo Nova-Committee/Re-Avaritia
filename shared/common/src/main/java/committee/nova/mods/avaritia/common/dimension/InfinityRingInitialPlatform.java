@@ -15,7 +15,7 @@ final class InfinityRingInitialPlatform {
         if (point.isSafe(level, player, true)) {
             return true;
         }
-        if (level.isDebug()) {
+        if (level.getServer() != null && level.getServer().getWorldData().isDebugWorld()) {
             return false;
         }
 

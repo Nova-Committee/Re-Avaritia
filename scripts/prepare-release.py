@@ -50,8 +50,8 @@ def prepare(tag, artifacts, stage):
 
     expected = {f"{target}-jars" for target in targets}
     actual = {path.name for path in artifacts.glob("*-jars") if path.is_dir()}
-    if len(expected) != 7 or actual != expected:
-        raise ValueError(f"Expected seven target artifacts. Missing: {sorted(expected - actual)}; extra: {sorted(actual - expected)}")
+    if len(expected) != len(targets) or actual != expected:
+        raise ValueError(f"Expected {len(targets)} target artifacts. Missing: {sorted(expected - actual)}; extra: {sorted(actual - expected)}")
 
     entries = []
     for target, (loader, game_version) in sorted(targets.items()):

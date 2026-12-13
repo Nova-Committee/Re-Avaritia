@@ -2,7 +2,7 @@
 
 [English](building.md) · [返回项目首页](../README_CN.md)
 
-在仓库根目录运行 `./gradlew build`，构建并测试七个目标。根 Wrapper 用 Java 25 运行 Gradle 9.7.1，各 Stonecutter 节点继续使用本目标的 Forge、NeoForge 或 Fabric 插件与编译工具链。
+在仓库根目录运行 `./gradlew build`，构建并测试八个目标。根 Wrapper 用 Java 25 运行 Gradle 9.8.2，各 Stonecutter 节点继续使用本目标的 Forge、NeoForge 或 Fabric 插件与编译工具链。
 
 | 游戏和加载器 | 目标 | Java 工具链 | 主 JAR 任务 | 数据入口 |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@
 | NeoForge 1.21.11 | [`neoforge-1.21.11`](../targets/neoforge-1.21.11/) | 21 | `jar` | `runClientData`、`runServerData` |
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`、`runServerData` |
 | Fabric 26.3 | [`fabric-26.3`](../targets/fabric-26.3/) | 25 | `jar` | [保留资源导出](#fabric-数据导出) |
+| Fabric 26.4 | [`fabric-26.4`](../targets/fabric-26.4/) | 25 | `jar` | [保留资源导出](#fabric-数据导出) |
 | NeoForge 26.3 | [`neoforge-26.3`](../targets/neoforge-26.3/) | 25 | `jar` | `runClientData`、`runServerData` |
 
 ## 常用命令
@@ -25,22 +26,22 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew build
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:test
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
-./gradlew -Ptarget=fabric-26.3 :fabric-26.3:runClient
+./gradlew -Ptarget=fabric-26.4 :fabric-26.4:runClient
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
 ```
 
-每个目标在 `targets/<目标>/build/libs/` 生成 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>.jar`。七端共用根 `gradle.properties` 中的 `mod_version`。部分目标提供辅助产物，文件名在 `.jar` 前保留 `-sources`、`-javadoc` 或 `-api`。Fabric 26.3 使用无混淆的 Minecraft，主 JAR 由 `jar` 生成。Fabric 1.20.1 使用 `remapJar`。
+每个目标在 `targets/<目标>/build/libs/` 生成 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>.jar`。八端共用根 `gradle.properties` 中的 `mod_version`。部分目标提供辅助产物，文件名在 `.jar` 前保留 `-sources`、`-javadoc` 或 `-api`。Fabric 26.3 和 26.4 使用无混淆的 Minecraft，主 JAR 由 `jar` 生成。Fabric 1.20.1 使用 `remapJar`。
 
 [构建工作流](../.github/workflows/build.yml) 和根配置使用同一份[目标清单](../gradle/targets.tsv)。每个作业构建一个目标并归档 JAR 与 JUnit XML。推送 `pilot/stonecutter`、`main` 或以 `v` 加数字开头的发布标签会触发构建。PR 和手动运行也可构建。用 `./scripts/build-targets.sh --matrix` 查看 CI 矩阵，或用 `./scripts/build-targets.sh forge-1.20.1` 构建该目标。
 
-推送 `v1.4.5` 这类标签时，标签版本须与 `mod_version` 一致。七端构建通过后，七个主 JAR 与 `SHA256SUMS.txt` 会归入同一个 GitHub Release。CurseForge 和 Modrinth 各按 Minecraft 版本与加载器组合分别发布七份，使用仓库的 `CURSEFORGE_TOKEN` 与 `MODRINTH_TOKEN`。凭据缺失或平台未收录目标版本时，相应上传作业报错，GitHub Release 与其余上传作业仍可完成。处理原因后，可在 Actions 中用 **Re-run failed jobs** 重试受影响的上传。
+推送 `v1.4.5` 这类标签时，标签版本须与 `mod_version` 一致。八端构建通过后，八个主 JAR 与 `SHA256SUMS.txt` 会归入同一个 GitHub Release。CurseForge 和 Modrinth 各按 Minecraft 版本与加载器组合分别发布八份，使用仓库的 `CURSEFORGE_TOKEN` 与 `MODRINTH_TOKEN`。凭据缺失或平台未收录目标版本时，相应上传作业报错，GitHub Release 与其余上传作业仍可完成。处理原因后，可在 Actions 中用 **Re-run failed jobs** 重试受影响的上传。
 
 ## 源码归属
 
 - `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
-- [全局共享 Java](../shared/common/src/main/java/) 由七个目标直接编译。`shared/<组>/src/main/java/` 按目标清单分配给字节一致的实现，包含 `1.20.1`、`26.3`、`neoforge`、`neoforge-modern`（1.21.11、26.1.2、26.3）及 `legacy-chest`（Forge 和 Fabric 1.20.1、NeoForge 1.21.1）。在目标目录里维护有加载器或游戏接口差异的实现。
+- [全局共享 Java](../shared/common/src/main/java/) 由八个目标直接编译。`shared/<组>/src/main/java/` 按目标清单分配给字节一致的实现，包含 `1.20.1`、`26.3`、`26.4`、`neoforge`、`neoforge-modern`（1.21.11、26.1.2、26.3）及 `legacy-chest`（Forge 和 Fabric 1.20.1、NeoForge 1.21.1）。在目标目录里维护有加载器或游戏接口差异的实现。
 - [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
-- Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。Fabric 26.3 从自己的目标目录编译 [`Identifier` 工具类](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
+- Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。Fabric 26.3 和 26.4 从自己的目标目录编译 [`Identifier` 工具类](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
 
 ## 数据生成
 
@@ -54,7 +55,7 @@ Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 �
 
 ### Fabric 数据导出
 
-两个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 和 [26.3 的 `ModDataGen`](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
+三个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java)、[26.3 的 `ModDataGen`](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 和 [26.4 的 `ModDataGen`](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
 
 ```groovy
 gradle.projectsEvaluated {
@@ -73,6 +74,7 @@ gradle.projectsEvaluated {
 ```bash
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:exportRetainedResources -I /path/to/export-fabric.gradle
 ./gradlew -Ptarget=fabric-26.3 :fabric-26.3:exportRetainedResources -I /path/to/export-fabric.gradle
+./gradlew -Ptarget=fabric-26.4 :fabric-26.4:exportRetainedResources -I /path/to/export-fabric.gradle
 ```
 
 ## Forge 附属模组依赖
