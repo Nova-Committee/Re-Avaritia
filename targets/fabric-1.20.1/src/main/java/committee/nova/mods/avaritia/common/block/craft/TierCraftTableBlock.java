@@ -46,12 +46,16 @@ public class TierCraftTableBlock extends BaseTileEntityBlock {
         this.tier = tier;
     }
 
+    public static boolean blockDropsEnabled(ServerLevel level) {
+        return level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+    }
+
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         super.playerWillDestroy(level, pos, state, player);
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof TierCraftTile table) {
             table.setHarvesting(!player.isCreative() && player.hasCorrectToolForDrops(state)
-                    && server.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS));
+                    && blockDropsEnabled(server));
         }
     }
 

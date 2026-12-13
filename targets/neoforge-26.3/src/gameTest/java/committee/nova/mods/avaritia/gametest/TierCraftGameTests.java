@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -48,6 +49,13 @@ public final class TierCraftGameTests {
             event.registerTest(id, new FunctionGameTestInstance(function,
                     new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 0, true)));
         }
+    }
+
+    static boolean setBlockDrops(ServerLevel level, boolean enabled) {
+        var rules = level.getGameRules();
+        boolean previous = rules.get(GameRules.BLOCK_DROPS);
+        rules.set(GameRules.BLOCK_DROPS, enabled, level.getServer());
+        return previous;
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {

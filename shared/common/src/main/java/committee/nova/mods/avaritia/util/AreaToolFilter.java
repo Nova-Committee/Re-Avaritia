@@ -57,7 +57,9 @@ public final class AreaToolFilter {
         if (grid) {
             if (player.isCreative() || !player.hasCorrectToolForDrops(state) || level.getBlockState(pos) != state
                     || !(level.getBlockEntity(pos) instanceof TierCraftBase table)) return false;
-            table.setHarvesting(true);
+            // popResource obeys the block drops rule. When disabled, leave the inputs to the
+            // normal removal callback and collect only the plain loot queried above.
+            table.setHarvesting(TierCraftTableBlock.blockDropsEnabled(level));
             try {
                 if (!level.destroyBlock(pos, false, player)) return false;
             } finally {

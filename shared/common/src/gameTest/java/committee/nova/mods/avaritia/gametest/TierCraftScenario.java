@@ -407,6 +407,47 @@ final class TierCraftScenario {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         helper.assertTrue(filter.harvest(level, player, pos, level.getBlockState(pos), collected)
                 && collected.size() == 1 && ItemStack.matches(collected.get(0), new ItemStack(block)), "ordinary empty table");
+
+        boolean previous = TierCraftGameTests.setBlockDrops(level, false);
+        try {
+            for (boolean area : new boolean[]{false, true}) {
+                place(player, packed.copy());
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+                collected.clear();
+                if (area) {
+                    Block stale = block == ModBlocks.sculk_crafting_table.get()
+                            ? ModBlocks.end_crafting_table.get() : ModBlocks.sculk_crafting_table.get();
+                    helper.assertTrue(!filter.harvest(level, player, pos, stale.defaultBlockState(), collected),
+                            "a stale target must not remove the grid");
+                    expectGrid(before, 0);
+                    helper.assertTrue(filter.harvest(level, player, pos, level.getBlockState(pos), collected), "range break");
+                } else {
+                    helper.assertTrue(player.gameMode.destroyBlock(pos), "ordinary break");
+                }
+                expectLooseInputs(before, area ? "range with block drops off" : "ordinary with block drops off");
+                helper.assertTrue(area ? collected.size() == 1 && ItemStack.matches(collected.get(0), new ItemStack(block))
+                        : collected.isEmpty(), "only the range collection keeps an empty table");
+            }
+        } finally {
+            TierCraftGameTests.setBlockDrops(level, previous);
+        }
+
+        // A loot replacement can omit the carrier. Repeated loot queries must not refund twice.
+        place(player, packed.copy());
+        table.setHarvesting(true);
+        helper.assertTrue(level.destroyBlock(pos, false, player), "remove without carrier");
+        table.packDrops(List.of());
+        table.packDrops(List.of());
+        expectLooseInputs(before, "missing carrier");
+    }
+
+    private void expectLooseInputs(List<ItemStack> inputs, String reason) {
+        var loose = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+        var expected = inputs.stream().filter(s -> !s.isEmpty()).toList();
+        helper.assertTrue(level.isEmptyBlock(pos) && loose.size() == expected.size()
+                        && expected.stream().allMatch(s -> loose.stream().anyMatch(e -> ItemStack.matches(s, e.getItem()))),
+                reason + " must return all inputs once, got " + loose.stream().map(ItemEntity::getItem).toList());
+        loose.forEach(ItemEntity::discard);
     }
 
     private void tryCreativePlacement(ServerPlayer player, ItemStack packed) {

@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.MapColor;
@@ -149,6 +150,13 @@ public final class TierCraftGameTests {
                     tier + " tool=" + tool + ", tables=" + tables + ", flint=" + flint);
         }
         helper.succeed();
+    }
+
+    static boolean setBlockDrops(ServerLevel level, boolean enabled) {
+        var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        boolean previous = rule.get();
+        rule.set(enabled, level.getServer());
+        return previous;
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.UUID;
@@ -79,6 +80,13 @@ public final class TierCraftGameTests {
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player, cookie);
         player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
         TierCraftScenario.carry(helper, player);
+    }
+
+    static boolean setBlockDrops(ServerLevel level, boolean enabled) {
+        var rules = level.getGameRules();
+        boolean previous = rules.get(GameRules.BLOCK_DROPS);
+        rules.set(GameRules.BLOCK_DROPS, enabled, level.getServer());
+        return previous;
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
