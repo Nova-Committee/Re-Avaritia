@@ -144,6 +144,17 @@ class AvaritiaLanguageProviderTest {
         ));
     }
 
+    @Test
+    @DisplayName("无尽桶列表和提示使用无参数的选中标签")
+    void infinityBucketSelectedLabel() {
+        String key = "gui.avaritia.infinity_bucket.selected";
+        assertTranslations("en_us", Map.of(key, "Selected"));
+        assertTranslations("zh_cn", Map.of(key, "已选中"));
+        assertTranslations("zh_tw", Map.of(key, "已選中"));
+        assertTranslations("ja_jp", Map.of(key, "選択中"));
+        assertTranslations("uk_ua", Map.of(key, "Вибрано"));
+    }
+
     private static void assertTranslations(String locale, Map<String, String> expected) {
         JsonObject language = AvaritiaLanguageProvider.buildLanguage(locale);
         expected.forEach((key, value) -> {

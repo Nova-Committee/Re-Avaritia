@@ -343,7 +343,7 @@
   "gui.avaritia.infinity_bucket.over_capacity": "Over capacity.",
   "gui.avaritia.infinity_bucket.search": "Search",
   "gui.avaritia.infinity_bucket.select": "Select",
-  "gui.avaritia.infinity_bucket.selected": "Selected: %s",
+  "gui.avaritia.infinity_bucket.selected": "Вибрано",
   "gui.avaritia.infinity_bucket.tab.creatures": "Creatures",
   "gui.avaritia.infinity_bucket.tab.fluids": "Fluids",
   "gui.avaritia.infinity_bucket.title": "Відро нескінченності",

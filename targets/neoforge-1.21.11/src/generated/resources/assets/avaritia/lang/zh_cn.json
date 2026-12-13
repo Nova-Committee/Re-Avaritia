@@ -352,7 +352,7 @@
   "gui.avaritia.infinity_bucket.over_capacity": "超过容量。",
   "gui.avaritia.infinity_bucket.search": "搜索",
   "gui.avaritia.infinity_bucket.select": "选择",
-  "gui.avaritia.infinity_bucket.selected": "当前：%s",
+  "gui.avaritia.infinity_bucket.selected": "已选中",
   "gui.avaritia.infinity_bucket.tab.creatures": "生物",
   "gui.avaritia.infinity_bucket.tab.fluids": "流体",
   "gui.avaritia.infinity_bucket.title": "远海鲸吞之桶",
