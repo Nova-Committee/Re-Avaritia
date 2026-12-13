@@ -22,12 +22,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -35,6 +37,8 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.function.Consumer;
 
 /** Real lifecycle fixtures; a loaded Jonn must drop its actual trophy, not a simulated substitute. */
@@ -88,17 +92,18 @@ public final class DeathLootGameTests {
             helper.assertTrue(victim.blockPosition().equals(site) && level.getEntity(victim.getUUID()) == victim,
                     "cow must be tracked at the selected site before damage");
             helper.assertTrue(level.noCollision(player) && level.noCollision(victim), "loot fixture must be unobstructed");
-            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, victim.getBoundingBox().inflate(2.0D)).isEmpty(),
+            var lootArea = victim.getBoundingBox().inflate(2.0D);
+            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, lootArea).isEmpty(),
                     "loot area must be empty before damage");
             victim.setNoAi(true);
-            checkKill(helper, player, victim, infinity, endless, cancelDeath, cancelIncoming);
+            checkKill(helper, player, victim, lootArea, infinity, endless, cancelDeath, cancelIncoming);
         } finally {
             victim.discard();
         }
         helper.succeed();
     }
 
-    private static void checkKill(GameTestHelper helper, ServerPlayer player, LivingEntity victim,
+    private static void checkKill(GameTestHelper helper, ServerPlayer player, LivingEntity victim, AABB lootArea,
                                   boolean infinity, boolean endless, boolean cancelDeath, boolean cancelIncoming) {
         var source = infinity ? player.damageSources().source(ModDamageTypes.INFINITY, victim, player)
                 : player.damageSources().playerAttack(player);
@@ -107,6 +112,18 @@ public final class DeathLootGameTests {
         // Keep the live collections so later drop listeners can finish adding their items.
         var events = new ArrayList<LivingDropsEvent>();
         var diamonds = new ArrayList<ItemEntity>();
+        // A drops listener can hand back an existing entity, even after moving it into the empty area.
+        var freshDrops = Collections.newSetFromMap(new IdentityHashMap<ItemEntity, Boolean>());
+        Consumer<EntityJoinLevelEvent> joinListener = event -> {
+            if (event.getLevel() != helper.getLevel() || event.loadedFromDisk()
+                    || !(event.getEntity() instanceof ItemEntity item) || item.isAddedToLevel()
+                    || !lootArea.intersects(item.getBoundingBox())) {
+                return;
+            }
+            if (events.stream().flatMap(dropsEvent -> dropsEvent.getDrops().stream()).anyMatch(drop -> drop == item)) {
+                freshDrops.add(item);
+            }
+        };
         Consumer<LivingDeathEvent> deathListener = event -> {
             if (event.getEntity() == victim) {
                 deaths[0]++;
@@ -137,6 +154,7 @@ public final class DeathLootGameTests {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, deathListener);
         NeoForge.EVENT_BUS.addListener(dropListener);
         NeoForge.EVENT_BUS.addListener(incomingListener);
+        NeoForge.EVENT_BUS.addListener(joinListener);
         boolean previous = ModConfig.isSwordAttackEndless.get();
         try {
             ModConfig.isSwordAttackEndless.set(endless);
@@ -167,6 +185,7 @@ public final class DeathLootGameTests {
             var expected = new ArrayList<>(events.getFirst().getDrops());
             helper.assertTrue(expected.contains(diamonds.getFirst()), "the added diamond must remain in this cow's drops");
             checkItems(helper, victim, expected);
+            helper.assertTrue(freshDrops.containsAll(expected), "this cow's drops must be newly added entities");
             // Repeating a terminal attack must not duplicate death or loot callbacks.
             InfinityDamageUtils.forceKill(helper.getLevel(), victim, source);
             helper.assertTrue(deaths[0] == 1 && drops[0] == 1, "terminal targets must not emit repeated hooks");
@@ -176,9 +195,8 @@ public final class DeathLootGameTests {
             NeoForge.EVENT_BUS.unregister(deathListener);
             NeoForge.EVENT_BUS.unregister(dropListener);
             NeoForge.EVENT_BUS.unregister(incomingListener);
-            for (var event : events) {
-                discardItems(helper, event.getDrops());
-            }
+            NeoForge.EVENT_BUS.unregister(joinListener);
+            discardItems(helper, freshDrops);
             discardItems(helper, diamonds);
         }
     }
