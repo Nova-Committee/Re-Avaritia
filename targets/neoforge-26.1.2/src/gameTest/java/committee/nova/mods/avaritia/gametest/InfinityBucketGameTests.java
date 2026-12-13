@@ -108,6 +108,20 @@ public final class InfinityBucketGameTests {
     }
 
     private static void namedTropicalFishRoundTrip(GameTestHelper helper) {
+        // Stay in the ticking column of the 1x1x1 template, above its barrier roof for the downward ray.
+        BlockPos water = BlockPos.ZERO.above(3);
+        helper.assertTrue(helper.getLevel().isPositionEntityTicking(helper.absolutePos(water)),
+                "the release position must be entity-ticking before use");
+        // Keep the source contained after the framework removes its barriers.
+        List<BlockPos> tank = List.of(water.below(), water.north(), water.south(), water.east(), water.west());
+        helper.assertBlockPresent(Blocks.AIR, water);
+        for (BlockPos wall : tank) {
+            helper.assertBlockPresent(Blocks.AIR, wall);
+        }
+        for (BlockPos wall : tank) {
+            helper.setBlock(wall, Blocks.GLASS);
+        }
+
         Fixture fixture = fixture(helper);
         ItemStack source = tropicalFishBucket();
         fixture.menu.setCarried(source);
@@ -124,7 +138,6 @@ public final class InfinityBucketGameTests {
         helper.assertTrue(creatures.getFirst().typeId().equals(Identifier.fromNamespaceAndPath("minecraft", "tropical_fish")),
                 "stored creature should be a tropical fish");
 
-        BlockPos water = new BlockPos(8, 2, 4);
         helper.setBlock(water, Blocks.WATER);
         helper.assertTrue(useLookingDownAt(helper, fixture, water).consumesAction(),
                 "using the bucket on source water should release the selected fish");
