@@ -267,6 +267,16 @@ public class InfinityBucketScreen extends BaseContainerScreen<InfinityBucketMenu
         PortableUi.text(graphics, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 164, PortableUi.MUTED);
     }
 
+    record EmptyLayout(int titleY, int hintY) {
+        static EmptyLayout fit(int height, int lineHeight, int hintLines) {
+            // Share the spare height above, between and below the two blocks.
+            int spare = Math.max(0, height - (hintLines + 1) * lineHeight);
+            int gap = Math.min(lineHeight, spare / 3);
+            int titleY = Math.min(14, (spare - gap) / 2);
+            return new EmptyLayout(titleY, titleY + lineHeight + gap);
+        }
+    }
+
     @Override
     protected void renderFg(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int x = list.left();
@@ -276,8 +286,14 @@ public class InfinityBucketScreen extends BaseContainerScreen<InfinityBucketMenu
             graphics.enableScissor(list.left(), list.top(), list.right(), list.bottom());
             Component empty = Component.translatable(sourceCount == 0
                     ? "gui.avaritia.infinity_bucket.empty" : "gui.avaritia.infinity_bucket.no_results");
-            graphics.drawCenteredString(font, empty, x + LIST_WIDTH / 2, y + 14, PortableUi.TEXT);
-            graphics.drawWordWrap(font, HINT, x + 12, y + 32, LIST_WIDTH - 24, PortableUi.MUTED);
+            var lines = font.split(HINT, list.width() - 24);
+            EmptyLayout layout = EmptyLayout.fit(list.height(), font.lineHeight, lines.size());
+            graphics.drawCenteredString(font, empty, x + list.width() / 2, y + layout.titleY(), PortableUi.TEXT);
+            int hintY = y + layout.hintY();
+            for (var line : lines) {
+                graphics.drawString(font, line, x + 12, hintY, PortableUi.MUTED, false);
+                hintY += font.lineHeight;
+            }
             graphics.disableScissor();
             return;
         }
