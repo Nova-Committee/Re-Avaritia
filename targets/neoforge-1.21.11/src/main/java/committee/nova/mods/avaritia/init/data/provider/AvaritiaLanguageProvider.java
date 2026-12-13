@@ -148,6 +148,20 @@ public class AvaritiaLanguageProvider implements DataProvider {
         language.addProperty("gui.avaritia.infinity_bucket.clear", values[7]);
         language.addProperty("gui.avaritia.infinity_bucket.confirm_delete", values[8]);
         language.addProperty("gui.avaritia.infinity_bucket.confirm_clear", values[9]);
+        language.addProperty("gui.avaritia.infinity_bucket.clear.confirm.message", switch (locale) {
+            case "zh_cn" -> "确定清空远海鲸吞之桶中的全部流体和生物？此操作无法撤销。";
+            case "zh_tw" -> "確定清空遠海鯨吞之桶中的全部流體和生物？此操作無法復原。";
+            case "ja_jp" -> "バケツ内の液体と生物をすべて削除しますか？元に戻せません。";
+            case "uk_ua" -> "Очистити всі рідини та істоти з Відра нескінченності? Цю дію не можна скасувати.";
+            default -> "Clear all fluids and creatures from the Infinity Bucket? This cannot be undone.";
+        });
+        language.addProperty("gui.avaritia.infinity_bucket.delete.confirm.message", switch (locale) {
+            case "zh_cn" -> "确定从远海鲸吞之桶中删除「%s」？此操作无法撤销。";
+            case "zh_tw" -> "確定從遠海鯨吞之桶中刪除「%s」？此操作無法復原。";
+            case "ja_jp" -> "バケツから「%s」を削除しますか？元に戻せません。";
+            case "uk_ua" -> "Видалити %s з Відра нескінченності? Цю дію не можна скасувати.";
+            default -> "Delete %s from the Infinity Bucket? This cannot be undone.";
+        });
         language.addProperty("gui.avaritia.infinity_bucket.transfer", values[10]);
         language.addProperty("gui.avaritia.infinity_bucket.transfer.in", switch (locale) {
             case "zh_cn" -> "从容器灌入桶中";

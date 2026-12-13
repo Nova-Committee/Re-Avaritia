@@ -64,6 +64,28 @@ class AvaritiaLanguageProviderTest {
     }
 
     @Test
+    @DisplayName("清空无尽桶的确认正文说明全部内容且不需要参数")
+    void infinityBucketConfirmClear() {
+        String key = "gui.avaritia.infinity_bucket.clear.confirm.message";
+        assertTranslations("en_us", Map.of(key, "Clear all fluids and creatures from the Infinity Bucket? This cannot be undone."));
+        assertTranslations("zh_cn", Map.of(key, "确定清空远海鲸吞之桶中的全部流体和生物？此操作无法撤销。"));
+        assertTranslations("zh_tw", Map.of(key, "確定清空遠海鯨吞之桶中的全部流體和生物？此操作無法復原。"));
+        assertTranslations("ja_jp", Map.of(key, "バケツ内の液体と生物をすべて削除しますか？元に戻せません。"));
+        assertTranslations("uk_ua", Map.of(key, "Очистити всі рідини та істоти з Відра нескінченності? Цю дію не можна скасувати."));
+    }
+
+    @Test
+    @DisplayName("删除无尽桶单项的确认正文只使用一次目标名称")
+    void infinityBucketConfirmDelete() {
+        String key = "gui.avaritia.infinity_bucket.delete.confirm.message";
+        assertTranslations("en_us", Map.of(key, "Delete %s from the Infinity Bucket? This cannot be undone."));
+        assertTranslations("zh_cn", Map.of(key, "确定从远海鲸吞之桶中删除「%s」？此操作无法撤销。"));
+        assertTranslations("zh_tw", Map.of(key, "確定從遠海鯨吞之桶中刪除「%s」？此操作無法復原。"));
+        assertTranslations("ja_jp", Map.of(key, "バケツから「%s」を削除しますか？元に戻せません。"));
+        assertTranslations("uk_ua", Map.of(key, "Видалити %s з Відра нескінченності? Цю дію не можна скасувати."));
+    }
+
+    @Test
     @DisplayName("英文和简体中文沿用迁移前的既有翻译")
     void existingEnglishAndSimplifiedChineseValuesStayUnchanged() {
         assertTranslations("en_us", Map.ofEntries(
