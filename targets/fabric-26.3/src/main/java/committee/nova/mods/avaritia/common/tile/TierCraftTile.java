@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import committee.nova.mods.avaritia.api.util.lang.Localizable;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
@@ -22,6 +24,16 @@ import java.util.List;
 public class TierCraftTile extends TierCraftBase {
     public TierCraftTile(BlockPos pos, BlockState state) {
         super(pos, state);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter input) {
+        super.applyImplicitComponents(input);
+        var contents = input.get(DataComponents.CONTAINER);
+        if (contents != null) {
+            input.get(DataComponents.MAX_STACK_SIZE);
+            TierCraftInputs.restore(this, contents);
+        }
     }
 
     @Override
@@ -62,7 +74,7 @@ public class TierCraftTile extends TierCraftBase {
 
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        dropPending();
+        beforeRemoval();
         super.preRemoveSideEffects(pos, state);
     }
 }

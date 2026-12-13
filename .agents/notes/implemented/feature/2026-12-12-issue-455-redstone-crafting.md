@@ -10,7 +10,7 @@ Status: implemented
 
 四级方块在放置和邻居更新时从服务端取样。[共用逻辑](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftBase.java)先记录 `RedstonePowered`，只有明确从低变高才尝试一次配方。缺料也记住这次上升沿。旧档缺字段时先保留未知状态，等方块实体挂到区块后由服务端队列补采样。若邻居更新先到，它只确定当前电平。延后执行的任务核对世界、位置、原实例和未知状态，避免覆盖新脉冲。新档直接读回上次电平。
 
-合成使用当前服务器的分级配方管理器。一次匹配同时决定结果和余料。按匹配输入的宽、高和裁边偏移把桶、瓶放回原格，满格或物品不同的部分与成品一起交给[输出逻辑](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftOutput.java)。按上、下、北、南、西、东逐面投递，前一容器接受多少就扣多少。存在带方向的处理器时尊重它的拒收，找不到处理器才走原版容器规则。剩余物优先在台面生成，其次尝试水平四面和底面。若六面都堵死或实体生成失败，`PendingCraft` 保存待交付物，下次邻居更新先尝试送出。积压未清时暂停新的自动合成，拆台时一起掉落。
+合成使用当前服务器的分级配方管理器。一次匹配同时决定结果和余料。按匹配输入的宽、高和裁边偏移把桶、瓶放回原格，满格或物品不同的部分与成品一起交给[输出逻辑](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftOutput.java)。按上、下、北、南、西、东逐面投递，前一容器接受多少就扣多少。存在带方向的处理器时尊重它的拒收，找不到处理器才走原版容器规则。剩余物优先在台面生成，其次尝试水平四面和底面。若六面都堵死或实体生成失败，`PendingCraft` 保存待交付物，下次邻居更新先尝试送出。积压未清时暂停新的自动合成，拆台时待发物单独返还一次，未消耗的[输入随台保留](../bug-fix/2026-12-13-tier-table-carry-inputs.md)。
 
 网格更新期间暂缓逐格通知，完成后登记一次库存变化，刷新同一台工作台的有效菜单和预览。世界同步仍沿用 [#451 的刻末合包](../bug-fix/2026-12-11-issue-451-machine-sync.md)。
 
@@ -22,6 +22,6 @@ Status: implemented
 
 ## 影响与验证
 
-七目标使用[同一套场景](../../../../shared/common/src/gameTest/java/committee/nova/mods/avaritia/gametest/TierCraftScenario.java)，覆盖双电源、带电重读、无字段迁移、半满分箱、满箱侧出、拆台、桶瓶和手动取件。Fabric 26.3 通过该版本已隔离的 `armorTest` 入口运行，旧版通用夹具保持原状。两代双客户端另验真实拉杆、开窗观察、满箱掉落、同档冷读、JEI 两次填满 81 格和手动 Shift 取件。完整原证在本地 `.dsh/evidence/issue-455/`。
+八目标使用[同一套场景](../../../../shared/common/src/gameTest/java/committee/nova/mods/avaritia/gametest/TierCraftScenario.java)，覆盖双电源、带电重读、无字段迁移、半满分箱、满箱侧出、拆台、桶瓶和手动取件。Fabric 26.3 和 26.4 通过已隔离的 `armorTest` 入口运行，旧版通用夹具保持原状。两代双客户端另验真实拉杆、开窗观察、满箱掉落、同档冷读、JEI 两次填满 81 格和手动 Shift 取件。完整原证在本地 `.dsh/evidence/issue-455/`。
 
 遇到存档中已有 `PendingCraft` 的工作台，回退到不识别该字段的旧版前应先腾出输出位置并触发邻居更新，或在新版拆台取回。物品生成后适用游戏本身的掉落物规则。

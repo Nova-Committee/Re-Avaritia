@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.common.tile;
 
 import committee.nova.mods.avaritia.api.common.tile.BaseInventoryTileEntity;
 import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
+import committee.nova.mods.avaritia.common.block.craft.TierCraftTableBlock;
 import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
@@ -14,7 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
@@ -43,7 +46,85 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
         inventory = ItemStackWrapper.create(slots, slot -> {
             if (!changingGrid) setChangedAndDispatch();
         }, builder -> {});
+        inventory.setCanInsert((slot, stack) -> !isPackedTable(stack));
         pending = NonNullList.withSize(slots + 1, ItemStack.EMPTY);
+    }
+
+    public static boolean isPackedTable(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof TierCraftTableBlock
+                && TierCraftInputs.hasContents(stack);
+    }
+
+    public static boolean mayPlace(BlockPlaceContext context) {
+        // Creative placement leaves the source stack intact. Never materialize its contents twice.
+        return context.getPlayer() == null || !context.getPlayer().getAbilities().instabuild
+                || !isPackedTable(context.getItemInHand());
+    }
+
+    public final boolean containsPackedTable() {
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            if (isPackedTable(inventory.getStackInSlot(i))) return true;
+        }
+        return false;
+    }
+
+    // The engine removes the block before resolving player loot. Only this removed instance
+    // can hand its grid to the subsequent drop calculation. Live loot queries never drain it.
+    private boolean harvesting;
+    private @Nullable NonNullList<ItemStack> harvested;
+
+    public final void setHarvesting(boolean harvesting) {
+        this.harvesting = harvesting;
+    }
+
+    public final void beforeRemoval() {
+        if (harvesting && getLevel() instanceof ServerLevel && inventory.getSlots() == tier.size * tier.size
+                && !containsPackedTable()) {
+            harvesting = false;
+            var grid = NonNullList.withSize(inventory.getSlots(), ItemStack.EMPTY);
+            changingGrid = true;
+            try {
+                for (int i = 0; i < grid.size(); i++) {
+                    var stack = inventory.getStackInSlot(i);
+                    if (stack.isEmpty()) continue;
+                    grid.set(i, stack.copy());
+                    inventory.setStackInSlot(i, ItemStack.EMPTY);
+                    harvested = grid;
+                }
+            } finally {
+                changingGrid = false;
+            }
+        }
+        dropPending();
+    }
+
+    public final void packDrops(List<ItemStack> drops) {
+        var inputs = harvested;
+        if (inputs == null) return;
+        harvested = null;
+        for (var drop : drops) {
+            if (drop.is(getBlockState().getBlock().asItem()) && drop.getCount() == 1 && !isPackedTable(drop)) {
+                TierCraftInputs.pack(drop, inputs);
+                return;
+            }
+        }
+        // A replacement loot table may omit the carrier or return a stack of several.
+        if (getLevel() instanceof ServerLevel server) Containers.dropContents(server, getBlockPos(), inputs);
+    }
+
+    public final void restoreInputs(NonNullList<ItemStack> inputs) {
+        if (!(getLevel() instanceof ServerLevel server) || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
+        if (inputs.size() != inventory.getSlots() || inventory.getStacks().stream().anyMatch(s -> !s.isEmpty())) return;
+        redstonePowered = server.hasNeighborSignal(worldPosition);
+        changingGrid = true;
+        try {
+            for (int i = 0; i < inputs.size(); i++) {
+                if (!inputs.get(i).isEmpty()) inventory.setStackInSlot(i, inputs.get(i));
+            }
+        } finally {
+            changingGrid = false;
+        }
+        setChangedAndDispatch();
     }
 
     @Override
@@ -110,7 +191,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
 
     private void craftOnce(ServerLevel level) {
         int size = tier.size;
-        if (inventory.getSlots() != size * size) return;
+        if (inventory.getSlots() != size * size || containsPackedTable()) return;
         var grid = inventory.getStacks().stream().map(ItemStack::copy).toList();
         if (grid.stream().allMatch(ItemStack::isEmpty)) return;
         var craft = match(level, grid);

@@ -4,9 +4,13 @@ import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.common.tile.TierCraftTile;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.UUID;
@@ -64,6 +68,17 @@ public final class TierCraftGameTests {
         var level = helper.getLevel();
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         TierCraftScenario.manual(helper, player);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_carry(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "CarryGT");
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var level = helper.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player, cookie);
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        TierCraftScenario.carry(helper, player);
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {

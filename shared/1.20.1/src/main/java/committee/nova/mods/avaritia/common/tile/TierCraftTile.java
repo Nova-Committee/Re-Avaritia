@@ -22,6 +22,10 @@ public class TierCraftTile extends TierCraftBase {
         super(pos, state);
     }
 
+    public void restoreFromItem(ItemStack stack) {
+        TierCraftInputs.restore(this, stack);
+    }
+
     @Override
     public @NotNull Component getDisplayName() {
         return Localizable.of("block.avaritia." + tier.name).build();

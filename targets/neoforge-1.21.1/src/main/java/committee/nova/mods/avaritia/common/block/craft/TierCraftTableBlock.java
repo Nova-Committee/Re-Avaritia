@@ -2,26 +2,30 @@ package committee.nova.mods.avaritia.common.block.craft;
 
 import committee.nova.mods.avaritia.api.common.block.BaseTileEntityBlock;
 import committee.nova.mods.avaritia.common.tile.TierCraftTile;
-import committee.nova.mods.avaritia.init.config.ModConfig;
-import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Description:
@@ -35,6 +39,35 @@ public class TierCraftTableBlock extends BaseTileEntityBlock {
     public TierCraftTableBlock(ModCraftTier tier, BlockBehaviour.Properties properties) {
         super(MapColor.METAL, tier.sound, tier.hardness, tier.resistance, true,properties);
         this.tier = tier;
+    }
+
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                       boolean willHarvest, FluidState fluid) {
+        if (willHarvest && level instanceof ServerLevel server && server.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)
+                && level.getBlockEntity(pos) instanceof TierCraftTile table) {
+            table.setHarvesting(true);
+            try {
+                return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+            } finally {
+                table.setHarvesting(false);
+            }
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        var drops = super.getDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof TierCraftTile table) {
+            table.packDrops(drops);
+        }
+        return drops;
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        return TierCraftTile.mayPlace(context) ? super.getStateForPlacement(context) : null;
     }
 
     @Override
@@ -73,7 +106,7 @@ public class TierCraftTableBlock extends BaseTileEntityBlock {
             var tile = level.getBlockEntity(pos);
 
             if (tile instanceof TierCraftTile table) {
-                table.dropPending();
+                table.beforeRemoval();
                 Containers.dropContents(level, pos, table.getInventory().getStacks());
             }
         }

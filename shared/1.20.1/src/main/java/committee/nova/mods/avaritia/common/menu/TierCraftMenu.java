@@ -55,7 +55,7 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
         int i, j;
         for (i = 0; i < tier.size; i++) {
             for (j = 0; j < tier.size; j++) {
-                this.addSlot(new Slot(matrix, j + i * tier.size, tier.mainX + j * 18, tier.mainY + i * 18));
+                this.addSlot(new TierCraftInputSlot(matrix, j + i * tier.size, tier.mainX + j * 18, tier.mainY + i * 18));
             }
         }
 
@@ -140,7 +140,7 @@ public class TierCraftMenu extends BaseTileMenu<TierCraftTile> {
     }
 
     private ItemStack assembleCurrentResult() {
-        if (!this.stillValid(this.player) || this.matrix.isEmpty()) {
+        if (!this.stillValid(this.player) || this.matrix.isEmpty() || this.craftTile.containsPackedTable()) {
             return ItemStack.EMPTY;
         }
 

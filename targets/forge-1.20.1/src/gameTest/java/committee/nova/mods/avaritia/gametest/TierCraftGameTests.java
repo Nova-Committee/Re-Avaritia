@@ -68,6 +68,13 @@ public final class TierCraftGameTests {
         TierCraftScenario.manual(helper, player);
     }
 
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_carry(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "CarryGT");
+        var player = FakePlayerFactory.get(helper.getLevel(), profile);
+        TierCraftScenario.carry(helper, player);
+    }
+
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
         var tag = table.saveWithFullMetadata();
         if (legacy) tag.remove("RedstonePowered");
