@@ -3,10 +3,21 @@ package committee.nova.mods.avaritia.gametest;
 import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.tile.TierCraftTile;
+import committee.nova.mods.avaritia.init.registry.ModBlocks;
+import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -66,6 +77,71 @@ public final class TierCraftGameTests {
         var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
         var player = FakePlayerFactory.get(helper.getLevel(), profile);
         TierCraftScenario.manual(helper, player);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_sculk_mining(GameTestHelper helper) {
+        checkMining(helper, ModBlocks.sculk_crafting_table.get(), ModCraftTier.SCULK);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_nether_mining(GameTestHelper helper) {
+        checkMining(helper, ModBlocks.nether_crafting_table.get(), ModCraftTier.NETHER);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_end_mining(GameTestHelper helper) {
+        checkMining(helper, ModBlocks.end_crafting_table.get(), ModCraftTier.END);
+    }
+
+    @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_extreme_mining(GameTestHelper helper) {
+        checkMining(helper, ModBlocks.extreme_crafting_table.get(), ModCraftTier.EXTREME);
+    }
+
+    private static void checkMining(GameTestHelper helper, Block block, ModCraftTier tier) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "TableMiner"));
+        player.setOnGround(true);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var state = level.getBlockState(pos);
+        float hardness = state.getDestroySpeed(level, pos);
+        float resistance = block.getExplosionResistance();
+        int light = state.getLightEmission(level, pos);
+        boolean sound = state.getSoundType(level, pos, player) == tier.sound;
+        boolean metal = state.getMapColor(level, pos) == MapColor.METAL;
+        boolean bare = state.canHarvestBlock(level, pos, player);
+        float progress = state.getDestroyProgress(player, level, pos);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_PICKAXE));
+        boolean wood = state.canHarvestBlock(level, pos, player);
+        helper.assertTrue(state.is(BlockTags.MINEABLE_WITH_PICKAXE) && wood && light == 15,
+                tier + " wooden pickaxe=" + wood + ", light=" + light);
+        helper.assertTrue(hardness == tier.hardness && resistance == tier.resistance && sound && metal
+                        && state.requiresCorrectToolForDrops() && !bare && progress > 0 && progress < 1,
+                tier + " hardness=" + hardness + ", resistance=" + resistance + ", sound=" + sound
+                        + ", metal=" + metal + ", bare harvest=" + bare + ", progress=" + progress);
+
+        // The tool gates the table drop. The grid must spill in both cases.
+        for (var tool : new ItemStack[]{ItemStack.EMPTY, new ItemStack(Items.DIAMOND_PICKAXE)}) {
+            level.setBlockAndUpdate(pos, state);
+            var table = (TierCraftTile) level.getBlockEntity(pos);
+            table.getInventory().setStackInSlot(0, new ItemStack(Items.FLINT, 3));
+            player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            helper.assertTrue(player.gameMode.destroyBlock(pos) && level.isEmptyBlock(pos), tier + " break failed");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.1));
+            int tables = 0, flint = 0;
+            for (var entity : drops) {
+                var stack = entity.getItem();
+                if (stack.is(block.asItem())) tables += stack.getCount();
+                else if (stack.is(Items.FLINT)) flint += stack.getCount();
+                else helper.fail("Unexpected drop " + stack);
+                entity.discard();
+            }
+            helper.assertTrue(tables == (tool.isEmpty() ? 0 : 1) && flint == 3,
+                    tier + " tool=" + tool + ", tables=" + tables + ", flint=" + flint);
+        }
+        helper.succeed();
     }
 
     static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
