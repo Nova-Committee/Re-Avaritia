@@ -15,6 +15,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -31,6 +33,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -108,8 +111,23 @@ public final class InfinityBucketGameTests {
     }
 
     private static void namedTropicalFishRoundTrip(GameTestHelper helper) {
+        // Stay in the ticking column of the 1x1x1 template, above its barrier roof for the downward ray.
+        BlockPos water = BlockPos.ZERO.above(3);
+        helper.assertTrue(helper.getLevel().isPositionEntityTicking(helper.absolutePos(water)),
+                "the release position must be entity-ticking before use");
+        helper.assertBlockPresent(Blocks.AIR, water);
+        helper.assertTrue(helper.getEntities(EntityType.TROPICAL_FISH, water, 1.0).isEmpty(),
+                "the release area must be empty before deposit");
+
         Fixture fixture = fixture(helper);
         ItemStack source = tropicalFishBucket();
+        // A release gets a new UUID. Carry a per-run entity tag through the real menu instead.
+        String marker = UUID.randomUUID().toString();
+        ListTag tags = new ListTag();
+        tags.add(StringTag.valueOf(marker));
+        CompoundTag data = new CompoundTag();
+        data.put("Tags", tags);
+        source.set(DataComponents.ENTITY_DATA, TypedEntityData.of(EntityType.TROPICAL_FISH, data));
         fixture.menu.setCarried(source);
 
         helper.assertTrue(fixture.menu.clickMenuButton(fixture.player, InfinityBucketMenu.ACTION_INSERT_CARRIED),
@@ -124,30 +142,50 @@ public final class InfinityBucketGameTests {
         helper.assertTrue(creatures.getFirst().typeId().equals(Identifier.fromNamespaceAndPath("minecraft", "tropical_fish")),
                 "stored creature should be a tropical fish");
 
-        BlockPos water = new BlockPos(8, 2, 4);
-        helper.setBlock(water, Blocks.WATER);
-        helper.assertTrue(useLookingDownAt(helper, fixture, water).consumesAction(),
-                "using the bucket on source water should release the selected fish");
-        helper.assertBlockPresent(Blocks.WATER, water);
+        helper.assertTrue(creatures.getFirst().entityData().getListOrEmpty("Tags").contains(StringTag.valueOf(marker)),
+                "the stored fish must keep its test tag");
+        helper.assertTrue(helper.getEntities(EntityType.TROPICAL_FISH, water, 1.0).isEmpty(),
+                "the release area must be empty before use");
+        helper.assertBlockPresent(Blocks.AIR, water);
+        try {
+            helper.setBlock(water, Blocks.WATER);
+            helper.assertTrue(useLookingDownAt(helper, fixture, water).consumesAction(),
+                    "using the bucket on source water should release the selected fish");
+            helper.assertBlockPresent(Blocks.WATER, water);
 
-        List<TropicalFish> fish = helper.getEntities(EntityType.TROPICAL_FISH, water, 1.0);
-        helper.assertTrue(fish.size() == 1, "exactly one live tropical fish should spawn");
-        TropicalFish spawned = fish.getFirst();
-        helper.assertTrue(spawned.getCustomName() != null && "Harbor fish".equals(spawned.getCustomName().getString()),
-                "released fish should keep its name");
-        helper.assertTrue(spawned.getHealth() == 2.5F, "released fish should keep its health");
-        helper.assertTrue(spawned.isNoAi(), "released fish should keep NoAI");
-        helper.assertTrue(spawned.fromBucket(), "released fish should be marked fromBucket");
+            List<TropicalFish> fish = helper.getEntities(EntityType.TROPICAL_FISH, water, 1.0);
+            helper.assertTrue(fish.size() == 1, "exactly one live tropical fish should spawn");
+            TropicalFish spawned = fish.getFirst();
+            helper.assertTrue(spawned.entityTags().contains(marker), "the released fish must belong to this run");
+            helper.assertTrue(spawned.getCustomName() != null && "Harbor fish".equals(spawned.getCustomName().getString()),
+                    "released fish should keep its name");
+            helper.assertTrue(spawned.getHealth() == 2.5F, "released fish should keep its health");
+            helper.assertTrue(spawned.isNoAi(), "released fish should keep NoAI");
+            helper.assertTrue(spawned.fromBucket(), "released fish should be marked fromBucket");
 
-        ItemStack probe = new ItemStack(Items.TROPICAL_FISH_BUCKET);
-        spawned.saveToBucketTag(probe);
-        helper.assertTrue(NAMED_FISH_VARIANT.pattern() == probe.get(DataComponents.TROPICAL_FISH_PATTERN)
-                        && NAMED_FISH_VARIANT.baseColor() == probe.get(DataComponents.TROPICAL_FISH_BASE_COLOR)
-                        && NAMED_FISH_VARIANT.patternColor() == probe.get(DataComponents.TROPICAL_FISH_PATTERN_COLOR),
-                "saveToBucketTag should yield the original variant");
-        helper.assertTrue(InfinityBucketItem.getCreatures(fixture.bucket).isEmpty(),
-                "stored creature should be removed after release");
-        assertStoredWater(helper, fixture.bucket, FluidType.BUCKET_VOLUME);
+            ItemStack probe = new ItemStack(Items.TROPICAL_FISH_BUCKET);
+            spawned.saveToBucketTag(probe);
+            helper.assertTrue(NAMED_FISH_VARIANT.pattern() == probe.get(DataComponents.TROPICAL_FISH_PATTERN)
+                            && NAMED_FISH_VARIANT.baseColor() == probe.get(DataComponents.TROPICAL_FISH_BASE_COLOR)
+                            && NAMED_FISH_VARIANT.patternColor() == probe.get(DataComponents.TROPICAL_FISH_PATTERN_COLOR),
+                    "saveToBucketTag should yield the original variant");
+            helper.assertTrue(InfinityBucketItem.getCreatures(fixture.bucket).isEmpty(),
+                    "stored creature should be removed after release");
+            assertStoredWater(helper, fixture.bucket, FluidType.BUCKET_VOLUME);
+        } finally {
+            // Remove the temporary source before the next fluid tick, even when use or an assertion fails.
+            if (helper.getBlockState(water) == Blocks.WATER.defaultBlockState()) {
+                helper.setBlock(water, Blocks.AIR);
+            }
+            for (TropicalFish candidate : helper.getEntities(EntityType.TROPICAL_FISH, water, 1.0)) {
+                if (candidate.entityTags().contains(marker)) {
+                    candidate.discard();
+                }
+            }
+        }
+        helper.assertBlockPresent(Blocks.AIR, water);
+        helper.assertTrue(helper.getEntities(EntityType.TROPICAL_FISH, water, 1.0).isEmpty(),
+                "the release area must be empty after cleanup");
         helper.succeed();
     }
 
