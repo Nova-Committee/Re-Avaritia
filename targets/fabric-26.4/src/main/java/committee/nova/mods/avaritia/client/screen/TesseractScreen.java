@@ -77,7 +77,7 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         search.setBordered(false);
         search.setMaxLength(64);
         search.setValue(menu.filter());
-        search.setResponder(value -> menu.setFilterFromClient(value.toLowerCase(Locale.ROOT)));
+        search.setResponder(menu::setFilterFromClient);
         addRenderableWidget(UiInspector.name(search, "tesseract.search"));
 
         UiInspector.name(addLegacyButton(0,
@@ -269,6 +269,7 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape()) return super.keyPressed(event);
         return search.keyPressed(event) || search.canConsumeInput() || super.keyPressed(event);
     }
 
