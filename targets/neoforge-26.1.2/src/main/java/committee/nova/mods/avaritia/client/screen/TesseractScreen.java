@@ -42,6 +42,8 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
     private final List<Button> craftingButtons = new ArrayList<>();
     private final WidgetSprites legacySprites = new WidgetSprites(TEXTURE, TEXTURE);
 
+    private TesseractOwnerTooltip ownerTooltip;
+
     public TesseractScreen(TesseractMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, null, WIDTH, HEIGHT, WIDTH, HEIGHT);
         inventoryLabelX = 23;
@@ -66,9 +68,11 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.isCraftingMode()), () -> CRAFTING_ICON_TEXTURE_Y, 1,
                 null), "tesseract.crafting");
-        UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
+        Button lockButton = UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.isLocked()), () -> LOCK_ICON_TEXTURE_Y, 0,
-                Component.translatable("gui.avaritia.owner", menu.player().getName())), "tesseract.lock");
+                null), "tesseract.lock");
+        ownerTooltip = new TesseractOwnerTooltip(lockButton, menu.owner(),
+                profile -> profile.id(), profile -> profile.name());
         UiInspector.name(addLegacyButton(CONTROL_X, CHANNEL_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> ICON_TEXTURE_X, () -> CHANNEL_ICON_TEXTURE_Y, 5,
                 Component.translatable("gui.avaritia.channel.tip1", ClientChannelManager.getInstance().channel().data().name())), "tesseract.channel");
@@ -112,6 +116,12 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         if (minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
         }
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (ownerTooltip != null) ownerTooltip.update();
     }
 
     private void updateCraftingButtons() {

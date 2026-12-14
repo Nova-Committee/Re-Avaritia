@@ -47,6 +47,8 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
     private ScreenRectangle storageViewport;
     private ScreenRectangle craftingStorageViewport;
 
+    private TesseractOwnerTooltip ownerTooltip;
+
     public TesseractScreen(TesseractMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = WIDTH;
@@ -77,9 +79,11 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
         UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.craftingMode), () -> CRAFTING_ICON_TEXTURE_Y,
                 this::toggleCraftingMode, null), "tesseract.crafting");
-        UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
+        Button lockButton = UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.locked), () -> LOCK_ICON_TEXTURE_Y,
-                this::toggleLock, Component.translatable("gui.avaritia.owner", menu.player.getName())), "tesseract.lock");
+                this::toggleLock, null), "tesseract.lock");
+        ownerTooltip = new TesseractOwnerTooltip(lockButton, menu.owner,
+                profile -> profile.getId(), profile -> profile.getName());
         UiInspector.name(addLegacyButton(CONTROL_X, CHANNEL_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> ICON_TEXTURE_X, () -> CHANNEL_ICON_TEXTURE_Y,
                 () -> sendMenuButton(5), Component.translatable("gui.avaritia.channel.tip1", menu.channel.getName())), "tesseract.channel");
@@ -168,6 +172,7 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (ownerTooltip != null) ownerTooltip.update();
         String filter = searchBox.getValue().toLowerCase(Locale.ROOT);
         if (!previousFilter.equals(filter)) {
             previousFilter = filter;
