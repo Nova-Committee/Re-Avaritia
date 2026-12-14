@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.client.screen;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.client.screen.component.ScreenGuiScale;
 import committee.nova.mods.avaritia.api.client.screen.component.UiInspector;
+import committee.nova.mods.avaritia.common.menu.ChestLockData;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.common.net.chest.C2SInfinityChestFilterPack;
 import committee.nova.mods.avaritia.core.chest.InfinityChestContainer;
@@ -85,6 +86,9 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
             return;
         }
         super.init();
+        if (menu.subscribeToLock()) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ChestLockData.SUBSCRIBE);
+        }
         Component searchTitle = Component.translatable("gui.avaritia.search");
         searchBox = new EditBox(font, leftPos + SEARCH_X, topPos + SEARCH_Y, SEARCH_WIDTH, SEARCH_HEIGHT, searchTitle);
         searchBox.setMaxLength(64);

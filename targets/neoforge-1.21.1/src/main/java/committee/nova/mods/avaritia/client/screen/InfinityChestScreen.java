@@ -10,6 +10,7 @@ import committee.nova.mods.avaritia.api.client.screen.BaseContainerScreen;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
 import committee.nova.mods.avaritia.api.client.screen.component.UiInspector;
 import committee.nova.mods.avaritia.api.client.widget.SimpleScrollBar;
+import committee.nova.mods.avaritia.common.menu.ChestLockData;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.common.net.chest.C2SInfinityChestFilterPack;
 import committee.nova.mods.avaritia.core.chest.ClientChestHandler;
@@ -26,7 +27,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
@@ -70,6 +70,9 @@ public class InfinityChestScreen extends BaseContainerScreen<InfinityChestMenu> 
     protected void init() {
         if (!resizeGuiToFit()) {
             super.init();
+            if (menu.subscribeToLock()) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ChestLockData.SUBSCRIBE);
+            }
         }
     }
 
@@ -415,18 +418,17 @@ public class InfinityChestScreen extends BaseContainerScreen<InfinityChestMenu> 
 
 
     private class ToggleLockButton extends ImageButton {
+        private final Tooltip ownerTip = Tooltip.create(Component.translatable("gui.avaritia.owner", "§c" + ownerName));
+        private final Tooltip publicTip = Tooltip.create(Component.translatable("gui.avaritia.public"));
 
         public ToggleLockButton(int pX, int pY) {
             super(pX, pY, 17, 18, new WidgetSprites(GUI_IMG, GUI_IMG), pButton -> toggleLock());
-            MutableComponent componentB = Component.translatable("gui.avaritia.owner", "§c" + ownerName);
-            MutableComponent componentC = Component.translatable("gui.avaritia.public");
-            if (menu.locked) setTooltip(Tooltip.create(componentB));
-            else setTooltip(Tooltip.create(componentC));
         }
 
         @Override
         @ParametersAreNonnullByDefault
         public void renderWidget(GuiGraphics pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
+            setTooltip(menu.locked ? ownerTip : publicTip);
             int uOffset = menu.locked ? 303 : 320;
             var yTexStart = 36;
             if (this.isHovered) {

@@ -46,6 +46,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
 
     public final UUID owner;
     public boolean locked;
+    private ChestLockData lockData;
     public String filter;
     public byte sortType;
     public UUID channelID;
@@ -105,6 +106,14 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     }
 
 
+    public boolean subscribeToLock() {
+        if (lockData != null || owner.equals(player.getUUID())) return false;
+        lockData = new ChestLockData(chestTile, owner, channelID, locked,
+                () -> player.containerMenu == this && player.level() == level, value -> locked = value);
+        addDataSlot(lockData);
+        return true;
+    }
+
     private void addSlots(Player player, Inventory playerInv) {
         //快捷栏0~8
         for (int l = 0; l < 9; ++l) {
@@ -136,6 +145,9 @@ public class InfinityChestMenu extends AbstractContainerMenu {
             }
             case 1 -> nextSort();
             case 2 -> reverseSort();
+            case ChestLockData.SUBSCRIBE -> {
+                return pPlayer == player && player.containerMenu == this && subscribeToLock();
+            }
         }
         return pId < 3;
     }
@@ -403,7 +415,9 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     }
 
     public boolean canPlayerModify(Player candidate) {
-        return !locked || owner.equals(candidate.getUUID()) || owner.equals(Const.AVARITIA_FAKE_PLAYER.getId());
+        // A live indicator must not revoke an already admitted visitor's access.
+        boolean accessLocked = lockData == null ? locked : lockData.lockedAtOpen();
+        return !accessLocked || owner.equals(candidate.getUUID()) || owner.equals(Const.AVARITIA_FAKE_PLAYER.getId());
     }
 
     public boolean isBoundTo(InfinityChestTile tile) {

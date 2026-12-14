@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import com.mojang.authlib.GameProfile;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.block.chest.TesseractBlock;
+import committee.nova.mods.avaritia.common.menu.ChestLockData;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import committee.nova.mods.avaritia.common.net.channel.S2CChannelStatePack;
@@ -95,6 +96,48 @@ public final class Issue451StorageGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void liveChestLockPreservesVisitorAccess(GameTestHelper helper) {
+        var pos = new BlockPos(2, 2, 3);
+        helper.setBlock(pos, ModBlocks.infinity_chest.get());
+        var tile = (InfinityChestTile) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        try (var a = registeredPlayer(helper, "LockOwner"); var b = registeredPlayer(helper, "LockVisitor")) {
+            tile.setOwner(a.player.getUUID());
+            tile.setChannelId(UUID.randomUUID());
+            var key = ItemSuper.of(new ItemStack(Items.DIAMOND));
+            tile.getChest().addItem(key, 5);
+            var owner = new InfinityChestMenu(2, a.player, tile);
+            var guest = new InfinityChestMenu(2, b.player, tile);
+            a.player.containerMenu = owner;
+            b.player.containerMenu = guest;
+            owner.setFilterFromClient("owner");
+            guest.setFilterFromClient("guest");
+            guest.nextSort();
+            int packets = b.packets.size();
+            owner.clickMenuButton(a.player, 0);
+            helper.assertTrue(guest.clickMenuButton(b.player, ChestLockData.SUBSCRIBE)
+                    && !guest.clickMenuButton(b.player, ChestLockData.SUBSCRIBE), "subscribe once, even if lock changed first");
+            guest.broadcastChanges();
+            helper.assertTrue(guest.locked && guest.stillValid(b.player) && guest.canPlayerModify(b.player)
+                    && guest.filter.equals("guest") && guest.sortType != owner.sortType && b.packets.size() == packets,
+                    "live lock keeps the admitted view without resending the inventory");
+            guest.clickMenuButton(b.player, 0);
+            guest.action(StorageUtils.Action.LEFT_CLICK_DUMMY_SLOT, key);
+            helper.assertTrue(tile.isLocked() && guest.getCarried().getCount() == 5, "visitor can take but cannot unlock");
+            guest.action(StorageUtils.Action.LEFT_CLICK_DUMMY_SLOT, key);
+            helper.assertTrue(guest.getCarried().isEmpty(), "visitor can return the stack");
+            guest.removed(b.player);
+            b.player.containerMenu = b.player.inventoryMenu;
+            helper.assertTrue(tile.getFilter().equals("owner") && tile.getSortType() == owner.sortType,
+                    "locked close preserves the owner's settings");
+            owner.clickMenuButton(a.player, 0);
+            guest.broadcastChanges();
+            helper.assertTrue(!tile.isLocked() && guest.locked, "a detached guest menu stops following the tile");
+            owner.removed(a.player);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
