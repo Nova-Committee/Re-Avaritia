@@ -112,27 +112,27 @@ public class AvaritiaLanguageProvider implements DataProvider {
     private static void addInfinityBucketTranslations(JsonObject language, String locale) {
         String[] values = switch (locale) {
             case "zh_cn" -> new String[]{
-                    "远海鲸吞之桶", "流体", "生物", "搜索", "当前：%s", "强制放置",
+                    "远海鲸吞之桶", "流体", "生物", "搜索", "已选中", "强制放置",
                     "删除", "清空", "确认删除？", "确认清空？", "转移", "空", "%s：%s mB",
                     "强制环境放置已开启", "生物：%s", "桶内数据过大，无法继续存入"
             };
             case "zh_tw" -> new String[]{
-                    "遠海鯨吞之桶", "流體", "生物", "搜尋", "目前：%s", "強制放置",
+                    "遠海鯨吞之桶", "流體", "生物", "搜尋", "已選中", "強制放置",
                     "刪除", "清空", "確認刪除？", "確認清空？", "轉移", "空", "%s：%s mB",
                     "強制環境放置已開啟", "生物：%s", "桶內資料過大，無法繼續存入"
             };
             case "ja_jp" -> new String[]{
-                    "インフィニティバケツ", "流体", "生物", "検索", "選択中: %s", "強制設置",
+                    "インフィニティバケツ", "流体", "生物", "検索", "選択中", "強制設置",
                     "削除", "全消去", "削除しますか？", "全消去しますか？", "転送", "空", "%s: %s mB",
                     "環境制限を無視して設置", "生物: %s", "容量超過のため格納できません"
             };
             case "uk_ua" -> new String[]{
-                    "Відро нескінченності", "Рідини", "Істоти", "Пошук", "Вибрано: %s", "Примусове розміщення",
+                    "Відро нескінченності", "Рідини", "Істоти", "Пошук", "Вибрано", "Примусове розміщення",
                     "Видалити", "Очистити", "Підтвердити видалення?", "Підтвердити очищення?", "Передати", "Порожньо", "%s: %s мВ",
                     "Примусове розміщення ввімкнено", "Істота: %s", "Дані завеликі для збереження"
             };
             default -> new String[]{
-                    "Infinity Bucket", "Fluids", "Creatures", "Search", "Selected: %s", "Force Place",
+                    "Infinity Bucket", "Fluids", "Creatures", "Search", "Selected", "Force Place",
                     "Delete", "Clear", "Confirm delete?", "Confirm clear?", "Transfer", "Empty", "%s: %s mB",
                     "Force environment placement on", "Creature: %s",
                     "Bucket contents are too large to store"
@@ -259,7 +259,6 @@ public class AvaritiaLanguageProvider implements DataProvider {
         language.addProperty("gui.avaritia.infinity_bucket.tab.fluids", zh ? "流体" : "Fluids");
         language.addProperty("gui.avaritia.infinity_bucket.tab.creatures", zh ? "生物" : "Creatures");
         language.addProperty("gui.avaritia.infinity_bucket.search", zh ? "搜索" : "Search");
-        language.addProperty("gui.avaritia.infinity_bucket.selected", zh ? "当前：%s" : "Selected: %s");
         language.addProperty("gui.avaritia.infinity_bucket.empty", zh ? "空" : "Empty");
         language.addProperty("gui.avaritia.infinity_bucket.no_results", zh ? "没有匹配项。" : "No results.");
         language.addProperty("gui.avaritia.infinity_bucket.select", zh ? "选择" : "Select");
