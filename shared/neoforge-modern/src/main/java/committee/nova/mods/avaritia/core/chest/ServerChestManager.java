@@ -30,7 +30,7 @@ public final class ServerChestManager {
     private ServerChestManager(MinecraftServer server) {
         this.server = server;
         this.savedData = server.overworld().getDataStorage().computeIfAbsent(InfinityChestSavedData.TYPE);
-        importLegacyFiles();
+        if (!savedData.isUnavailable()) importLegacyFiles();
     }
 
     public static ServerChestManager get(MinecraftServer server) {
@@ -53,6 +53,11 @@ public final class ServerChestManager {
     public static @Nullable ServerChestManager getInstance() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : get(server);
+    }
+
+    /** A missing address is creatable. An unavailable address returns a removed, zero-slot handle. */
+    public @Nullable ServerChestHandler findChest(UUID owner, UUID channelId) {
+        return savedData.get(owner, channelId);
     }
 
     public ServerChestHandler getOrCreateChest(UUID owner, UUID channelId) {

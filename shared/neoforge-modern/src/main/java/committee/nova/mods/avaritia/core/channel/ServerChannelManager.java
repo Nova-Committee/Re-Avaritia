@@ -28,7 +28,9 @@ public final class ServerChannelManager {
     private ServerChannelManager(MinecraftServer server) {
         this.server = server;
         this.savedData = server.overworld().getDataStorage().computeIfAbsent(TesseractSavedData.TYPE);
-        savedData.legacyImport.run(server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract"), savedData);
+        if (!savedData.isUnavailable()) {
+            savedData.legacyImport.run(server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract"), savedData);
+        }
     }
 
     public static @Nullable ServerChannelManager getInstance() {
@@ -48,6 +50,10 @@ public final class ServerChannelManager {
             instance.releaseResources();
             instance = null;
         }
+    }
+
+    public boolean isUnavailable() {
+        return savedData.isUnavailable();
     }
 
     public ServerChannel getChannel(ChannelInfo reference) {
@@ -92,7 +98,7 @@ public final class ServerChannelManager {
     }
 
     public @Nullable ChannelInfo create(ServerPlayer player, String requestedName, boolean publicChannel) {
-        if (publicChannel && !isGameMaster(player)) {
+        if (isUnavailable() || publicChannel && !isGameMaster(player)) {
             return null;
         }
         UUID owner = publicChannel ? Const.AVARITIA_FAKE_PLAYER.id() : player.getUUID();

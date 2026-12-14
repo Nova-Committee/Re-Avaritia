@@ -9,7 +9,7 @@ import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.MEStorage;
 import committee.nova.mods.avaritia.common.tile.InfinityChestTile;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
-import committee.nova.mods.avaritia.core.chest.InfinityChestSavedData;
+import committee.nova.mods.avaritia.core.chest.ServerChestManager;
 import committee.nova.mods.avaritia.core.chest.ServerChestHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -40,8 +40,7 @@ public final class AvaritiaMEStorage implements MEStorage {
     }
 
     private static @Nullable ServerChestHandler findChest(ServerLevel level, InfinityChestTile chest) {
-        var data = level.getServer().overworld().getDataStorage().get(InfinityChestSavedData.TYPE);
-        return data == null ? null : data.get(chest.getOwner(), chest.getChannelID());
+        return ServerChestManager.get(level.getServer()).findChest(chest.getOwner(), chest.getChannelID());
     }
 
     @Override
