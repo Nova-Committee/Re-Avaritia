@@ -121,29 +121,24 @@ public final class ServerChestManager {
     private void loadOwner(Path ownerPath) {
         UUID owner = UUID.fromString(ownerPath.getFileName().toString());
         Map<UUID, ServerChestHandler> channels = new HashMap<>();
-        boolean newlyRecognized = !ownerPath.getFileName().toString().matches(StorageUtils.UUID_REGEX);
         try (var files = Files.list(ownerPath)) {
             files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().matches(
                             "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.dat$"))
-                    .forEach(path -> loadChannel(channels, path, newlyRecognized));
+                    .forEach(path -> loadChannel(channels, path));
         } catch (IOException exception) {
             throw new RuntimeException("Failed to enumerate infinity chest owner directory " + ownerPath, exception);
         }
         chestList.put(owner, channels);
     }
 
-    private void loadChannel(Map<UUID, ServerChestHandler> channels, Path channelPath, boolean newlyRecognized) {
+    private void loadChannel(Map<UUID, ServerChestHandler> channels, Path channelPath) {
         String fileName = channelPath.getFileName().toString();
         UUID channelId = UUID.fromString(fileName.substring(0, fileName.length() - 4));
         try {
             CompoundTag data = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
             ServerChestHandler channel = new ServerChestHandler(server, data);
-            // Never expose mutable storage when the manager cannot safely persist it.
-            if (!channel.isLoadComplete()
-                    || (newlyRecognized && !StorageUtils.preservesChestEntries(data, channel.storageItems.size()))) {
-                throw new IOException("Incomplete storage data in " + channelPath);
-            }
+            channel.requireCompleteLoad();
             channels.put(channelId, channel);
             Const.LOGGER.debug("Loaded infinity chest channel {}", channelPath);
         } catch (IOException | RuntimeException exception) {

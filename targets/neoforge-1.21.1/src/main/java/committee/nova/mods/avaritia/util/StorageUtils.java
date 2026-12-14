@@ -2,9 +2,7 @@ package committee.nova.mods.avaritia.util;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,27 +56,6 @@ public class StorageUtils {
             // Old unversioned channels may write an empty generation. Saving omits that default.
             if (key.equals("generation") && !encoded.contains(key) && StringTag.valueOf("").equals(source.get(key))) continue;
             if (!source.get(key).equals(encoded.get(key))) return false;
-        }
-        return true;
-    }
-
-    // Legacy chests upgrade item keys and tags, so their serialized form can change.
-    public static boolean preservesChestEntries(CompoundTag source, int loaded) {
-        if (source.get("items") instanceof ListTag items) {
-            if (source.size() != 1 || items.size() != loaded) return false;
-            for (Tag entry : items) {
-                if (!(entry instanceof CompoundTag item) || !item.contains("realCount", Tag.TAG_LONG)) return false;
-            }
-            return true;
-        }
-        if (!(source.get("items") instanceof CompoundTag items) || items.size() != loaded) return false;
-        for (String key : items.getAllKeys()) {
-            if (!items.contains(key, Tag.TAG_LONG)) return false;
-        }
-        if (!source.contains("nbtData")) return source.size() == 1;
-        if (source.size() != 2 || !(source.get("nbtData") instanceof CompoundTag tags)) return false;
-        for (String key : tags.getAllKeys()) {
-            if (!items.contains(key) || !(tags.get(key) instanceof CompoundTag)) return false;
         }
         return true;
     }
