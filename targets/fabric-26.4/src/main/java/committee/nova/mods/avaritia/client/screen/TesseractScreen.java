@@ -1,6 +1,4 @@
 package committee.nova.mods.avaritia.client.screen;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
-import net.minecraft.client.gui.GuiPipeline;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
@@ -10,28 +8,26 @@ import committee.nova.mods.avaritia.core.chest.InfinityChestContainer;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import committee.nova.mods.avaritia.common.net.channel.C2SChannelFilterPack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
 import java.util.function.IntSupplier;
 
 import static committee.nova.mods.avaritia.client.screen.TesseractScreenLayout.*;
@@ -40,22 +36,41 @@ import static committee.nova.mods.avaritia.client.screen.TesseractScreenLayout.*
 public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
     private static final Identifier TEXTURE = Const.rl("textures/gui/chest/channel_panel.png");
     private static final int TEXTURE_SIZE = 256;
+    private TesseractScreenLayout layout;
+    private List<Slice> storageBackground;
+    private List<Slice> craftingBackground;
     private EditBox search;
     private final List<Button> craftingButtons = new ArrayList<>();
     private final WidgetSprites legacySprites = new WidgetSprites(TEXTURE, TEXTURE);
 
     public TesseractScreen(TesseractMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, null, WIDTH, HEIGHT, WIDTH, HEIGHT);
-        inventoryLabelX = 23;
-        inventoryLabelY = INVENTORY_LABEL_Y;
         titleLabelX = 8;
         titleLabelY = 5;
     }
 
     @Override
-    protected void subInit() {
+    protected void updateSlotWidgets() {
+        // AbstractContainerScreen.init calls this before subInit. Decide the origin only here.
+        layout = forHeight(height);
         leftPos = (width - imageWidth + 4) / 2;
-        topPos = Math.max(0, topPos);
+        topPos = (height - layout.height()) / 2;
+        storageBackground = layout.background(false);
+        craftingBackground = layout.background(true);
+        inventoryLabelX = layout.compact() ? 6 : layout.inventoryX();
+        inventoryLabelY = layout.compact() ? 188 : 190;
+        List<SlotWidget> widgets = new ArrayList<>(menu.slots.size());
+        for (Slot slot : menu.slots) widgets.add(new TerminalSlot(slot));
+        setSlotWidgets(widgets);
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double x, double y) {
+        return x < leftPos || y < topPos || x >= leftPos + imageWidth || y >= topPos + layout.height();
+    }
+
+    @Override
+    protected void subInit() {
         craftingButtons.clear();
         search = new EditBox(font, leftPos + SEARCH_X, topPos + SEARCH_Y, SEARCH_WIDTH, SEARCH_HEIGHT,
                 Component.translatable("gui.avaritia.search"));
@@ -65,34 +80,35 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         search.setResponder(value -> menu.setFilterFromClient(value.toLowerCase(Locale.ROOT)));
         addRenderableWidget(UiInspector.name(search, "tesseract.search"));
 
-        UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
+        UiInspector.name(addLegacyButton(0,
                 () -> toggleTextureX(menu.isCraftingMode()), () -> CRAFTING_ICON_TEXTURE_Y, 1,
                 null), "tesseract.crafting");
-        UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
+        UiInspector.name(addLegacyButton(1,
                 () -> toggleTextureX(menu.isLocked()), () -> LOCK_ICON_TEXTURE_Y, 0,
                 Component.translatable("gui.avaritia.owner", menu.player.getName())), "tesseract.lock");
-        UiInspector.name(addLegacyButton(CONTROL_X, CHANNEL_Y, CONTROL_SIZE, CONTROL_SIZE,
+        UiInspector.name(addLegacyButton(2,
                 () -> ICON_TEXTURE_X, () -> CHANNEL_ICON_TEXTURE_Y, 5,
                 Component.translatable("gui.avaritia.channel.tip1", menu.channel.getName())), "tesseract.channel");
-        UiInspector.name(addLegacyButton(CONTROL_X, SORT_Y, CONTROL_SIZE, CONTROL_SIZE,
+        UiInspector.name(addLegacyButton(3,
                 () -> ICON_TEXTURE_X, () -> sortTextureY(menu.sortType()), -1,
                 Component.translatable("gui.avaritia.sort.tip1")), "tesseract.sort");
-        UiInspector.name(addLegacyButton(CONTROL_X, VIEW_Y, CONTROL_SIZE, CONTROL_SIZE,
+        UiInspector.name(addLegacyButton(4,
                 () -> ICON_TEXTURE_X, () -> viewTextureY(menu.viewType()), 4,
                 Component.translatable("gui.avaritia.view.all")), "tesseract.view");
 
-        craftingButtons.add(UiInspector.name(addCraftButton(CRAFT_BUTTON_X, CRAFT_TO_CHANNEL_Y,
+        craftingButtons.add(UiInspector.name(addCraftButton(0,
                 CRAFT_TO_CHANNEL_TEXTURE_Y, 6, Component.translatable("gui.avaritia.craft.channel")), "tesseract.craft.channel"));
-        craftingButtons.add(UiInspector.name(addCraftButton(CRAFT_BUTTON_X, CRAFT_TO_INVENTORY_Y,
+        craftingButtons.add(UiInspector.name(addCraftButton(1,
                 CRAFT_TO_INVENTORY_TEXTURE_Y, 10, Component.translatable("gui.avaritia.craft.inv")), "tesseract.craft.inventory"));
-        craftingButtons.add(UiInspector.name(addCraftButton(CRAFT_BUTTON_X, CRAFT_AND_DROP_Y,
+        craftingButtons.add(UiInspector.name(addCraftButton(2,
                 CRAFT_AND_DROP_TEXTURE_Y, 14, Component.translatable("gui.avaritia.craft.drop")), "tesseract.craft.drop"));
         updateCraftingButtons();
     }
 
-    private Button addLegacyButton(int x, int y, int width, int height, IntSupplier textureX,
+    private Button addLegacyButton(int index, IntSupplier textureX,
                                    IntSupplier textureY, int id, Component tooltip) {
-        LegacyButton button = new LegacyButton(leftPos + x, topPos + y, width, height, textureX, textureY,
+        LegacyButton button = new LegacyButton(leftPos + layout.controlX(index), topPos + layout.controlY(index),
+                CONTROL_SIZE, CONTROL_SIZE, textureX, textureY,
                 () -> sendMenuButton(id == -1 && isShiftDown() ? 3 : id == -1 ? 2 : id));
         if (tooltip != null) {
             button.setTooltip(Tooltip.create(tooltip));
@@ -100,9 +116,9 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         return addRenderableWidget(button);
     }
 
-    private Button addCraftButton(int x, int y, int textureY, int baseId, Component tooltip) {
-        LegacyButton button = new LegacyButton(leftPos + x, topPos + y, CRAFT_BUTTON_WIDTH,
-                CRAFT_BUTTON_HEIGHT, () -> ICON_TEXTURE_X, () -> textureY, () -> {
+    private Button addCraftButton(int index, int textureY, int baseId, Component tooltip) {
+        LegacyButton button = new LegacyButton(leftPos + layout.craftButtonX(index), topPos + layout.craftButtonY(index),
+                CRAFT_BUTTON_WIDTH, CRAFT_BUTTON_HEIGHT, () -> ICON_TEXTURE_X, () -> textureY, () -> {
                 int amountOffset = isControlDown() ? (isShiftDown() ? 3 : 2) : (isShiftDown() ? 1 : 0);
                 sendMenuButton(baseId + amountOffset);
             });
@@ -125,117 +141,114 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
     }
 
     private boolean isShiftDown() {
-        var window = minecraft.getWindow();
         return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)
                 || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
     }
 
     private boolean isControlDown() {
-        var window = minecraft.getWindow();
         return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
                 || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics) {
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
-        float partialTick = graphics.partialTicks();
         super.extractBackground(graphics);
         updateCraftingButtons();
-        for (BackgroundSlice slice : background(menu.isCraftingMode())) {
-            graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos + slice.destinationY(),
-                    0.0F, slice.sourceY(), imageWidth, slice.height(), TEXTURE_SIZE, TEXTURE_SIZE);
+        for (Slice slice : menu.isCraftingMode() ? craftingBackground : storageBackground) {
+            graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + slice.x(), topPos + slice.y(),
+                    slice.u(), slice.v(), slice.width(), slice.height(), TEXTURE_SIZE, TEXTURE_SIZE);
         }
-        // The inventory slices compress the button frames with the rest of the panel.
-        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + CONTROL_X, topPos + CRAFTING_TOGGLE_Y,
-                CONTROL_X, CONTROL_COLUMN_TEXTURE_Y, CONTROL_SIZE, CONTROL_COLUMN_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
-        UiInspector.region("tesseract.storage", new ScreenRectangle(leftPos, topPos, imageWidth, INVENTORY_LABEL_Y), null, true);
-    }
-
-
-    @Override
-    protected void extractFg(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        search.extractRenderState(graphics);
+        UiInspector.region("tesseract.storage", storageBounds(), null, true);
     }
 
     @Override
-    protected void renderSlotContents(GuiGraphicsExtractor graphics, ItemStack itemStack, Slot slot, String itemCount) {
-        int menuIndex = menu.slots.indexOf(slot);
-        if (menuIndex >= TesseractMenu.CHANNEL_START) {
-            long amount = menu.projected().amount(menuIndex - TesseractMenu.CHANNEL_START);
-            super.renderSlotContents(graphics, itemStack, slot, formatAmount(amount));
-            return;
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        graphics.text(font, title, titleLabelX, titleLabelY, LABEL_COLOR, false);
+        if (!layout.compact() || font.width(playerInventoryTitle) <= 52) {
+            graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL_COLOR, false);
         }
-        super.renderSlotContents(graphics, itemStack, slot, itemCount);
     }
 
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics) {
-        super.extractSlots(graphics);
-        for (Slot slot : menu.slots) {
-            int menuIndex = menu.slots.indexOf(slot);
-            if (menuIndex < TesseractMenu.CHANNEL_START) {
-                continue;
+    private int slotX(Slot slot) {
+        if (slot.index < TesseractMenu.PLAYER_END) return layout.playerX(slot.x);
+        if (slot.index < TesseractMenu.CHANNEL_START) return layout.craftingX(slot.x);
+        return slot.x;
+    }
+
+    private int slotY(Slot slot) {
+        return slot.index < TesseractMenu.PLAYER_END ? layout.playerY(slot.y) : layout.gridY(slot.y);
+    }
+
+    private final class TerminalSlot extends SlotWidget {
+        TerminalSlot(Slot slot) {
+            super(slot, TesseractScreen.this.minecraft, WIDTH, leftPos, topPos, defaultTooltip(TesseractScreen.this.minecraft));
+            setPosition(leftPos + slotX(slot), topPos + slotY(slot));
+            // Vanilla uses 18px. Adjacent cells in this atlas share a 17px pitch.
+            setSize(PITCH, PITCH);
+        }
+
+        @Override
+        public void updateX(int left) {
+            setX(left + slotX(slot()));
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            if (slot().index < TesseractMenu.CHANNEL_START) {
+                super.extractWidgetRenderState(graphics);
+                return;
             }
-            DummyChannelContainer.Entry entry = menu.projected().entry(menuIndex - TesseractMenu.CHANNEL_START);
-            if (!slot.isActive()) {
-                continue;
+            extractSlotHighlight(graphics, SLOT_HIGHLIGHT_BACK_SPRITE);
+            DummyChannelContainer.Entry entry = menu.projected().entry(slot().getContainerSlot());
+            int x = getX() + 1;
+            int y = getY() + 1;
+            if (entry.kind() == DummyChannelContainer.Kind.FLUID) {
+                FluidModel model = minecraft.getModelManager().getFluidStateModelSet()
+                        .get(entry.fluid().getFluid().defaultFluidState());
+                TextureAtlasSprite sprite = model.stillMaterial().sprite();
+                graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16);
+            } else if (entry.kind() != DummyChannelContainer.Kind.EMPTY) {
+                graphics.item(entry.item(), x, y);
+                graphics.itemDecorations(TesseractScreen.this.font, entry.item(), x, y);
             }
+            if (entry.kind() != DummyChannelContainer.Kind.EMPTY) {
+                drawAmount(graphics, formatAmount(entry.amount()), x, y);
+            }
+            extractSlotHighlight(graphics, SLOT_HIGHLIGHT_FRONT_SPRITE);
+        }
+
+        @Override
+        protected void extractTooltipForNextRenderPass(GuiGraphicsExtractor graphics) {
+            if (slot().index < TesseractMenu.CHANNEL_START) {
+                super.extractTooltipForNextRenderPass(graphics);
+                return;
+            }
+            if (!menu.getCarried().isEmpty() || !(isHovered() || isFocused() && minecraft.getLastInputType().isKeyboard())) return;
+            DummyChannelContainer.Entry entry = menu.projected().entry(slot().getContainerSlot());
+            if (entry.kind() == DummyChannelContainer.Kind.EMPTY) return;
+            List<Component> lines = new ArrayList<>();
             if (entry.kind() == DummyChannelContainer.Kind.ITEM) {
-                // 26.4 的槽位提取不再调用 renderSlotContents：DummyChannelContainer 只放 1 个物品，
-                // 原版只会画出 count=1 的图标，数量叠加层必须在这里补。
-                graphics.item(entry.item(), slot.x, slot.y);
-                graphics.itemDecorations(font, entry.item(), slot.x, slot.y, formatAmount(entry.amount()));
-                continue;
+                lines.addAll(getTooltipFromItem(minecraft, entry.item()));
+            } else {
+                lines.add(Component.literal(entry.displayName()));
+                lines.add(Component.literal(entry.identifier()).withColor(0x777777));
             }
-            if (entry.kind() == DummyChannelContainer.Kind.ENERGY) {
-                ItemStack energy = new ItemStack(committee.nova.mods.avaritia.init.registry.ModItems.forge_energy.get());
-                graphics.item(energy, slot.x, slot.y);
-                graphics.itemDecorations(font, energy, slot.x, slot.y, formatAmount(entry.amount()));
-                continue;
-            }
-            if (entry.kind() != DummyChannelContainer.Kind.FLUID) {
-                continue;
-            }
-            FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
-                    .get(entry.fluid().getFluid().defaultFluidState());
-            TextureAtlasSprite sprite = model.stillMaterial().sprite();
-            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, slot.x, slot.y, 16, 16);
-            graphics.itemDecorations(font, new ItemStack(committee.nova.mods.avaritia.init.registry.ModItems.forge_energy.get()),
-                    slot.x, slot.y, formatAmount(entry.amount()));
+            String unit = entry.kind() == DummyChannelContainer.Kind.FLUID ? " mB"
+                    : entry.kind() == DummyChannelContainer.Kind.ENERGY ? " FE" : "";
+            lines.add(Component.literal(InfinityChestContainer.formatExactAmount(entry.amount()) + unit));
+            graphics.setComponentTooltipForNextFrame(TesseractScreen.this.font, lines, graphics.mouseX(), graphics.mouseY());
         }
     }
 
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
-        Slot hovered = hoveredSlot();
-        if (menu.getCarried().isEmpty() && hovered != null) {
-            int menuIndex = menu.slots.indexOf(hovered);
-            if (menuIndex >= TesseractMenu.CHANNEL_START) {
-                DummyChannelContainer.Entry entry = menu.projected().entry(menuIndex - TesseractMenu.CHANNEL_START);
-                if (entry.kind() == DummyChannelContainer.Kind.EMPTY) {
-                    return;
-                }
-                List<Component> lines = new ArrayList<>();
-                if (entry.kind() == DummyChannelContainer.Kind.ITEM) {
-                    lines.addAll(getTooltipFromItem(minecraft, entry.item()));
-                } else {
-                    lines.add(Component.literal(entry.displayName()));
-                    lines.add(Component.literal(entry.identifier()).withColor(0x777777));
-                }
-                String unit = entry.kind() == DummyChannelContainer.Kind.FLUID ? " mB"
-                        : entry.kind() == DummyChannelContainer.Kind.ENERGY ? " FE" : "";
-                lines.add(Component.literal(InfinityChestContainer.formatExactAmount(entry.amount()) + unit));
-                graphics.setComponentTooltipForNextFrame(font, lines, graphics.mouseX(), graphics.mouseY());
-            }
-        }
-    }
-
-    private Slot hoveredSlot() {
-        SlotWidget widget = getHoveredSlot();
-        return widget == null ? null : widget.slot();
+    private void drawAmount(GuiGraphicsExtractor graphics, String amount, int x, int y) {
+        int textWidth = font.width(amount);
+        float scale = Math.min(1.0F, 15.0F / textWidth);
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x + 15, y + 15);
+        pose.scale(scale, scale);
+        graphics.text(font, amount, -textWidth, -font.lineHeight, 0xFFFFFFFF, true);
+        pose.popMatrix();
     }
 
     @Override
@@ -251,7 +264,7 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
 
     private ScreenRectangle storageBounds() {
         return PortableLayout.translate(
-                new ScreenRectangle(5, 17, 210, menu.isCraftingMode() ? 120 : 154), leftPos, topPos);
+                new ScreenRectangle(7, layout.gridY(17), 205, (menu.isCraftingMode() ? 7 : 9) * PITCH), leftPos, topPos);
     }
 
     @Override
@@ -292,9 +305,6 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
 
         @Override
         public void extractContents(GuiGraphicsExtractor graphics) {
-            int mouseX = graphics.mouseX();
-            int mouseY = graphics.mouseY();
-            float partialTick = graphics.partialTicks();
             graphics.blit(GuiPipeline.TEXTURED, TEXTURE, getX(), getY(), textureX.getAsInt(),
                     textureY.getAsInt(), width, height, TEXTURE_SIZE, TEXTURE_SIZE);
         }
