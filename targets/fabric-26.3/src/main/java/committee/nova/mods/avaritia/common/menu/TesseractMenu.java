@@ -122,7 +122,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     public void setFilterFromClient(String value) {
-        this.filter = value == null ? "" : value;
+        String next = value == null ? "" : value;
+        if (next.equals(filter)) return;
+        filter = next;
+        dummyChannelContainer.onFilterChanged();
     }
 
     public boolean isCraftingMode() {
