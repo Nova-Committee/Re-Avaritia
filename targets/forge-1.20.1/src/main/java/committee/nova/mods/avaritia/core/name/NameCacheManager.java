@@ -16,6 +16,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -67,8 +68,8 @@ public class NameCacheManager {
 
     private NameCacheManager(MinecraftServer server) {
         this.server = server;
-        MinecraftForge.EVENT_BUS.register(this);
         this.load();
+        MinecraftForge.EVENT_BUS.register(this);
     }
 
     @SubscribeEvent
@@ -78,9 +79,20 @@ public class NameCacheManager {
 
     @SubscribeEvent
     public void onServerDown(ServerStoppingEvent event) {
+        if (event.getServer() != server) return;
         this.save();
+        release();
+    }
+
+    // Startup failure skips the ordinary stopping event.
+    @SubscribeEvent
+    public void onServerStopped(ServerStoppedEvent event) {
+        if (event.getServer() == server) release();
+    }
+
+    private void release() {
         MinecraftForge.EVENT_BUS.unregister(this);
-        instance = null;
+        if (instance == this) instance = null;
     }
 
     @SubscribeEvent

@@ -22,6 +22,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -44,7 +45,6 @@ public final class ServerChannelManager {
     private final Path saveDataPath;
     private final Map<UUID, Map<Integer, ServerChannel>> channelList = new HashMap<>();
     private final Map<UUID, UUID> channelSelectors = new HashMap<>();
-    private boolean loadSuccess = true;
 
     private ServerChannelManager(MinecraftServer server) {
         this.server = server;
@@ -65,6 +65,7 @@ public final class ServerChannelManager {
                 if (current == null || current.server != server) {
                     if (current != null) {
                         current.release();
+                        instance = null;
                     }
                     current = new ServerChannelManager(server);
                     instance = current;
@@ -79,6 +80,7 @@ public final class ServerChannelManager {
         synchronized (ServerChannelManager.class) {
             if (instance != null) {
                 instance.release();
+                instance = null;
             }
             instance = new ServerChannelManager(event.getServer());
         }
@@ -94,9 +96,19 @@ public final class ServerChannelManager {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        ServerChannelManager current = instance;
+        var current = instance;
         if (current != null && current.server == event.getServer()) {
             current.save();
+            current.release();
+            instance = null;
+        }
+    }
+
+    // Startup failure skips the ordinary stopping event. Never save a partially started world.
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        var current = instance;
+        if (current != null && current.server == event.getServer()) {
             current.release();
             instance = null;
         }
@@ -121,46 +133,46 @@ public final class ServerChannelManager {
             Files.createDirectories(saveDataPath);
             try (var owners = Files.list(saveDataPath)) {
                 owners.filter(Files::isDirectory)
-                        .filter(path -> path.getFileName().toString().matches(StorageUtils.UUID_REGEX))
+                        .filter(path -> path.getFileName().toString().matches(StorageUtils.OWNER_DIRECTORY_REGEX))
                         .forEach(this::loadOwner);
             }
-        } catch (Exception exception) {
-            loadSuccess = false;
-            Const.LOGGER.error("Failed to load Tesseract channels; saving is disabled for this run", exception);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to load Tesseract channels from " + saveDataPath, exception);
         }
     }
 
     private void loadOwner(Path ownerPath) {
         UUID owner = UUID.fromString(ownerPath.getFileName().toString());
         Map<Integer, ServerChannel> channels = new HashMap<>();
+        boolean newlyRecognized = !ownerPath.getFileName().toString().matches(StorageUtils.UUID_REGEX);
         try (var files = Files.list(ownerPath)) {
             files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().matches("^(0|[1-9][0-9]{0,3})\\.dat$"))
-                    .forEach(path -> loadChannel(channels, path));
+                    .forEach(path -> loadChannel(channels, path, newlyRecognized));
         } catch (IOException exception) {
             throw new RuntimeException("Failed to enumerate Tesseract channels in " + ownerPath, exception);
         }
         channelList.put(owner, channels);
     }
 
-    private void loadChannel(Map<Integer, ServerChannel> channels, Path channelPath) {
+    private void loadChannel(Map<Integer, ServerChannel> channels, Path channelPath, boolean newlyRecognized) {
         String fileName = channelPath.getFileName().toString();
         int channelId = Integer.parseInt(fileName.substring(0, fileName.length() - 4));
         try {
             CompoundTag data = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
             ServerChannel channel = new ServerChannel(data);
-            channels.put(channelId, channel);
-            if (!channel.isLoadComplete()) {
-                loadSuccess = false;
-                Const.LOGGER.error("Tesseract channel {} contains unavailable registry entries; saving is disabled for this run", channelPath);
+            // Never expose mutable storage when the manager cannot safely persist it.
+            if (!channel.isLoadComplete()
+                    || (newlyRecognized && !StorageUtils.preservesStorage(data, channel.saveData()))) {
+                throw new IOException("Incomplete storage data in " + channelPath);
             }
-        } catch (IOException exception) {
+            channels.put(channelId, channel);
+        } catch (IOException | RuntimeException exception) {
             throw new RuntimeException("Failed to load Tesseract channel " + channelPath, exception);
         }
     }
 
     private void save() {
-        if (!loadSuccess) return;
         channelList.forEach((owner, channels) -> channels.forEach((id, channel) -> {
             if (!channel.isDirtyForSave()) return;
             Path path = saveDataPath.resolve(owner.toString()).resolve(id + ".dat");
@@ -230,9 +242,6 @@ public final class ServerChannelManager {
     }
 
     public boolean tryRemoveChannel(UUID owner, int channelId) {
-        if (!loadSuccess) {
-            return false;
-        }
         Map<Integer, ServerChannel> channels = channelList.get(owner);
         if (channels == null) {
             return false;

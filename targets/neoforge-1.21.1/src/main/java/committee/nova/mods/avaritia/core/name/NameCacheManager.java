@@ -16,6 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -58,8 +59,20 @@ public class NameCacheManager {
 
     @SubscribeEvent
     public static void onServerDown(ServerStoppingEvent event) {
-        if (instance != null && instance.server == event.getServer()) instance.save();
-        instance = null;
+        var current = instance;
+        if (current != null && current.server == event.getServer()) {
+            current.save();
+            instance = null;
+        }
+    }
+
+    // Startup failure skips the ordinary stopping event. Never save a partially started world.
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        var current = instance;
+        if (current != null && current.server == event.getServer()) {
+            instance = null;
+        }
     }
 
     @SubscribeEvent

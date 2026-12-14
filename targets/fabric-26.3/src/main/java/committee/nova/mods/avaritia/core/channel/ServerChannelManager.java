@@ -74,7 +74,12 @@ public class ServerChannelManager {
 
     public void onServerDown(MinecraftServer server) {
         this.save(server);
-        channelSelector.clear();
+        discard(server);
+    }
+
+    public static synchronized void discard(MinecraftServer server) {
+        if (instance == null || instance.server != server) return;
+        instance.channelSelector.clear();
         instance = null;
     }
 
@@ -85,31 +90,36 @@ public class ServerChannelManager {
 
     private void load() {
         this.saveDataPath = new File(server.getWorldPath(LevelResource.ROOT).toFile(), "data/avaritia/tesseract");
+        File source = saveDataPath;
         try {
             if (!saveDataPath.exists()) saveDataPath.mkdirs();
             File[] channelDirs = saveDataPath.listFiles(pathname -> pathname.isDirectory() && pathname.getName()
-                    .matches(StorageUtils.UUID_REGEX));
-            if (channelDirs != null) {
-                for (File dir : channelDirs) {
-                    UUID player = UUID.fromString(dir.getName());
-                    File[] channels = dir.listFiles(pathname -> pathname.isFile() && pathname.getName().matches("^(0|[1-9][0-9]{0,3})\\.dat$"));
-                    if (channels == null) continue;
-                    HashMap<Integer, ServerChannel> playerChannels = new HashMap<>();
-                    for (File channelFile : channels) {
-                        CompoundTag channelDat = NbtIo.readCompressed(channelFile.toPath(), NbtAccounter.unlimitedHeap());
-                        int channelID = Integer.parseInt(channelFile.getName().substring(0, channelFile.getName().length() - 4));
-                        ServerChannel channel = new ServerChannel(channelDat);
-                        playerChannels.put(channelID, channel);
-                        Const.LOGGER.debug(Component.translatable("info.avaritia.channel.load_success", dir.getName(), channelID, channel.getName()).getString());
+                    .matches(StorageUtils.OWNER_DIRECTORY_REGEX));
+            if (channelDirs == null) throw new IOException("Cannot list storage owners in " + saveDataPath);
+            for (File dir : channelDirs) {
+                UUID player = UUID.fromString(dir.getName());
+                File[] channels = dir.listFiles(pathname -> pathname.isFile() && pathname.getName().matches("^(0|[1-9][0-9]{0,3})\\.dat$"));
+                if (channels == null) throw new IOException("Cannot list storage files in " + dir);
+                boolean newlyRecognized = !dir.getName().matches(StorageUtils.UUID_REGEX);
+                HashMap<Integer, ServerChannel> playerChannels = new HashMap<>();
+                for (File channelFile : channels) {
+                    source = channelFile;
+                    CompoundTag channelDat = NbtIo.readCompressed(channelFile.toPath(), NbtAccounter.unlimitedHeap());
+                    int channelID = Integer.parseInt(channelFile.getName().substring(0, channelFile.getName().length() - 4));
+                    ServerChannel channel = new ServerChannel(channelDat);
+                    if (newlyRecognized && !StorageUtils.preservesStorage(channelDat, channel.saveData())) {
+                        throw new IOException("Incomplete storage data in " + channelFile);
                     }
-                    channelList.put(player, playerChannels);
+                    playerChannels.put(channelID, channel);
+                    Const.LOGGER.debug(Component.translatable("info.avaritia.channel.load_success", dir.getName(), channelID, channel.getName()).getString());
                 }
+                channelList.put(player, playerChannels);
             }
             Const.LOGGER.debug(Component.translatable("info.avaritia.channel.load_finish").getString());
 
         } catch (Exception e) {
             loadSuccess = false;
-            throw new RuntimeException("在加载数据的时候出错了！ 本次游戏将不会保存数据！", e);
+            throw new IllegalStateException("Failed to load storage from " + source, e);
         }
     }
 

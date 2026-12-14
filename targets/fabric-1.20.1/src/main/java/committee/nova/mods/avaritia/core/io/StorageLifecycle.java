@@ -13,9 +13,15 @@ public final class StorageLifecycle {
     public static MinecraftServer getServer() { return server; }
     public static void start(MinecraftServer value) {
         server = value;
-        NameCacheManager.onServerLoad(value);
-        ServerChannelManager.onServerLoad(value);
-        ServerChestManager.onServerLoad(value);
+        try {
+            NameCacheManager.onServerLoad(value);
+            ServerChannelManager.onServerLoad(value);
+            ServerChestManager.onServerLoad(value);
+        } catch (RuntimeException | Error failure) {
+            // A failed constructor must not be retried by shutdown or a late save callback.
+            discard(value);
+            throw failure;
+        }
     }
     public static void tick(MinecraftServer value) {
         if (server != value) return;
@@ -30,13 +36,17 @@ public final class StorageLifecycle {
     public static void stop(MinecraftServer value) {
         if (server != value) return;
         try {
-            NameCacheManager.getInstance().onServerDown(value);
-            ServerChannelManager.getInstance().onServerDown(value);
-            ServerChestManager.getInstance().onServerDown(value);
+            save(value);
         } finally {
-            StorageViewers.stop(value);
-            server = null;
+            discard(value);
         }
+    }
+    private static void discard(MinecraftServer value) {
+        server = null;
+        ServerChestManager.discard(value);
+        ServerChannelManager.discard(value);
+        NameCacheManager.discard(value);
+        StorageViewers.stop(value);
     }
     public static void disconnect(ServerPlayer player) {
         if (server != null) ServerChannelManager.getInstance().disconnect(player);

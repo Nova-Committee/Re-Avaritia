@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.util;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -43,11 +44,24 @@ public class StorageUtils {
     }
 
     public static final String UUID_REGEX = "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$";
+    // Owner paths are written by UUID.toString(), including non-RFC player IDs.
+    public static final String OWNER_DIRECTORY_REGEX = "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$";
     public static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat(",###");
     private static final HashMap<Item, String> ITEM_ID_MAP = new HashMap<>();
     private static final HashMap<String, Item> ID_ITEM_MAP = new HashMap<>();
     private static final HashMap<Fluid, String> FLUID_ID_MAP = new HashMap<>();
     private static final HashMap<String, Fluid> ID_FLUID_MAP = new HashMap<>();
+
+    // A lenient decoder can drop an entire map. Check newly discovered files before publishing them.
+    public static boolean preservesStorage(CompoundTag source, CompoundTag encoded) {
+        if (!source.contains("items")) return false;
+        for (String key : source.getAllKeys()) {
+            // Old unversioned channels may write an empty generation. Saving omits that default.
+            if (key.equals("generation") && !encoded.contains(key) && StringTag.valueOf("").equals(source.get(key))) continue;
+            if (!source.get(key).equals(encoded.get(key))) return false;
+        }
+        return true;
+    }
 
     public static String getItemId(ItemStack item) {
         return getItemId(item.getItem());
