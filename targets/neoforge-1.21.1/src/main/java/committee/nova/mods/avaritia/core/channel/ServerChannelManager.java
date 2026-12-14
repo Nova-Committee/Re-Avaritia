@@ -10,8 +10,10 @@ import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -144,31 +146,47 @@ public final class ServerChannelManager {
     private void loadOwner(Path ownerPath) {
         UUID owner = UUID.fromString(ownerPath.getFileName().toString());
         Map<Integer, ServerChannel> channels = new HashMap<>();
-        boolean newlyRecognized = !ownerPath.getFileName().toString().matches(StorageUtils.UUID_REGEX);
         try (var files = Files.list(ownerPath)) {
             files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().matches("^(0|[1-9][0-9]{0,3})\\.dat$"))
-                    .forEach(path -> loadChannel(channels, path, newlyRecognized));
+                    .forEach(path -> loadChannel(channels, path));
         } catch (IOException exception) {
             throw new RuntimeException("Failed to enumerate Tesseract channels in " + ownerPath, exception);
         }
         channelList.put(owner, channels);
     }
 
-    private void loadChannel(Map<Integer, ServerChannel> channels, Path channelPath, boolean newlyRecognized) {
+    private void loadChannel(Map<Integer, ServerChannel> channels, Path channelPath) {
         String fileName = channelPath.getFileName().toString();
         int channelId = Integer.parseInt(fileName.substring(0, fileName.length() - 4));
         try {
             CompoundTag data = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
             ServerChannel channel = new ServerChannel(data);
-            // Never expose mutable storage when the manager cannot safely persist it.
-            if (!channel.isLoadComplete()
-                    || (newlyRecognized && !StorageUtils.preservesStorage(data, channel.saveData()))) {
-                throw new IOException("Incomplete storage data in " + channelPath);
-            }
+            requireCompleteChannel(data, channel.saveData());
+            if (!channel.isLoadComplete()) throw new IOException("Incomplete storage data in " + channelPath);
             channels.put(channelId, channel);
         } catch (IOException | RuntimeException exception) {
             throw new RuntimeException("Failed to load Tesseract channel " + channelPath, exception);
+        }
+    }
+
+    // Missing fields use the reader's defaults. Every field actually on disk must survive a save.
+    static void requireCompleteChannel(CompoundTag source, CompoundTag encoded) throws IOException {
+        for (String field : source.getAllKeys()) {
+            var original = source.get(field);
+            var restored = encoded.get(field);
+            if (field.equals("generation") && restored == null && StringTag.valueOf("").equals(original)) continue;
+            if (original.equals(restored)) continue;
+            if (original instanceof CompoundTag entries && restored instanceof CompoundTag saved) {
+                for (String id : entries.getAllKeys()) {
+                    if (entries.get(id).equals(saved.get(id))) continue;
+                    if (!(entries.get(id) instanceof LongTag) || entries.getLong(id) <= 0) {
+                        throw new IOException("Expected a positive long for channel " + field + " entry " + id);
+                    }
+                    throw new IOException("Unavailable channel " + field + " entry " + id);
+                }
+            }
+            throw new IOException("Cannot preserve channel field " + field);
         }
     }
 
