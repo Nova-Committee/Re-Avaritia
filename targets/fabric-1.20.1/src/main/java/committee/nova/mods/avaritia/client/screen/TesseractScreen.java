@@ -11,6 +11,7 @@ import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import committee.nova.mods.avaritia.common.net.channel.C2SChannelFilterPack;
 import committee.nova.mods.avaritia.core.channel.ClientChannel;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
+import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -237,12 +238,53 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
                 continue;
             }
             String value = menu.dummyChannelContainer.formatCount.get(index);
-            graphics.pose().pushPose();
-            graphics.pose().translate(leftPos + slot.x + 16, topPos + slot.y + 11, 300);
-            graphics.pose().scale(0.5F, 0.5F, 1.0F);
-            graphics.drawString(font, value, -font.width(value), 0, 0xFFFFFF, true);
-            graphics.pose().popPose();
+            int textWidth = font.width(value);
+            var window = minecraft.getWindow();
+            var label = TesseractCount.fit(panel.scale(), window.getWidth(), window.getHeight(),
+                    window.getGuiScaledWidth(), window.getGuiScaledHeight(), textWidth);
+            var pose = graphics.pose();
+            pose.pushPose();
+            pose.translate(leftPos + slot.x + 16, topPos + slot.y + 15, 300);
+            pose.scale(label.scale(), label.scale(), 1F);
+            if (label.columns() == 0) graphics.drawString(font, value, -textWidth, -8, 0xFFFFFFFF, true);
+            else label.compact(value, graphics::fill);
+            pose.popPose();
         }
+    }
+
+    @Override
+    protected void renderTooltip(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+        if (hoveredSlot == null || hoveredSlot.index < CHANNEL_SLOT_START) {
+            super.renderTooltip(graphics, mouseX, mouseY);
+            return;
+        }
+        int index = hoveredSlot.getContainerSlot();
+        var view = menu.dummyChannelContainer;
+        if (!menu.getCarried().isEmpty() || !hoveredSlot.isActive() || index >= view.viewingObject.size()) return;
+        String[] entry = view.viewingObject.get(index);
+        String id = entry[1];
+        List<Component> lines = new ArrayList<>();
+        String count;
+        switch (entry[0]) {
+            case "fluid" -> {
+                var fluid = view.fluidStacks.get(index);
+                if (fluid == null) return;
+                lines.add(fluid.getDisplayName());
+                lines.add(Component.literal(id).withStyle(style -> style.withColor(0x777777)));
+                count = StorageUtils.DECIMAL_FORMAT.format(menu.channel.getRealFluidAmount(id)) + " mB";
+            }
+            case "energy" -> {
+                lines.add(hoveredSlot.getItem().getHoverName());
+                lines.add(Component.literal(id).withStyle(style -> style.withColor(0x777777)));
+                count = StorageUtils.DECIMAL_FORMAT.format(menu.channel.getRealFEAmount()) + " FE";
+            }
+            default -> {
+                lines.addAll(getTooltipFromItem(minecraft, hoveredSlot.getItem()));
+                count = StorageUtils.DECIMAL_FORMAT.format(menu.channel.getRealItemAmount(id));
+            }
+        }
+        lines.add(Component.literal(count));
+        graphics.renderTooltip(font, lines, hoveredSlot.getItem().getTooltipImage(), mouseX, mouseY);
     }
 
     @Override

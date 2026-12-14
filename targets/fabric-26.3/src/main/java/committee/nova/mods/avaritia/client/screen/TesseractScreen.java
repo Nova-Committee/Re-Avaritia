@@ -285,11 +285,16 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         }
         if (index >= menu.projected().formatCount.size()) return;
         String amount = menu.projected().formatCount.get(index);
+        int textWidth = font.width(amount);
+        var window = minecraft.getWindow();
+        var label = TesseractCount.fit(panel.scale(), window.getWidth(), window.getHeight(),
+                window.getGuiScaledWidth(), window.getGuiScaledHeight(), textWidth);
         var pose = graphics.pose();
         pose.pushMatrix();
-        pose.translate(x + 16, y + 11);
-        pose.scale(0.5F, 0.5F);
-        graphics.text(font, amount, -font.width(amount), 0, 0xFFFFFFFF, true);
+        pose.translate(x + 16, y + 15);
+        pose.scale(label.scale(), label.scale());
+        if (label.columns() == 0) graphics.text(font, amount, -textWidth, -8, 0xFFFFFFFF, true);
+        else label.compact(amount, graphics::fill);
         pose.popMatrix();
     }
 
