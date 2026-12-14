@@ -149,18 +149,10 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
         }
         if (progress < duration) return;
 
-        var output = inventory.getStackInSlot(0);
-        var inputForRecipe = toCraftingInput();
-        var result = recipe.assemble(inputForRecipe);
-        int produced = producedCount(result);
-        if (produced > 0 && ItemUtils.canCombineStacks(result.copyWithCount(produced), output)) {
-            finishRecipe(result.copyWithCount(produced), required);
+        var result = recipe.assemble(toCraftingInput());
+        if (CompressorOutput.tryInsert(inventory, result, tier.outputAmplifier, ItemUtils::areStacksSameType)) {
+            finishCycle(required);
         }
-    }
-
-    private void finishRecipe(ItemStack result, int required) {
-        updateResult(result);
-        finishCycle(required);
     }
 
     private void finishCycle(int required) {
@@ -367,28 +359,6 @@ public class NeutronCompressorTile extends BaseInventoryTileEntity implements IT
     public int getTimeRequired() {
         var active = getActiveRecipe();
         return active == null ? 0 : Mth.ceil((double) active.getTimeCost() * tier.timeAmplifier);
-    }
-
-
-    private void updateResult(ItemStack produced) {
-        var result = this.inventory.getStackInSlot(0);
-
-        if (result.isEmpty()) {
-            this.inventory.setStackInSlot(0, produced.copy());
-        } else {
-            this.inventory.setStackInSlot(0, ItemUtils.grow(result, produced.getCount()));
-        }
-    }
-
-    /**
-     * 按机器等级计算单次实际产出数量，并夹到物品自身的最大堆叠数。
-     */
-    private int producedCount(ItemStack result) {
-        if (result.isEmpty()) {
-            return 0;
-        }
-        long count = (long) result.getCount() * this.tier.outputAmplifier;
-        return (int) Math.min(result.getMaxStackSize(), Math.max(1L, count));
     }
 
     // 新增方法：配方锁定相关
