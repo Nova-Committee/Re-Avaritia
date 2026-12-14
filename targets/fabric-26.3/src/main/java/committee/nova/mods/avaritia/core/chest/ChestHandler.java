@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import committee.nova.mods.avaritia.api.common.wrapper.ItemHandler;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -63,16 +64,27 @@ public abstract class ChestHandler implements ItemHandler {
         }
     }
 
-    private boolean prepareSnapshot(String itemId, ItemStack stack, boolean simulate) {
-        if (stack.getComponentsPatch().isEmpty() || componentDataCache.containsKey(itemId)
-                || nbtDataCache.containsKey(itemId)) return true;
+    // Only the full item + component index may select an existing variant, including legacy aliases.
+    private @Nullable String storedKey(ItemStack stack) {
+        DataComponentPatch patch = stack.getComponentsPatch();
+        return patch.isEmpty() ? StorageUtils.getItemId(stack) : canonicalKeys.find(stack.getItem(), patch);
+    }
+
+    private @Nullable String keyForInsert(ItemStack stack, boolean simulate) {
+        String stored = storedKey(stack);
+        if (stored != null) return stored;
+
+        // A freshly computed hash may already belong to a different, perfectly decodable item.
+        String candidate = StorageUtils.getNbtItemId(stack);
+        if (storageItems.containsKey(candidate) || componentDataCache.containsKey(candidate)
+                || nbtDataCache.containsKey(candidate)) return null;
         CompoundTag snapshot = StorageUtils.saveStackSnapshot(stack);
-        if (snapshot == null || !ItemStack.isSameItemSameComponents(stack, StorageUtils.parseStack(snapshot))) return false;
+        if (snapshot == null || !ItemStack.isSameItemSameComponents(stack, StorageUtils.parseStack(snapshot))) return null;
         if (!simulate) {
-            componentDataCache.put(itemId, snapshot);
-            canonicalKeys.add(itemId, stack.getItem(), stack.getComponentsPatch());
+            componentDataCache.put(candidate, snapshot);
+            canonicalKeys.add(candidate, stack.getItem(), stack.getComponentsPatch());
         }
-        return true;
+        return candidate;
     }
 
     protected void dropCaches(String itemId) {
@@ -122,13 +134,6 @@ public abstract class ChestHandler implements ItemHandler {
         if (before == 0L || amount == 0L) itemKeys = null;
     }
 
-    private String storageKey(ItemStack stack) {
-        DataComponentPatch patch = stack.getComponentsPatch();
-        if (patch.isEmpty()) return StorageUtils.getItemId(stack);
-        String stored = canonicalKeys.find(stack.getItem(), patch);
-        return stored == null ? StorageUtils.getNbtItemId(stack) : stored;
-    }
-
     private String itemKeyInSlot(int slot) {
         int index = slot - 27;
         if (index < 0 || index >= storageItems.size()) return null;
@@ -153,12 +158,9 @@ public abstract class ChestHandler implements ItemHandler {
     }
 
     public int canStorageAmount(ItemStack itemStack) {
-        String itemId = storageKey(itemStack);
-        long a = storageItems.getOrDefault(itemId, 0L);
-        if (a == 0L) {
-            return prepareSnapshot(itemId, itemStack, true) ? Integer.MAX_VALUE : 0;
-        }
-        return (int) Math.min(Integer.MAX_VALUE, Long.MAX_VALUE - a);
+        if (itemStack.isEmpty()) return 0;
+        String itemId = keyForInsert(itemStack, true);
+        return itemId == null ? 0 : canStorageItemAmount(itemId);
     }
 
     public boolean canStorageItem(String item) {
@@ -181,11 +183,9 @@ public abstract class ChestHandler implements ItemHandler {
      */
     public int addItem(ItemStack itemStack) {
         if (itemStack.isEmpty()) return 0;
-        String itemId = storageKey(itemStack);
+        String itemId = keyForInsert(itemStack, false);
+        if (itemId == null) return 0;
         int count = itemStack.getCount();
-
-        // 如果是新的带组件物品，保存完整组件快照
-        if (!prepareSnapshot(itemId, itemStack, false)) return 0;
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
@@ -242,10 +242,8 @@ public abstract class ChestHandler implements ItemHandler {
      */
     public void fillItemStack(ItemStack itemStack, int count) {
         if (itemStack.isEmpty() || count == 0) return;
-        String itemId = storageKey(itemStack);
-
-        // 如果是新的带组件物品，保存完整组件快照
-        if (count < 0 && !prepareSnapshot(itemId, itemStack, false)) return;
+        String itemId = count < 0 ? keyForInsert(itemStack, false) : storedKey(itemStack);
+        if (itemId == null) return;
         if (count > 0 && !ItemStack.isSameItemSameComponents(itemStack, buildStack(itemId))) return;
 
         if (storageItems.containsKey(itemId)) {
@@ -343,8 +341,8 @@ public abstract class ChestHandler implements ItemHandler {
 
     public void removeItem(ItemStack itemStack) {
         if (itemStack.isEmpty()) return;
-        String itemId = storageKey(itemStack);
-        if (!storageItems.containsKey(itemId)) return;
+        String itemId = storedKey(itemStack);
+        if (itemId == null || !storageItems.containsKey(itemId)) return;
         long storageCount = storageItems.get(itemId);
         if (itemStack.getCount() < storageCount) {
             setStoredAmount(itemId, storageCount - itemStack.getCount());
@@ -391,11 +389,9 @@ public abstract class ChestHandler implements ItemHandler {
     @Override
     public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) return stack;
-        String itemId = storageKey(stack);
+        String itemId = keyForInsert(stack, simulate);
+        if (itemId == null) return stack;
         ItemStack remainingStack = ItemStack.EMPTY;
-
-        // 如果是新的带组件物品，保存完整组件快照
-        if (!prepareSnapshot(itemId, stack, simulate)) return stack;
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
@@ -454,7 +450,7 @@ public abstract class ChestHandler implements ItemHandler {
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return !stack.isEmpty();
+        return canStorageAmount(stack) > 0;
     }
 
 }
