@@ -17,6 +17,7 @@ import committee.nova.mods.avaritia.init.registry.ModItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -30,6 +31,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
@@ -224,6 +226,17 @@ public class InfinityBucketScreen extends BaseContainerScreen<InfinityBucketMenu
         return index < rows.size() ? rows.get(index) : null;
     }
 
+    static List<FormattedCharSequence> tooltipLines(Font font, List<Component> tooltip, int screenWidth) {
+        // Keep wrapping stable as the pointer moves. One side always has half the
+        // viewport, including vanilla's 12 px pointer offset and 4 px border.
+        int maxWidth = Math.max(1, screenWidth / 2 - 16);
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        for (Component line : tooltip) {
+            lines.addAll(font.split(line, maxWidth));
+        }
+        return lines;
+    }
+
     private boolean insideList(double mouseX, double mouseY) {
         return PortableLayout.contains(listInput, mouseX, mouseY);
     }
@@ -235,7 +248,8 @@ public class InfinityBucketScreen extends BaseContainerScreen<InfinityBucketMenu
         if (!overlayOpen()) {
             Row row = hoveredRow(mouseX, mouseY);
             if (row != null) {
-                graphics.setComponentTooltipForNextFrame(font, active(row) ? row.activeTooltip : row.tooltip, mouseX, mouseY);
+                List<Component> tooltip = active(row) ? row.activeTooltip : row.tooltip;
+                graphics.setTooltipForNextFrame(font, tooltipLines(font, tooltip, width), mouseX, mouseY);
             }
         }
         contextMenu.render(graphics, font, mouseX, mouseY);
