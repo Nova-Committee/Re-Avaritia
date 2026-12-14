@@ -48,6 +48,7 @@ public class InfinityClockHandler {
     @SubscribeEvent
     public static void onServerTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (!level.tickRateManager().runsNormally()) return;
         Map<BlockPos, Integer> map = InfinityClockItem.acceleratedBlocks.get(level.dimension());
         if (map == null || map.isEmpty()) return;
 
