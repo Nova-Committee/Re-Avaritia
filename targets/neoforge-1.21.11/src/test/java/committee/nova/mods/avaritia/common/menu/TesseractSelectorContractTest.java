@@ -14,7 +14,7 @@ class TesseractSelectorContractTest {
     private static final Path GUARD = Path.of(
             "src/main/java/committee/nova/mods/avaritia/common/net/channel/ChannelPayloadGuard.java");
     private static final Path MANAGER = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/core/channel/ServerChannelManager.java");
+            "../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/core/channel/ServerChannelManager.java");
     private static final Path MENU = Path.of(
             "src/main/java/committee/nova/mods/avaritia/common/menu/TesseractChannelMenu.java");
     private static final Path MAIN_MENU = Path.of(

@@ -31,6 +31,11 @@ public class ServerChannel extends Channel {
         this.generation = generation;
     }
 
+    ServerChannel(StoredChannel stored) {
+        super(stored.data(), stored.extraEnergies());
+        this.generation = stored.generation();
+    }
+
     public String generation() {
         return generation;
     }

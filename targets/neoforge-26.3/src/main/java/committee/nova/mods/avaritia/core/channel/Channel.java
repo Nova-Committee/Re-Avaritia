@@ -52,11 +52,19 @@ public class Channel extends SnapshotJournal<Channel.Snapshot> {
     private final EnergyStorage energyStorage = new EnergyStorage();
     private String name = DEFAULT_NAME;
     private long energy;
+    // Opaque legacy balances occupy storage but are not accessible through the FE handler.
+    final Map<String, Long> extraEnergies;
 
     public Channel() {
+        extraEnergies = Map.of();
     }
 
     public Channel(Data data) {
+        this(data, Map.of());
+    }
+
+    Channel(Data data, Map<String, Long> extraEnergies) {
+        this.extraEnergies = Map.copyOf(extraEnergies);
         load(data);
     }
 
@@ -85,11 +93,11 @@ public class Channel extends SnapshotJournal<Channel.Snapshot> {
     }
 
     public final int variantCount() {
-        return items.size() + fluids.size() + (energy > 0 ? 1 : 0);
+        return items.size() + fluids.size() + extraEnergies.size() + (energy > 0 ? 1 : 0);
     }
 
     public final boolean isEmpty() {
-        return items.isEmpty() && fluids.isEmpty() && energy == 0;
+        return variantCount() == 0;
     }
 
     public boolean isRemoved() {
