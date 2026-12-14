@@ -12,6 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 
 /**
  * @Project: Avaritia
@@ -86,6 +87,12 @@ public class DummyChannelContainer extends SimpleContainer {
         return scrollTo;
     }
 
+    public void onFilterChanged() {
+        // Reset before rebuilding so scrollOffset never projects a page of the old results.
+        scrollTo = 0.0D;
+        refreshContainer(true);
+    }
+
     public void refreshContainer(boolean fullUpdate) {
         if (!this.menu.level.isClientSide()) return;
         if ((fullUpdate || this.menu.sortType >= 6) && !this.menu.LShifting) {
@@ -94,18 +101,19 @@ public class DummyChannelContainer extends SimpleContainer {
             // Custom energy keys count toward capacity but have no item icon or FE action.
             sortedEnergies.clear();
             if (this.menu.channel.getRealFEAmount() > 0) sortedEnergies.add("avaritia:forge_energy");
-            if (!this.menu.filter.isEmpty()) {
+            String filter = this.menu.filter.toLowerCase(Locale.ROOT);
+            if (!filter.isEmpty()) {
                 ArrayList<String> temp = new ArrayList<>();
                 ArrayList<String> temp1 = new ArrayList<>();
                 ArrayList<String> temp2 = new ArrayList<>();
-                char head = this.menu.filter.charAt(0);
+                char head = filter.charAt(0);
                 if (head == '*') {
-                    String s = this.menu.filter.substring(1);
+                    String s = filter.substring(1);
                     for (String itemName : sortedItems) if (itemName.contains(s)) temp.add(itemName);
                     for (String fluidName : sortedFluids) if (fluidName.contains(s)) temp1.add(fluidName);
                     for (String energyName : sortedEnergies) if (energyName.contains(s)) temp2.add(energyName);
                 } else if (head == '$') {
-                    String s = this.menu.filter.substring(1);
+                    String s = filter.substring(1);
                     for (String itemName : sortedItems) {
                         ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemName));
                         ArrayList<String> tags = new ArrayList<>();
@@ -120,26 +128,26 @@ public class DummyChannelContainer extends SimpleContainer {
                     }
                 } else {
                     for (String itemName : sortedItems) {
-                        if (itemName.contains(this.menu.filter)) temp.add(itemName);
+                        if (itemName.contains(filter)) temp.add(itemName);
                         else {
                             ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemName));
-                            if (itemStack.getDisplayName().getString().toLowerCase().contains(this.menu.filter))
+                            if (itemStack.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(filter))
                                 temp.add(itemName);
                         }
                     }
                     for (String fluidName : sortedFluids) {
-                        if (fluidName.contains(this.menu.filter)) temp1.add(fluidName);
+                        if (fluidName.contains(filter)) temp1.add(fluidName);
                         else {
                             FluidStack fluidStack = new FluidStack(StorageUtils.getFluid(fluidName), 1);
-                            if (fluidStack.getDisplayName().getString().toLowerCase().contains(this.menu.filter))
+                            if (fluidStack.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(filter))
                                 temp1.add(fluidName);
                         }
                     }
                     for (String energyName : sortedEnergies) {
-                        if (energyName.contains(this.menu.filter)) temp2.add(energyName);
+                        if (energyName.contains(filter)) temp2.add(energyName);
                         else {
                             ItemStack itemStack = new ItemStack(StorageUtils.getItem(energyName));
-                            if (itemStack.getDisplayName().getString().toLowerCase().contains(this.menu.filter))
+                            if (itemStack.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(filter))
                                 temp2.add(energyName);
                         }
                     }
