@@ -15,19 +15,16 @@ import java.util.UUID;
 /** Overworld SavedData for every persistent Tesseract channel. */
 public final class TesseractSavedData extends SavedData {
     public static final String NAME = "tesseract_channels";
-    private static final Codec<StoredChannel> STORED_CHANNEL_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ChannelInfo.CODEC.fieldOf("reference").forGetter(StoredChannel::reference),
-            Channel.DATA_CODEC.fieldOf("data").forGetter(StoredChannel::data),
-            Codec.STRING.optionalFieldOf("generation", "").forGetter(StoredChannel::generation)
-    ).apply(instance, StoredChannel::new));
     public static final Codec<TesseractSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            STORED_CHANNEL_CODEC.listOf().optionalFieldOf("channels", List.of()).forGetter(TesseractSavedData::storedChannels),
+            StoredChannel.CODEC.listOf().optionalFieldOf("channels", List.of()).forGetter(TesseractSavedData::storedChannels),
             Codec.BOOL.optionalFieldOf("legacy_imported", false).forGetter(TesseractSavedData::legacyImported)
     ).apply(instance, TesseractSavedData::new));
     public static final SavedDataType<TesseractSavedData> TYPE = new SavedDataType<>(
             Const.rl(NAME), TesseractSavedData::new, CODEC);
 
     private final Map<UUID, Map<Integer, ServerChannel>> channels = new HashMap<>();
+    // Rebuilt from the source directory for each world. Only completion is persisted.
+    final LegacyChannelImport legacyImport = new LegacyChannelImport();
     private boolean legacyImported;
 
     public TesseractSavedData() {
@@ -37,7 +34,7 @@ public final class TesseractSavedData extends SavedData {
         this.legacyImported = legacyImported;
         for (StoredChannel entry : stored) {
             channels.computeIfAbsent(entry.reference().owner(), ignored -> new HashMap<>())
-                    .put(entry.reference().id(), attach(new ServerChannel(entry.data(), entry.generation())));
+                    .put(entry.reference().id(), attach(new ServerChannel(entry)));
         }
     }
 
@@ -51,15 +48,24 @@ public final class TesseractSavedData extends SavedData {
     }
 
     public ServerChannel create(ChannelInfo reference, String name) {
-        return create(reference, new Channel.Data(name, List.of(), List.of(), 0), UUID.randomUUID().toString());
+        if (legacyImport.reserved(reference)) {
+            throw new IllegalArgumentException("Channel reserved for legacy import: " + reference);
+        }
+        return insert(new StoredChannel(reference, new Channel.Data(name, List.of(), List.of(), 0),
+                UUID.randomUUID().toString(), Map.of()));
     }
 
-    ServerChannel create(ChannelInfo reference, Channel.Data data, String generation) {
+    void importChannel(StoredChannel stored) {
+        insert(stored);
+    }
+
+    private ServerChannel insert(StoredChannel stored) {
+        ChannelInfo reference = stored.reference();
         Map<Integer, ServerChannel> owned = channels.computeIfAbsent(reference.owner(), ignored -> new HashMap<>());
         if (owned.containsKey(reference.id())) {
             throw new IllegalArgumentException("Channel already exists: " + reference);
         }
-        ServerChannel channel = attach(new ServerChannel(data, generation));
+        ServerChannel channel = attach(new ServerChannel(stored));
         owned.put(reference.id(), channel);
         setDirty();
         return channel;
@@ -67,13 +73,14 @@ public final class TesseractSavedData extends SavedData {
 
     public boolean remove(ChannelInfo reference) {
         Map<Integer, ServerChannel> owned = channels.get(reference.owner());
-        if (owned == null) {
+        if (owned == null || legacyImport.reserved(reference)) {
             return false;
         }
-        ServerChannel removed = owned.remove(reference.id());
-        if (removed == null) {
+        ServerChannel removed = owned.get(reference.id());
+        if (removed == null || !removed.isEmpty()) {
             return false;
         }
+        owned.remove(reference.id());
         removed.setRemoved();
         if (owned.isEmpty()) {
             channels.remove(reference.owner());
@@ -105,10 +112,7 @@ public final class TesseractSavedData extends SavedData {
     private List<StoredChannel> storedChannels() {
         List<StoredChannel> stored = new ArrayList<>();
         channels.forEach((owner, owned) -> owned.forEach((id, channel) ->
-                stored.add(new StoredChannel(new ChannelInfo(owner, id), channel.data(), channel.generation()))));
+                stored.add(new StoredChannel(new ChannelInfo(owner, id), channel))));
         return stored;
-    }
-
-    private record StoredChannel(ChannelInfo reference, Channel.Data data, String generation) {
     }
 }

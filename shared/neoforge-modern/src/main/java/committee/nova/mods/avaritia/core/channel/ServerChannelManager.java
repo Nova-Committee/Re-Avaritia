@@ -9,24 +9,12 @@ import committee.nova.mods.avaritia.init.config.ModConfig;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.Identifier;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -40,7 +28,7 @@ public final class ServerChannelManager {
     private ServerChannelManager(MinecraftServer server) {
         this.server = server;
         this.savedData = server.overworld().getDataStorage().computeIfAbsent(TesseractSavedData.TYPE);
-        importLegacyChannels();
+        savedData.legacyImport.run(server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract"), savedData);
     }
 
     public static @Nullable ServerChannelManager getInstance() {
@@ -116,6 +104,7 @@ public final class ServerChannelManager {
         for (int id = 0; id <= ChannelInfo.MAX_ID; id++) {
             if (!channels.containsKey(id)) {
                 ChannelInfo reference = new ChannelInfo(owner, id);
+                if (savedData.legacyImport.reserved(reference)) continue;
                 String name = Channel.normalizeName(requestedName);
                 savedData.create(reference, name);
                 sendAction(owner, ChannelAction.ADD, id, name);
@@ -202,84 +191,5 @@ public final class ServerChannelManager {
     private void releaseResources() {
         savedData.release();
         selectors.clear();
-    }
-
-    private void importLegacyChannels() {
-        if (savedData.legacyImported()) return;
-        Path root = server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract");
-        if (!Files.isDirectory(root)) {
-            savedData.markLegacyImported();
-            return;
-        }
-
-        try {
-            List<LegacyChannel> staged = new ArrayList<>();
-            try (var owners = Files.list(root)) {
-                for (Path ownerPath : owners.filter(Files::isDirectory).toList()) {
-                    UUID owner;
-                    try {
-                        owner = UUID.fromString(ownerPath.getFileName().toString());
-                    } catch (IllegalArgumentException ignored) {
-                        continue;
-                    }
-                    try (var files = Files.list(ownerPath)) {
-                        for (Path channelFile : files.filter(Files::isRegularFile).toList()) {
-                            String fileName = channelFile.getFileName().toString();
-                            if (!fileName.matches("^(0|[1-9][0-9]{0,3})\\.dat$")) continue;
-                            int id = Integer.parseInt(fileName.substring(0, fileName.length() - 4));
-                            staged.add(readLegacy(new ChannelInfo(owner, id), channelFile));
-                        }
-                    }
-                }
-            }
-
-            // Apply only after every legacy file decoded successfully. Existing
-            // SavedData wins, which also makes a retry after an interrupted save idempotent.
-            for (LegacyChannel legacy : staged) {
-                if (savedData.get(legacy.reference()).isRemoved()) {
-                    savedData.create(legacy.reference(), legacy.data(), legacy.generation());
-                }
-            }
-            savedData.markLegacyImported();
-            Const.LOGGER.info("Imported {} legacy Tesseract channels into SavedData", staged.size());
-        } catch (Exception exception) {
-            Const.LOGGER.error("Legacy Tesseract import failed; it will be retried and the source files were left untouched", exception);
-        }
-    }
-
-    private static LegacyChannel readLegacy(ChannelInfo reference, Path file) throws IOException {
-        CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
-        List<Channel.ItemEntry> items = new ArrayList<>();
-        for (var entry : root.getCompoundOrEmpty("items").entrySet()) {
-            long amount = root.getCompoundOrEmpty("items").getLongOr(entry.getKey(), 0);
-            if (amount <= 0) continue;
-            Identifier id = Identifier.tryParse(entry.getKey());
-            if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
-                throw new IOException("Unknown legacy item " + entry.getKey() + " in " + file);
-            }
-            ItemResource resource = ItemResource.of(BuiltInRegistries.ITEM.getValue(id));
-            if (!resource.isEmpty()) items.add(new Channel.ItemEntry(resource, amount));
-        }
-
-        List<Channel.FluidEntry> fluids = new ArrayList<>();
-        for (var entry : root.getCompoundOrEmpty("fluids").entrySet()) {
-            long amount = root.getCompoundOrEmpty("fluids").getLongOr(entry.getKey(), 0);
-            if (amount <= 0) continue;
-            Identifier id = Identifier.tryParse(entry.getKey());
-            if (id == null || !BuiltInRegistries.FLUID.containsKey(id)) {
-                throw new IOException("Unknown legacy fluid " + entry.getKey() + " in " + file);
-            }
-            FluidResource resource = FluidResource.of(BuiltInRegistries.FLUID.getValue(id));
-            if (!resource.isEmpty()) fluids.add(new Channel.FluidEntry(resource, amount));
-        }
-        long energy = root.getCompoundOrEmpty("energies").getLongOr("avaritia:forge_energy", 0);
-        if ((long) items.size() + fluids.size() + (energy > 0 ? 1 : 0) > Channel.MAX_VARIANTS) {
-            throw new IOException("Legacy channel exceeds supported variant count: " + file);
-        }
-        var data = new Channel.Data(root.getStringOr("name", Channel.DEFAULT_NAME), items, fluids, energy);
-        return new LegacyChannel(reference, data, root.getStringOr("generation", ""));
-    }
-
-    private record LegacyChannel(ChannelInfo reference, Channel.Data data, String generation) {
     }
 }
