@@ -36,6 +36,8 @@ public final class InfinityChestSavedData extends SavedData {
             Const.rl(NAME), InfinityChestSavedData::new, CODEC);
 
     private final Map<UUID, Map<UUID, ServerChestHandler>> channels = new HashMap<>();
+    // Rebuilt on each load from the preserved independent files, never encoded as inventory.
+    final PendingChestImports pendingImports = new PendingChestImports();
     private boolean legacyImported;
 
     public InfinityChestSavedData() {
@@ -50,28 +52,30 @@ public final class InfinityChestSavedData extends SavedData {
     }
 
     public ServerChestHandler getOrCreate(UUID owner, UUID channel) {
-        Map<UUID, ServerChestHandler> owned = channels.computeIfAbsent(owner, ignored -> new HashMap<>());
-        ServerChestHandler existing = owned.get(channel);
-        if (existing != null) {
-            return existing;
-        }
+        ServerChestHandler existing = get(owner, channel);
+        if (existing != null) return existing;
         ServerChestHandler created = attach(new ServerChestHandler());
-        owned.put(channel, created);
+        channels.computeIfAbsent(owner, ignored -> new HashMap<>()).put(channel, created);
         setDirty();
         return created;
     }
 
+    /** Null means a new channel can be created. Pending imports expose zero capacity to simulations. */
     public @Nullable ServerChestHandler get(UUID owner, UUID channel) {
         Map<UUID, ServerChestHandler> owned = channels.get(owner);
-        return owned == null ? null : owned.get(channel);
+        ServerChestHandler existing = owned == null ? null : owned.get(channel);
+        if (existing != null) return existing;
+        return pendingImports.blocksCreation(owner, channel) ? pendingImports.unavailable() : null;
     }
 
     public boolean contains(UUID owner, UUID channel) {
-        return get(owner, channel) != null;
+        Map<UUID, ServerChestHandler> owned = channels.get(owner);
+        return owned != null && owned.containsKey(channel);
     }
 
     /** 旧文件只导入到尚不存在的同名通道，避免重启后叠加重复。 */
     public boolean importIfAbsent(UUID owner, UUID channel, Collection<ChestHandler.StoredItem> items) {
+        if (pendingImports.blocksCreation(owner, channel)) return false;
         Map<UUID, ServerChestHandler> owned = channels.computeIfAbsent(owner, ignored -> new HashMap<>());
         if (owned.containsKey(channel)) {
             return false;
@@ -86,7 +90,7 @@ public final class InfinityChestSavedData extends SavedData {
     }
 
     public void markLegacyImported() {
-        if (!legacyImported) {
+        if (!legacyImported && pendingImports.isEmpty()) {
             legacyImported = true;
             setDirty();
         }
