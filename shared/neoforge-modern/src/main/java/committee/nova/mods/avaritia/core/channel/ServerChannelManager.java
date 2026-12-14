@@ -14,11 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,7 +28,7 @@ public final class ServerChannelManager {
     private ServerChannelManager(MinecraftServer server) {
         this.server = server;
         this.savedData = server.overworld().getDataStorage().computeIfAbsent(TesseractSavedData.TYPE);
-        importLegacyChannels();
+        savedData.legacyImport.run(server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract"), savedData);
     }
 
     public static @Nullable ServerChannelManager getInstance() {
@@ -108,6 +104,7 @@ public final class ServerChannelManager {
         for (int id = 0; id <= ChannelInfo.MAX_ID; id++) {
             if (!channels.containsKey(id)) {
                 ChannelInfo reference = new ChannelInfo(owner, id);
+                if (savedData.legacyImport.reserved(reference)) continue;
                 String name = Channel.normalizeName(requestedName);
                 savedData.create(reference, name);
                 sendAction(owner, ChannelAction.ADD, id, name);
@@ -194,48 +191,5 @@ public final class ServerChannelManager {
     private void releaseResources() {
         savedData.release();
         selectors.clear();
-    }
-
-    private void importLegacyChannels() {
-        if (savedData.legacyImported()) return;
-        Path root = server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract");
-        if (!Files.isDirectory(root)) {
-            savedData.markLegacyImported();
-            return;
-        }
-
-        try {
-            List<StoredChannel> staged = new ArrayList<>();
-            try (var owners = Files.list(root)) {
-                for (Path ownerPath : owners.filter(Files::isDirectory).toList()) {
-                    UUID owner;
-                    try {
-                        owner = UUID.fromString(ownerPath.getFileName().toString());
-                    } catch (IllegalArgumentException ignored) {
-                        continue;
-                    }
-                    try (var files = Files.list(ownerPath)) {
-                        for (Path channelFile : files.filter(Files::isRegularFile).toList()) {
-                            String fileName = channelFile.getFileName().toString();
-                            if (!fileName.matches("^(0|[1-9][0-9]{0,3})\\.dat$")) continue;
-                            int id = Integer.parseInt(fileName.substring(0, fileName.length() - 4));
-                            staged.add(LegacyChannelReader.read(new ChannelInfo(owner, id), channelFile));
-                        }
-                    }
-                }
-            }
-
-            // Apply only after every legacy file decoded successfully. Existing
-            // SavedData wins, which also makes a retry after an interrupted save idempotent.
-            for (StoredChannel legacy : staged) {
-                if (savedData.get(legacy.reference()).isRemoved()) {
-                    savedData.create(legacy);
-                }
-            }
-            savedData.markLegacyImported();
-            Const.LOGGER.info("Imported {} legacy Tesseract channels into SavedData", staged.size());
-        } catch (Exception exception) {
-            Const.LOGGER.error("Legacy Tesseract import failed; it will be retried and the source files were left untouched", exception);
-        }
     }
 }

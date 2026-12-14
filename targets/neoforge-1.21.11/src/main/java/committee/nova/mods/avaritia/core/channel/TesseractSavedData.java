@@ -23,6 +23,8 @@ public final class TesseractSavedData extends SavedData {
             Const.rl(NAME).getPath(), TesseractSavedData::new, CODEC);
 
     private final Map<UUID, Map<Integer, ServerChannel>> channels = new HashMap<>();
+    // Rebuilt from the source directory for each world. Only completion is persisted.
+    final LegacyChannelImport legacyImport = new LegacyChannelImport();
     private boolean legacyImported;
 
     public TesseractSavedData() {
@@ -46,11 +48,18 @@ public final class TesseractSavedData extends SavedData {
     }
 
     public ServerChannel create(ChannelInfo reference, String name) {
-        return create(new StoredChannel(reference, new Channel.Data(name, List.of(), List.of(), 0),
+        if (legacyImport.reserved(reference)) {
+            throw new IllegalArgumentException("Channel reserved for legacy import: " + reference);
+        }
+        return insert(new StoredChannel(reference, new Channel.Data(name, List.of(), List.of(), 0),
                 UUID.randomUUID().toString(), Map.of()));
     }
 
-    ServerChannel create(StoredChannel stored) {
+    void importChannel(StoredChannel stored) {
+        insert(stored);
+    }
+
+    private ServerChannel insert(StoredChannel stored) {
         ChannelInfo reference = stored.reference();
         Map<Integer, ServerChannel> owned = channels.computeIfAbsent(reference.owner(), ignored -> new HashMap<>());
         if (owned.containsKey(reference.id())) {
@@ -64,7 +73,7 @@ public final class TesseractSavedData extends SavedData {
 
     public boolean remove(ChannelInfo reference) {
         Map<Integer, ServerChannel> owned = channels.get(reference.owner());
-        if (owned == null) {
+        if (owned == null || legacyImport.reserved(reference)) {
             return false;
         }
         ServerChannel removed = owned.get(reference.id());
