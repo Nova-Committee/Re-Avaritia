@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.core.storage.StoredInventory;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ExtraCodecs;
 
 import java.util.Map;
 import java.util.Set;
@@ -15,7 +14,7 @@ record StoredChannel(ChannelInfo reference, Channel.Data data, String generation
             ChannelInfo.CODEC.fieldOf("reference").forGetter(StoredChannel::reference),
             Channel.DATA_CODEC.fieldOf("data").forGetter(StoredChannel::data),
             Codec.STRING.optionalFieldOf("generation", "").forGetter(StoredChannel::generation),
-            Codec.unboundedMap(Codec.STRING, ExtraCodecs.POSITIVE_LONG).optionalFieldOf("extra_energies", Map.of())
+            ExtraEnergyCodec.CODEC.optionalFieldOf("extra_energies", Map.of())
                     .forGetter(StoredChannel::extraEnergies)
     ).apply(instance, StoredChannel::new));
 
@@ -34,11 +33,6 @@ record StoredChannel(ChannelInfo reference, Channel.Data data, String generation
         StoredInventory.resources(data, "items");
         StoredInventory.resources(data, "fluids");
         if (data.contains("energy")) StoredInventory.integer(data.get("energy"), "energy", 0, Long.MAX_VALUE);
-        if (entry.contains("extra_energies")) {
-            for (var balance : entry.getCompound("extra_energies").orElseThrow().entrySet()) {
-                StoredInventory.integer(balance.getValue(), balance.getKey(), 1, Long.MAX_VALUE);
-            }
-        }
     }
 
     void checkCapacity() {
