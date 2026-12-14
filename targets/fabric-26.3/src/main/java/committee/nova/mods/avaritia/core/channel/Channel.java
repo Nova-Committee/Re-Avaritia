@@ -299,6 +299,7 @@ public abstract class Channel implements ItemHandler, FluidHandler, EnergyStorag
      * @return 成功进入的
      */
     public int addEnergy(int count) {
+        if (count <= 0) return 0;
         if (storageEnergies.containsKey("avaritia:forge_energy")) {
             long storageAmount = storageEnergies.get("avaritia:forge_energy");
             long remainingSpaces = Long.MAX_VALUE - storageAmount;
@@ -323,6 +324,7 @@ public abstract class Channel implements ItemHandler, FluidHandler, EnergyStorag
      * @return 成功进入的
      */
     public long addEnergy(long count) {
+        if (count <= 0) return 0L;
         if (storageEnergies.containsKey("avaritia:forge_energy")) {
             long storageAmount = storageEnergies.get("avaritia:forge_energy");
             long remainingSpaces = Long.MAX_VALUE - storageAmount;
@@ -347,6 +349,7 @@ public abstract class Channel implements ItemHandler, FluidHandler, EnergyStorag
      * @return 成功进入的
      */
     public long addEnergy(String energyId, long count) {
+        if (count <= 0) return 0L;
         if (storageEnergies.containsKey(energyId)) {
             long storageAmount = storageEnergies.get(energyId);
             long remainingSpaces = Long.MAX_VALUE - storageAmount;

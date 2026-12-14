@@ -10,6 +10,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -43,11 +44,16 @@ public class ServerChestHandler extends ChestHandler {
 
         if (dat.contains("items")) {
             CompoundTag items = dat.getCompound("items");
-            items.getAllKeys().forEach(itemId -> {
-                if (items.getLong(itemId) > 0 && ForgeRegistries.ITEMS.containsKey(new ResourceLocation(StorageUtils.getBaseItemId(itemId)))) {
-                    storageItems.put(itemId, items.getLong(itemId));
+            for (String itemId : items.getAllKeys()) {
+                long count = items.getLong(itemId);
+                if (count <= 0) continue;
+                ResourceLocation baseId = ResourceLocation.tryParse(StorageUtils.getBaseItemId(itemId));
+                var item = baseId == null ? null : ForgeRegistries.ITEMS.getValue(baseId);
+                if (item == null || item == Items.AIR) {
+                    throw new IllegalArgumentException("Unknown infinity chest item " + itemId);
                 }
-            });
+                storageItems.put(itemId, count);
+            }
         }
 
         // 加载NBT数据（如果有）

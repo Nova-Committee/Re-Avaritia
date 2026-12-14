@@ -2,6 +2,8 @@ package committee.nova.mods.avaritia.common.menu;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.common.slot.FakeSlot;
+import committee.nova.mods.avaritia.api.common.wrapper.ItemHandler;
+import committee.nova.mods.avaritia.core.io.StorageAccess;
 import committee.nova.mods.avaritia.common.net.chest.C2SInfinityChestActionPack;
 import committee.nova.mods.avaritia.common.tile.InfinityChestTile;
 import committee.nova.mods.avaritia.core.chest.ChestHandler;
@@ -226,23 +228,39 @@ public class InfinityChestMenu extends AbstractContainerMenu {
                 chest.fillItemStack(carried, -1);
                 return;
             }
-            AtomicBoolean canal = new AtomicBoolean(false);
-            committee.nova.mods.avaritia.core.io.StorageAccess.items(carried).ifPresent(iItemHandler -> {
-                int slots = iItemHandler.getSlots();
-                for (int i = 0; i < slots; i++) {
-                    ItemStack itemStack = iItemHandler.getStackInSlot(i);
-                    if (itemStack.isEmpty()) continue;
-                    int maxExtractAmount = chest.canStorageAmount(itemStack);
-                    itemStack = iItemHandler.extractItem(i, maxExtractAmount, false);
-                    if (itemStack.isEmpty()) continue;
-                    chest.addItem(itemStack);
-                    canal.set(true);
-                    break;
-                }
-            });
-            if (canal.get()) return;
-            chest.addItem(carried);
+            storeFromCarried(carried, false);
         }
+    }
+
+    private void storeFromCarried(ItemStack carried, boolean allSlots) {
+        ItemHandler source = StorageAccess.items(carried).orElse(null);
+        if (source == null) {
+            chest.addItem(carried);
+            return;
+        }
+        boolean handled = false;
+        for (int slot = 0; slot < source.getSlots(); slot++) {
+            ItemStack stack = source.getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            int capacity = chest.canStorageAmount(stack);
+            if (capacity == 0) {
+                // Leave both the rejected contents and their container in place.
+                handled = true;
+                continue;
+            }
+            ItemStack extracted = source.extractItem(slot, capacity, false);
+            if (extracted.isEmpty()) continue;
+            handled = true;
+            chest.addItem(extracted);
+            if (!extracted.isEmpty()) {
+                ItemStack remainder = source.insertItem(slot, extracted, false);
+                if (!remainder.isEmpty()) {
+                    player.getInventory().placeItemBackInInventory(remainder, net.minecraft.util.Prediction.PREDICTED);
+                }
+            }
+            if (!allSlots) break;
+        }
+        if (!handled) chest.addItem(carried);
     }
 
     public void onLeftShiftDummySlot(String id) {
@@ -251,14 +269,13 @@ public class InfinityChestMenu extends AbstractContainerMenu {
         if (carried.isEmpty()) {
             if (!chest.storageItems.containsKey(id)) return;
             ItemStack itemStack = chest.getItemTemplate(id, 1);
-            itemStack.setCount((int) Math.min(itemStack.getMaxStackSize(), chest.storageItems.get(id)));
-            int i = itemStack.getCount();
+            if (itemStack.isEmpty()) return;
+            int requested = (int) Math.min(itemStack.getMaxStackSize(), chest.storageItems.get(id));
+            itemStack.setCount(requested);
             moveItemStackTo(itemStack, 0, 36, false);
-            i = i - itemStack.getCount();
-            if (i > 0) {
-                itemStack.setCount(i);
-                chest.removeItem(itemStack);
-            }
+            // Identical stacks can have separate historical keys. Debit only the selected row.
+            int moved = requested - itemStack.getCount();
+            if (moved > 0) chest.removeItem(id, moved);
 
         } else {
             if (carried.getCount() > 1) {
@@ -310,21 +327,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
                 chest.fillItemStack(carried, -1);
                 return;
             }
-            AtomicBoolean canal = new AtomicBoolean(false);
-            committee.nova.mods.avaritia.core.io.StorageAccess.items(carried).ifPresent(iItemHandler -> {
-                int slots = iItemHandler.getSlots();
-                for (int i = 0; i < slots; i++) {
-                    ItemStack itemStack = iItemHandler.getStackInSlot(i);
-                    if (itemStack.isEmpty()) continue;
-                    int maxExtractAmount = chest.canStorageAmount(itemStack);
-                    itemStack = iItemHandler.extractItem(i, maxExtractAmount, false);
-                    if (itemStack.isEmpty()) continue;
-                    chest.addItem(itemStack);
-                    canal.set(true);
-                }
-            });
-            if (canal.get()) return;
-            chest.addItem(carried);
+            storeFromCarried(carried, true);
         }
     }
 

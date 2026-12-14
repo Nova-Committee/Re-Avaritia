@@ -6,10 +6,10 @@ import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Set;
@@ -40,38 +40,34 @@ public class ServerChestHandler extends ChestHandler {
         componentDataCache.clear();
         nbtDataCache.clear();
 
-        if (dat.contains("items")) {
-            CompoundTag items = dat.getCompoundOrEmpty("items");
-            items.keySet().forEach(itemId -> {
-                long count = items.getLongOr(itemId, 0L);
-                if (count > 0 && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(Identifier.parse(StorageUtils.getBaseItemId(itemId)))) {
-                    storageItems.put(itemId, count);
-                }
-            });
+        if (!(dat.get("items") instanceof CompoundTag items)) {
+            throw new IllegalArgumentException("Missing or malformed infinity chest items");
         }
-
-        // 加载完整组件快照（新格式）
-        if (dat.contains("components")) {
-            CompoundTag components = dat.getCompoundOrEmpty("components");
-            components.keySet().forEach(itemId -> {
-                if (components.get(itemId) instanceof CompoundTag snapshot) {
-                    componentDataCache.put(itemId, snapshot);
-                }
-            });
+        for (String id : items.keySet()) {
+            long count = items.getLongOr(id, 0L);
+            if (!(items.get(id) instanceof LongTag) || count <= 0) {
+                throw new IllegalArgumentException("Invalid infinity chest count for " + id);
+            }
+            if (StorageUtils.getItem(id) == Items.AIR) {
+                throw new IllegalArgumentException("Unknown infinity chest item " + id);
+            }
+            storageItems.put(id, count);
         }
-
-        // 加载旧版NBT数据（向后兼容旧存档，仅含 CUSTOM_DATA 的条目）
-        if (dat.contains("nbtData")) {
-            CompoundTag nbtData = dat.getCompoundOrEmpty("nbtData");
-            nbtData.keySet().forEach(itemId -> {
-                Tag nbtTag = nbtData.get(itemId);
-                if (nbtTag instanceof CompoundTag compoundTag && !componentDataCache.containsKey(itemId)) {
-                    nbtDataCache.put(itemId, compoundTag);
+        for (String field : List.of("components", "nbtData")) {
+            if (!dat.contains(field)) continue;
+            if (!(dat.get(field) instanceof CompoundTag entries)) {
+                throw new IllegalArgumentException("Malformed infinity chest " + field);
+            }
+            for (String id : entries.keySet()) {
+                if (!storageItems.containsKey(id) || id.indexOf('#') < 0 || componentDataCache.containsKey(id)
+                        || !(entries.get(id) instanceof CompoundTag data)) {
+                    throw new IllegalArgumentException("Invalid or conflicting " + field + " for " + id);
                 }
-            });
+                if (field.equals("components")) componentDataCache.put(id, data);
+                else nbtDataCache.put(id, data);
+            }
         }
-
-        updateItemKeys();
+        updateItemKeys(true);
     }
 
     public void addListener(ServerPlayer player, AbstractContainerMenu menu) {

@@ -64,6 +64,11 @@ public class NameCacheManager {
 
     public void onServerDown(MinecraftServer server) {
         this.save();
+        discard(server);
+    }
+
+    public static synchronized void discard(MinecraftServer server) {
+        if (instance == null || instance.server != server) return;
         instance = null;
     }
 

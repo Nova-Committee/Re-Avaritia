@@ -100,7 +100,7 @@ public class ServerChannel extends Channel {
         if (dat.contains("energies")) {
             CompoundTag energies = dat.getCompound("energies");
             energies.getAllKeys().forEach(energy -> {
-                if (energies.getLong(energy) > 0 && energy.equals("avaritia:forge_energy")) {
+                if (energies.getLong(energy) > 0) {
                     storageEnergies.put(energy, energies.getLong(energy));
                 }
             });

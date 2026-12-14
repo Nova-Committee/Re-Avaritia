@@ -1,14 +1,11 @@
 package committee.nova.mods.avaritia.core.chest;
 
 import com.mojang.serialization.Dynamic;
-import committee.nova.mods.avaritia.Const;
+import com.mojang.serialization.DynamicOps;
 import committee.nova.mods.avaritia.common.net.chest.ChannelState;
 import committee.nova.mods.avaritia.common.net.chest.S2CInfinityChestStatePack;
-import committee.nova.mods.avaritia.util.StorageUtils;
-import net.minecraft.SharedConstants;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import committee.nova.mods.avaritia.util.StorageViewers;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -17,10 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -34,12 +28,14 @@ import java.util.Set;
 
 public class ServerChestHandler extends ChestHandler {
     private static final int MINECRAFT_1_20_1_DATA_VERSION = 3465;
+    private static final Set<String> ITEM_FIELDS = Set.of("id", "realCount", "components");
     private final StorageViewers<ItemSuper> viewers = new StorageViewers<>(this::sendUpdate);
     private boolean dirtyForSave;
     @Nullable
     private MinecraftServer server;
     private boolean removed;
-    private boolean loadComplete = true;
+    @Nullable
+    private RuntimeException loadFailure;
 
     public ServerChestHandler() {
     }
@@ -62,71 +58,64 @@ public class ServerChestHandler extends ChestHandler {
 
     public void initialize(CompoundTag data) {
         storageItems.clear();
-        loadComplete = true;
-        if (data.contains("items", Tag.TAG_LIST)) {
-            loadCurrentItems(data.getList("items", Tag.TAG_COMPOUND));
-        } else if (data.contains("items", Tag.TAG_COMPOUND)) {
-            loadLegacyItems(data.getCompound("items"), data.getCompound("nbtData"));
+        loadFailure = null;
+        try {
+            DynamicOps<Tag> ops = server == null ? NbtOps.INSTANCE
+                    : server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+            if (data.get("items") instanceof ListTag items && data.size() == 1) {
+                loadCurrentItems(items, ops);
+            } else if (data.get("items") instanceof CompoundTag items
+                    && data.size() == (data.contains("nbtData", Tag.TAG_COMPOUND) ? 2 : 1)) {
+                loadLegacyItems(items, data.getCompound("nbtData"), ops);
+            } else {
+                throw new IllegalArgumentException("Invalid infinity chest items or nbtData structure");
+            }
+        } catch (RuntimeException failure) {
+            storageItems.clear();
+            loadFailure = failure;
         }
         updateItemKeys();
     }
 
-    private void loadCurrentItems(ListTag items) {
-        if (server == null) {
-            loadComplete = items.isEmpty();
-            return;
-        }
+    private void loadCurrentItems(ListTag items, DynamicOps<Tag> ops) {
         for (int index = 0; index < items.size(); index++) {
-            ItemSuper item = ItemSuper.fromTag(server.registryAccess(), items.getCompound(index));
-            if (item != null && item.getRealCount() > 0) {
-                storageItems.put(item, item.getRealCount());
-            } else if (item == null) {
-                loadComplete = false;
+            if (!(items.get(index) instanceof CompoundTag entry) || !ITEM_FIELDS.containsAll(entry.getAllKeys())
+                    || !entry.contains("realCount", Tag.TAG_LONG) || entry.getLong("realCount") <= 0) {
+                throw new IllegalArgumentException("Invalid fields or count at items[" + index + "]");
             }
+            ItemSuper item = ItemSuper.CODEC.parse(ops, entry).getOrThrow();
+            mergeLoadedItem(item);
         }
     }
 
-    private void loadLegacyItems(CompoundTag items, CompoundTag nbtData) {
-        for (String legacyKey : items.getAllKeys()) {
-            long count = items.getLong(legacyKey);
-            if (count <= 0) {
-                continue;
+    private void loadLegacyItems(CompoundTag items, CompoundTag nbtData, DynamicOps<Tag> ops) {
+        for (String key : nbtData.getAllKeys()) {
+            if (!items.contains(key) || !nbtData.contains(key, Tag.TAG_COMPOUND)) {
+                throw new IllegalArgumentException("Orphaned or malformed nbtData for " + key);
             }
-            ResourceLocation itemId = ResourceLocation.tryParse(getBaseItemId(legacyKey));
-            Item item = itemId == null ? Items.AIR : BuiltInRegistries.ITEM.get(itemId);
-            if (item == Items.AIR) {
-                Const.LOGGER.warn("Skipping unknown legacy infinity chest item {}", legacyKey);
-                loadComplete = false;
-                continue;
+        }
+        for (String key : items.getAllKeys()) {
+            if (!items.contains(key, Tag.TAG_LONG) || items.getLong(key) <= 0) {
+                throw new IllegalArgumentException("Invalid legacy count for " + key);
             }
-            CompoundTag legacyData = nbtData.contains(legacyKey, Tag.TAG_COMPOUND)
-                    ? nbtData.getCompound(legacyKey).copy() : new CompoundTag();
-            ItemStack stack = loadLegacyStack(itemId, item, legacyData);
-            storageItems.put(new ItemSuper(stack, count), count);
+            CompoundTag tag = nbtData.getCompound(key);
+            if (key.contains("#") && tag.isEmpty()) {
+                throw new IllegalArgumentException("Missing legacy nbtData for " + key);
+            }
+            ResourceLocation id = ResourceLocation.parse(getBaseItemId(key));
+            CompoundTag upgraded = upgradeLegacyStackTag(id, tag);
+            ItemStack stack = ItemStack.CODEC.parse(ops, upgraded).getOrThrow();
+            mergeLoadedItem(new ItemSuper(stack, items.getLong(key)));
         }
     }
 
-    private ItemStack loadLegacyStack(ResourceLocation itemId, Item fallbackItem, CompoundTag legacyData) {
-        if (server != null) {
-            try {
-                ItemStack upgraded = ItemStack.parseOptional(server.registryAccess(),
-                        upgradeLegacyStackTag(itemId, legacyData));
-                if (!upgraded.isEmpty()) {
-                    return upgraded;
-                }
-                loadComplete = false;
-                Const.LOGGER.error("Data fixer produced an empty legacy infinity chest item {}", itemId);
-            } catch (RuntimeException exception) {
-                loadComplete = false;
-                Const.LOGGER.error("Failed to upgrade legacy infinity chest item {}", itemId, exception);
-            }
+    private void mergeLoadedItem(ItemSuper item) {
+        // Different legacy keys can become the same item and components after the data fix.
+        try {
+            storageItems.merge(item, item.getRealCount(), Math::addExact);
+        } catch (ArithmeticException overflow) {
+            throw new IllegalArgumentException("Infinity chest count exceeds Long.MAX_VALUE for " + item, overflow);
         }
-
-        ItemStack fallback = new ItemStack(fallbackItem);
-        if (!legacyData.isEmpty()) {
-            fallback.set(DataComponents.CUSTOM_DATA, CustomData.of(legacyData));
-        }
-        return fallback;
     }
 
     static CompoundTag upgradeLegacyStackTag(ResourceLocation itemId, CompoundTag legacyData) {
@@ -193,6 +182,7 @@ public class ServerChestHandler extends ChestHandler {
     }
 
     public CompoundTag buildData() {
+        requireCompleteLoad();
         if (server == null) {
             throw new IllegalStateException("Cannot serialize an infinity chest handler without a server");
         }
@@ -214,6 +204,10 @@ public class ServerChestHandler extends ChestHandler {
     }
 
     public boolean isLoadComplete() {
-        return loadComplete;
+        return loadFailure == null;
+    }
+
+    void requireCompleteLoad() {
+        if (loadFailure != null) throw loadFailure;
     }
 }

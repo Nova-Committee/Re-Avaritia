@@ -15,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +34,6 @@ public final class ServerChestManager {
     private final MinecraftServer server;
     private final Path saveDataPath;
     private final Map<UUID, Map<UUID, ServerChestHandler>> chestList = new HashMap<>();
-    private boolean loadSuccess = true;
 
     private ServerChestManager(MinecraftServer server) {
         this.server = server;
@@ -55,6 +55,7 @@ public final class ServerChestManager {
                 if (current == null || current.server != server) {
                     if (current != null) {
                         current.release();
+                        instance = null;
                     }
                     current = new ServerChestManager(server);
                     instance = current;
@@ -69,6 +70,7 @@ public final class ServerChestManager {
         synchronized (ServerChestManager.class) {
             if (instance != null) {
                 instance.release();
+                instance = null;
             }
             instance = new ServerChestManager(event.getServer());
         }
@@ -84,9 +86,19 @@ public final class ServerChestManager {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        ServerChestManager current = instance;
+        var current = instance;
         if (current != null && current.server == event.getServer()) {
             current.save();
+            current.release();
+            instance = null;
+        }
+    }
+
+    // Startup failure skips the ordinary stopping event. Never save a partially started world.
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        var current = instance;
+        if (current != null && current.server == event.getServer()) {
             current.release();
             instance = null;
         }
@@ -97,13 +109,12 @@ public final class ServerChestManager {
             Files.createDirectories(saveDataPath);
             try (var owners = Files.list(saveDataPath)) {
                 owners.filter(Files::isDirectory)
-                        .filter(path -> path.getFileName().toString().matches(StorageUtils.UUID_REGEX))
+                        .filter(path -> path.getFileName().toString().matches(StorageUtils.OWNER_DIRECTORY_REGEX))
                         .forEach(this::loadOwner);
             }
             Const.LOGGER.debug("Loaded {} infinity chest owner directories", chestList.size());
-        } catch (Exception exception) {
-            loadSuccess = false;
-            Const.LOGGER.error("Failed to load infinity chest data; saving is disabled for this run", exception);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to load infinity chest data from " + saveDataPath, exception);
         }
     }
 
@@ -127,19 +138,15 @@ public final class ServerChestManager {
         try {
             CompoundTag data = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
             ServerChestHandler channel = new ServerChestHandler(server, data);
+            channel.requireCompleteLoad();
             channels.put(channelId, channel);
-            if (!channel.isLoadComplete()) {
-                loadSuccess = false;
-                Const.LOGGER.error("Infinity chest channel {} contains unavailable items; saving is disabled for this run", channelPath);
-            }
             Const.LOGGER.debug("Loaded infinity chest channel {}", channelPath);
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException exception) {
             throw new RuntimeException("Failed to load infinity chest channel " + channelPath, exception);
         }
     }
 
     private void save() {
-        if (!loadSuccess) return;
         chestList.forEach((owner, channels) -> channels.forEach((id, channel) -> {
             if (!channel.isDirtyForSave()) return;
             Path path = saveDataPath.resolve(owner.toString()).resolve(id + ".dat");
@@ -173,9 +180,6 @@ public final class ServerChestManager {
     }
 
     public boolean tryRemoveChest(ServerPlayer player, UUID channelId) {
-        if (!loadSuccess) {
-            return false;
-        }
         Map<UUID, ServerChestHandler> channels = chestList.get(player.getUUID());
         if (channels == null) {
             return false;

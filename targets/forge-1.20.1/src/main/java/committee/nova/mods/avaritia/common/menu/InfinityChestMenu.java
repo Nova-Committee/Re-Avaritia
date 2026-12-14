@@ -248,14 +248,13 @@ public class InfinityChestMenu extends AbstractContainerMenu {
         if (carried.isEmpty()) {
             if (!chest.storageItems.containsKey(id)) return;
             ItemStack itemStack = chest.getItemStack(id);
-            itemStack.setCount((int) Math.min(itemStack.getMaxStackSize(), chest.storageItems.get(id)));
-            int i = itemStack.getCount();
+            if (itemStack.isEmpty()) return;
+            int requested = (int) Math.min(itemStack.getMaxStackSize(), chest.storageItems.get(id));
+            itemStack.setCount(requested);
             moveItemStackTo(itemStack, 0, CONTAINER_SLOT_START, false);
-            i = i - itemStack.getCount();
-            if (i > 0) {
-                itemStack.setCount(i);
-                chest.removeItem(itemStack);
-            }
+            // Identical stacks can have separate historical keys. Debit only the selected row.
+            int moved = requested - itemStack.getCount();
+            if (moved > 0) chest.removeItem(id, moved);
 
         } else {
             if (carried.getCount() > 1) {

@@ -11,8 +11,10 @@ import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,7 +76,12 @@ public class ServerChannelManager {
 
     public void onServerDown(MinecraftServer server) {
         this.save(server);
-        channelSelector.clear();
+        discard(server);
+    }
+
+    public static synchronized void discard(MinecraftServer server) {
+        if (instance == null || instance.server != server) return;
+        instance.channelSelector.clear();
         instance = null;
     }
 
@@ -85,31 +92,53 @@ public class ServerChannelManager {
 
     private void load() {
         this.saveDataPath = new File(server.getWorldPath(LevelResource.ROOT).toFile(), "data/avaritia/tesseract");
+        File source = saveDataPath;
         try {
             if (!saveDataPath.exists()) saveDataPath.mkdirs();
             File[] channelDirs = saveDataPath.listFiles(pathname -> pathname.isDirectory() && pathname.getName()
-                    .matches(StorageUtils.UUID_REGEX));
-            if (channelDirs != null) {
-                for (File dir : channelDirs) {
-                    UUID player = UUID.fromString(dir.getName());
-                    File[] channels = dir.listFiles(pathname -> pathname.isFile() && pathname.getName().matches("^(0|[1-9][0-9]{0,3})\\.dat$"));
-                    if (channels == null) continue;
-                    HashMap<Integer, ServerChannel> playerChannels = new HashMap<>();
-                    for (File channelFile : channels) {
-                        CompoundTag channelDat = NbtIo.readCompressed(channelFile.toPath(), NbtAccounter.unlimitedHeap());
-                        int channelID = Integer.parseInt(channelFile.getName().substring(0, channelFile.getName().length() - 4));
-                        ServerChannel channel = new ServerChannel(channelDat);
-                        playerChannels.put(channelID, channel);
-                        Const.LOGGER.debug(Component.translatable("info.avaritia.channel.load_success", dir.getName(), channelID, channel.getName()).getString());
-                    }
-                    channelList.put(player, playerChannels);
+                    .matches(StorageUtils.OWNER_DIRECTORY_REGEX));
+            if (channelDirs == null) throw new IOException("Cannot list storage owners in " + saveDataPath);
+            for (File dir : channelDirs) {
+                UUID player = UUID.fromString(dir.getName());
+                File[] channels = dir.listFiles(pathname -> pathname.isFile() && pathname.getName().matches("^(0|[1-9][0-9]{0,3})\\.dat$"));
+                if (channels == null) throw new IOException("Cannot list storage files in " + dir);
+                HashMap<Integer, ServerChannel> playerChannels = new HashMap<>();
+                for (File channelFile : channels) {
+                    source = channelFile;
+                    CompoundTag channelDat = NbtIo.readCompressed(channelFile.toPath(), NbtAccounter.unlimitedHeap());
+                    int channelID = Integer.parseInt(channelFile.getName().substring(0, channelFile.getName().length() - 4));
+                    ServerChannel channel = new ServerChannel(channelDat);
+                    requireCompleteChannel(channelDat, channel.saveData());
+                    playerChannels.put(channelID, channel);
+                    Const.LOGGER.debug(Component.translatable("info.avaritia.channel.load_success", dir.getName(), channelID, channel.getName()).getString());
                 }
+                channelList.put(player, playerChannels);
             }
             Const.LOGGER.debug(Component.translatable("info.avaritia.channel.load_finish").getString());
 
         } catch (Exception e) {
             loadSuccess = false;
-            throw new RuntimeException("在加载数据的时候出错了！ 本次游戏将不会保存数据！", e);
+            throw new IllegalStateException("Failed to load storage from " + source, e);
+        }
+    }
+
+    // Missing fields use the reader's defaults. Every field actually on disk must survive a save.
+    static void requireCompleteChannel(CompoundTag source, CompoundTag encoded) throws IOException {
+        for (String field : source.keySet()) {
+            var original = source.get(field);
+            var restored = encoded.get(field);
+            if (field.equals("generation") && restored == null && StringTag.valueOf("").equals(original)) continue;
+            if (original.equals(restored)) continue;
+            if (original instanceof CompoundTag entries && restored instanceof CompoundTag saved) {
+                for (String id : entries.keySet()) {
+                    if (entries.get(id).equals(saved.get(id))) continue;
+                    if (!(entries.get(id) instanceof LongTag) || entries.getLongOr(id, 0L) <= 0) {
+                        throw new IOException("Expected a positive long for channel " + field + " entry " + id);
+                    }
+                    throw new IOException("Unavailable channel " + field + " entry " + id);
+                }
+            }
+            throw new IOException("Cannot preserve channel field " + field);
         }
     }
 

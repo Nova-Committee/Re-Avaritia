@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.core.io;
 
 import committee.nova.mods.avaritia.api.common.wrapper.ItemHandler;
 import committee.nova.mods.avaritia.api.common.wrapper.ModifiableItemHandler;
+import committee.nova.mods.avaritia.core.chest.ChestHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +37,10 @@ public interface NativeInventory extends WorldlyContainer, ItemStorageProvider {
                 else if (difference < 0) handler.extractItem(slot, -difference, false);
             } else {
                 if (stack.isEmpty() && !previous.isEmpty()) handler.extractItem(slot, previous.getCount(), false);
-                if (!stack.isEmpty()) handler.insertItem(slot, stack, false);
+                if (!stack.isEmpty()) {
+                    ItemStack remainder = handler.insertItem(slot, stack, false);
+                    if (handler instanceof ChestHandler && remainder.getCount() == stack.getCount()) return;
+                }
             }
         }
         setChanged();

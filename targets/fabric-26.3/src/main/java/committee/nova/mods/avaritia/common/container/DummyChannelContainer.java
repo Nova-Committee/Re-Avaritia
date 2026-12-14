@@ -91,7 +91,9 @@ public class DummyChannelContainer extends SimpleContainer {
         if ((fullUpdate || this.menu.sortType >= 6) && !this.menu.LShifting) {
             sortedItems = new ArrayList<>(this.menu.channel.storageItems.keySet());
             sortedFluids = new ArrayList<>(this.menu.channel.storageFluids.keySet());
-            sortedEnergies = new ArrayList<>(this.menu.channel.storageEnergies.keySet());
+            // Custom energy keys count toward capacity but have no item icon or FE action.
+            sortedEnergies.clear();
+            if (this.menu.channel.getRealFEAmount() > 0) sortedEnergies.add("avaritia:forge_energy");
             if (!this.menu.filter.isEmpty()) {
                 ArrayList<String> temp = new ArrayList<>();
                 ArrayList<String> temp1 = new ArrayList<>();

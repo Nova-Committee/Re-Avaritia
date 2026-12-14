@@ -10,8 +10,10 @@ import committee.nova.mods.avaritia.util.AtomicStorageFile;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +24,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -44,7 +47,6 @@ public final class ServerChannelManager {
     private final Path saveDataPath;
     private final Map<UUID, Map<Integer, ServerChannel>> channelList = new HashMap<>();
     private final Map<UUID, UUID> channelSelectors = new HashMap<>();
-    private boolean loadSuccess = true;
 
     private ServerChannelManager(MinecraftServer server) {
         this.server = server;
@@ -65,6 +67,7 @@ public final class ServerChannelManager {
                 if (current == null || current.server != server) {
                     if (current != null) {
                         current.release();
+                        instance = null;
                     }
                     current = new ServerChannelManager(server);
                     instance = current;
@@ -79,6 +82,7 @@ public final class ServerChannelManager {
         synchronized (ServerChannelManager.class) {
             if (instance != null) {
                 instance.release();
+                instance = null;
             }
             instance = new ServerChannelManager(event.getServer());
         }
@@ -94,9 +98,19 @@ public final class ServerChannelManager {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        ServerChannelManager current = instance;
+        var current = instance;
         if (current != null && current.server == event.getServer()) {
             current.save();
+            current.release();
+            instance = null;
+        }
+    }
+
+    // Startup failure skips the ordinary stopping event. Never save a partially started world.
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        var current = instance;
+        if (current != null && current.server == event.getServer()) {
             current.release();
             instance = null;
         }
@@ -121,12 +135,11 @@ public final class ServerChannelManager {
             Files.createDirectories(saveDataPath);
             try (var owners = Files.list(saveDataPath)) {
                 owners.filter(Files::isDirectory)
-                        .filter(path -> path.getFileName().toString().matches(StorageUtils.UUID_REGEX))
+                        .filter(path -> path.getFileName().toString().matches(StorageUtils.OWNER_DIRECTORY_REGEX))
                         .forEach(this::loadOwner);
             }
-        } catch (Exception exception) {
-            loadSuccess = false;
-            Const.LOGGER.error("Failed to load Tesseract channels; saving is disabled for this run", exception);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to load Tesseract channels from " + saveDataPath, exception);
         }
     }
 
@@ -149,18 +162,35 @@ public final class ServerChannelManager {
         try {
             CompoundTag data = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
             ServerChannel channel = new ServerChannel(data);
+            requireCompleteChannel(data, channel.saveData());
+            if (!channel.isLoadComplete()) throw new IOException("Incomplete storage data in " + channelPath);
             channels.put(channelId, channel);
-            if (!channel.isLoadComplete()) {
-                loadSuccess = false;
-                Const.LOGGER.error("Tesseract channel {} contains unavailable registry entries; saving is disabled for this run", channelPath);
-            }
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException exception) {
             throw new RuntimeException("Failed to load Tesseract channel " + channelPath, exception);
         }
     }
 
+    // Missing fields use the reader's defaults. Every field actually on disk must survive a save.
+    static void requireCompleteChannel(CompoundTag source, CompoundTag encoded) throws IOException {
+        for (String field : source.getAllKeys()) {
+            var original = source.get(field);
+            var restored = encoded.get(field);
+            if (field.equals("generation") && restored == null && StringTag.valueOf("").equals(original)) continue;
+            if (original.equals(restored)) continue;
+            if (original instanceof CompoundTag entries && restored instanceof CompoundTag saved) {
+                for (String id : entries.getAllKeys()) {
+                    if (entries.get(id).equals(saved.get(id))) continue;
+                    if (!(entries.get(id) instanceof LongTag) || entries.getLong(id) <= 0) {
+                        throw new IOException("Expected a positive long for channel " + field + " entry " + id);
+                    }
+                    throw new IOException("Unavailable channel " + field + " entry " + id);
+                }
+            }
+            throw new IOException("Cannot preserve channel field " + field);
+        }
+    }
+
     private void save() {
-        if (!loadSuccess) return;
         channelList.forEach((owner, channels) -> channels.forEach((id, channel) -> {
             if (!channel.isDirtyForSave()) return;
             Path path = saveDataPath.resolve(owner.toString()).resolve(id + ".dat");
@@ -230,9 +260,6 @@ public final class ServerChannelManager {
     }
 
     public boolean tryRemoveChannel(UUID owner, int channelId) {
-        if (!loadSuccess) {
-            return false;
-        }
         Map<Integer, ServerChannel> channels = channelList.get(owner);
         if (channels == null) {
             return false;

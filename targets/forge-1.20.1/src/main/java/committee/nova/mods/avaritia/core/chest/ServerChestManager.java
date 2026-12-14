@@ -12,6 +12,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -78,44 +79,60 @@ public class ServerChestManager {
 
     @SubscribeEvent
     public void onServerDown(ServerStoppingEvent event) {
-        this.save(event.getServer());
+        if (event.getServer() != server) return;
+        this.save(server);
+        release();
+    }
+
+    // Startup failure skips the ordinary stopping event.
+    @SubscribeEvent
+    public void onServerStopped(ServerStoppedEvent event) {
+        if (event.getServer() == server) release();
+    }
+
+    private void release() {
         MinecraftForge.EVENT_BUS.unregister(this);
-        instance = null;
+        if (instance == this) instance = null;
     }
 
     private ServerChestManager(MinecraftServer server) {
         this.server = server;
-        MinecraftForge.EVENT_BUS.register(this);
         this.load();
+        MinecraftForge.EVENT_BUS.register(this);
     }
 
     private void load() {
         this.saveDataPath = new File(server.getWorldPath(LevelResource.ROOT).toFile(), "data/avaritia/infinity_chest");
+        File source = saveDataPath;
         try {
             if (!saveDataPath.exists()) saveDataPath.mkdirs();
             File[] channelDirs = saveDataPath.listFiles(pathname -> pathname.isDirectory() && pathname.getName()
-                    .matches(StorageUtils.UUID_REGEX));
-            if (channelDirs != null) {
-                for (File dir : channelDirs) {
-                    UUID player = UUID.fromString(dir.getName());
-                    File[] channels = dir.listFiles(pathname -> pathname.isFile() && pathname.getName().matches("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.dat$"));
-                    if (channels == null) continue;
-                    HashMap<UUID, ServerChestHandler> playerChannels = new HashMap<>();
-                    for (File channelFile : channels) {
-                        UUID channelID = UUID.fromString(channelFile.getName().substring(0, channelFile.getName().lastIndexOf(".")));
-                        CompoundTag channelDat = NbtIo.readCompressed(channelFile);
-                        ServerChestHandler channel = new ServerChestHandler(channelDat);
-                        playerChannels.put(channelID, channel);
-                        Const.LOGGER.debug(Component.translatable("info.avaritia.infinity_chest.load_success", dir.getName(), channelID, "").getString());
+                    .matches(StorageUtils.OWNER_DIRECTORY_REGEX));
+            if (channelDirs == null) throw new IOException("Cannot list storage owners in " + saveDataPath);
+            for (File dir : channelDirs) {
+                UUID player = UUID.fromString(dir.getName());
+                File[] channels = dir.listFiles(pathname -> pathname.isFile() && pathname.getName().matches("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.dat$"));
+                if (channels == null) throw new IOException("Cannot list storage files in " + dir);
+                boolean newlyRecognized = !dir.getName().matches(StorageUtils.UUID_REGEX);
+                HashMap<UUID, ServerChestHandler> playerChannels = new HashMap<>();
+                for (File channelFile : channels) {
+                    source = channelFile;
+                    UUID channelID = UUID.fromString(channelFile.getName().substring(0, channelFile.getName().lastIndexOf(".")));
+                    CompoundTag channelDat = NbtIo.readCompressed(channelFile);
+                    ServerChestHandler channel = new ServerChestHandler(channelDat);
+                    if (newlyRecognized && !StorageUtils.preservesStorage(channelDat, channel.buildData())) {
+                        throw new IOException("Incomplete storage data in " + channelFile);
                     }
-                    chestList.put(player, playerChannels);
+                    playerChannels.put(channelID, channel);
+                    Const.LOGGER.debug(Component.translatable("info.avaritia.infinity_chest.load_success", dir.getName(), channelID, "").getString());
                 }
+                chestList.put(player, playerChannels);
             }
             Const.LOGGER.debug(Component.translatable("info.avaritia.infinity_chest.load_finish").getString());
 
         } catch (Exception e) {
             loadSuccess = false;
-            throw new RuntimeException("在加载数据的时候出错了！ 本次游戏将不会保存数据！", e);
+            throw new IllegalStateException("Failed to load storage from " + source, e);
         }
     }
 
