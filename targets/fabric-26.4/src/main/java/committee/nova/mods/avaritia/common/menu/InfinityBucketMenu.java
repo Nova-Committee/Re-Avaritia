@@ -90,8 +90,10 @@ public class InfinityBucketMenu extends BaseMenu {
         };
     }
 
-    private static Slot lockedOffhandSyncSlot(Inventory inventory) {
-        return new Slot(inventory, OFFHAND_INVENTORY_SLOT, 0, 0, Slot.Section.CONTAINER) {
+    static Slot lockedOffhandSyncSlot(Inventory inventory) {
+        // SlotGroup includes inactive slots in its hitbox. Keep this slot beside
+        // the inventory so the group cannot intercept the tabs or search field.
+        return new Slot(inventory, OFFHAND_INVENTORY_SLOT, 0, PLAYER_INV_Y, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPickup(@NotNull Player player) {
                 return false;
