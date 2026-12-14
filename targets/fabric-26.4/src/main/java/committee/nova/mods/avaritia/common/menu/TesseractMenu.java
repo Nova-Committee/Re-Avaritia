@@ -1327,7 +1327,7 @@ public class TesseractMenu extends AbstractContainerMenu {
         itemNeed.forEach((s, integer) -> {
             ItemStack itemStack = channel.takeItem(s, integer);
             if (itemStack.isEmpty()) return;
-            savePushToInventory(itemStack);
+            TesseractOutput.distribute(itemStack, itemStack.getCount(), this::pushToInventory);
         });
     }
 
@@ -1343,8 +1343,7 @@ public class TesseractMenu extends AbstractContainerMenu {
             int count = resultItem.getCount() * doCraft(resultItem, maxTry);
             long notInCount = count - channel.addItem(StorageUtils.getItemId(resultItem.getItem()), count);
             if (notInCount > 0) {
-                resultItem.setCount((int) notInCount);
-                pushToInventory(resultItem);
+                TesseractOutput.distribute(resultItem, (int) notInCount, this::pushToInventory);
             }
         }
     }
@@ -1373,8 +1372,7 @@ public class TesseractMenu extends AbstractContainerMenu {
             int maxTry = Integer.min(maxTry1, maxTry2);
 
             int count = resultItem.getCount() * doCraft(resultItem, maxTry);
-            resultItem.setCount(count);
-            savePushToInventory(resultItem);
+            TesseractOutput.distribute(resultItem, count, this::pushToInventory);
         }
     }
 
@@ -1388,8 +1386,7 @@ public class TesseractMenu extends AbstractContainerMenu {
             int maxTry = max % resultItem.getCount() > 0 ? max / resultItem.getCount() + 1 : max / resultItem.getCount();
 
             int count = resultItem.getCount() * doCraft(resultItem, maxTry);
-            resultItem.setCount(count);
-            player.drop(resultItem, false, Prediction.SERVER_ONLY);
+            TesseractOutput.distribute(resultItem, count, stack -> player.drop(stack, false, Prediction.SERVER_ONLY));
         }
     }
 
@@ -1612,17 +1609,6 @@ public class TesseractMenu extends AbstractContainerMenu {
         moveItemStackTo(itemStack, PLAYER_START, PLAYER_END - 9, false);
         if (!itemStack.isEmpty()) moveItemStackTo(itemStack, PLAYER_END - 9, PLAYER_END, false);
         if (!itemStack.isEmpty()) player.drop(itemStack, false, Prediction.SERVER_ONLY);
-    }
-
-    private void savePushToInventory(ItemStack itemStack) {
-        int loops = itemStack.getCount() / itemStack.getMaxStackSize();
-        for (int i = 0; i < loops; i++) {
-            ItemStack newStack = itemStack.copy();
-            newStack.setCount(itemStack.getMaxStackSize());
-            itemStack.setCount(itemStack.getCount() - itemStack.getMaxStackSize());
-            pushToInventory(newStack);
-        }
-        if (itemStack.getCount() > 0) pushToInventory(itemStack);
     }
 
     private void fillStackFromInventory(ItemStack stack) {
