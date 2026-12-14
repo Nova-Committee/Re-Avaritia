@@ -1,15 +1,59 @@
 package committee.nova.mods.avaritia.core.channel;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChannelLoadTest {
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    void preservesOpaqueEnergyKeysWithoutConvertingThemToFE() throws IOException {
+        ServerChannel original = new ServerChannel();
+        long large = 9_007_199_254_740_993L;
+        assertEquals(large, original.addEnergy("legacy.RF", large));
+        assertEquals(Long.MAX_VALUE, original.addEnergy("other:energy", Long.MAX_VALUE));
+        CompoundTag saved = original.saveData();
+        ServerChannel loaded = new ServerChannel(saved);
+        ServerChannelManager.requireCompleteChannel(saved, loaded.saveData());
+        assertEquals(2, loaded.getChannelSize());
+        assertEquals(0, loaded.addEnergy("other:energy", 1L));
+        assertEquals(0, loaded.extractEnergy(1, false));
+        assertFalse(loaded.isDirtyForSave());
+        assertEquals(17, loaded.receiveEnergy(17, false));
+        assertEquals(17, loaded.extractEnergy(20, false));
+        assertEquals(saved, loaded.saveData());
+        loaded.removeEnergy("legacy.RF", 3L);
+        assertEquals(large - 3, loaded.getRealEnergyAmount("legacy.RF"));
+        assertEquals(0, loaded.getRealFEAmount());
+    }
+
+    @Test
+    void rejectsNonpositiveEnergyWithoutCreatingEntriesOrMarkingDirty() {
+        ServerChannel channel = new ServerChannel();
+        for (int amount : new int[]{0, -1}) {
+            assertEquals(0, channel.addEnergy(amount));
+            assertEquals(0L, channel.addEnergy((long) amount));
+            assertEquals(0L, channel.addEnergy("legacy.RF", amount));
+        }
+        assertTrue(channel.isEmpty());
+        assertFalse(channel.isDirtyForSave());
+    }
+
     @Test
     void acceptsOmittedFieldsAndEmptyGeneration() throws IOException {
         CompoundTag source = new CompoundTag();
