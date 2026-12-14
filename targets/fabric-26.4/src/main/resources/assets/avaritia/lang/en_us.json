@@ -531,6 +531,7 @@
     "tooltip.avaritia.matter_cluster.counter":  "%s / %s items",
     "tooltip.avaritia.matter_cluster.desc":  "Use to deconstruct.",
     "gui.avaritia.compressor.pending": "Queued %s",
+    "gui.avaritia.neutron_compressor.material_count": "Materials: %s / %s",
     "tooltip.avaritia.compressor_return.take": "Use to take one stack. Any excess stays here.",
     "tooltip.avaritia.compressor_return.deposit": "Use on a compressor to fill its available input space.",
     "tooltip.avaritia.matter_cluster.desc2":  "Hold SHIFT for contents.",
