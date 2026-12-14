@@ -7,44 +7,12 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "A": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:ultimate_chemical_tank"
-        }
-      ]
-    },
-    "B": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:dynamic_tank"
-        }
-      ]
-    },
-    "C": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:structural_glass"
-        }
-      ]
-    },
-    "D": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "mekanism:dynamic_valve"
-        }
-      ]
-    },
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "S": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "A": "mekanism:ultimate_chemical_tank",
+    "B": "mekanism:dynamic_tank",
+    "C": "mekanism:structural_glass",
+    "D": "mekanism:dynamic_valve",
+    "I": "avaritia:infinity_ingot",
+    "S": "avaritia:infinity_catalyst"
   },
   "pattern": [
     "   B B   ",

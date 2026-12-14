@@ -16,6 +16,22 @@ class AvaritiaCompatRecipeProviderTest {
     private static final Path RECIPE_DIR = Path.of("src/generated/resources/data/avaritia/recipe");
 
     @Test
+    void conditionalTableIngredientsKeepSingleItemsAndTagsDistinct() throws IOException {
+        JsonObject cell = read("ae2_creative_energy_cell");
+        assertEquals("ae2", cell.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("modid").getAsString());
+        assertEquals(4, cell.get("tier").getAsInt());
+        assertEquals("ae2:creative_energy_cell", cell.getAsJsonObject("result").get("id").getAsString());
+        assertEquals(JsonParser.parseString("""
+                {"A":"ae2:vibration_chamber", "B":"ae2:calculation_processor", "C":"avaritia:infinity_ingot",
+                 "D":"ae2:cell_component_256k", "X":"ae2:singularity", "Y":"ae2:dense_energy_cell"}
+                """), cell.get("key"));
+        assertEquals("storagedrawers:drawers", read("creative_storage_upgrade").getAsJsonObject("key")
+                .getAsJsonObject("D").get("tag").getAsString());
+        assertEquals("refinedstorage:controller", read("rs_creative_controller").getAsJsonObject("key")
+                .getAsJsonObject("F").get("tag").getAsString());
+    }
+
+    @Test
     void recentOptionalRecipesKeepTheirModConditionsAndOutputs() throws IOException {
         Map<String, String> expected = Map.of(
                 "botania_mana_tablet", "botania:mana_tablet",

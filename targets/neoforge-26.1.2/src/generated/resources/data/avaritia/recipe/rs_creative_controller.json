@@ -7,36 +7,11 @@
   ],
   "type": "avaritia:shaped_table",
   "key": {
-    "A": {
-      "item": "avaritia:infinity_catalyst"
-    },
-    "B": {
-      "item": "avaritia:neutron_ingot"
-    },
-    "C": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "refinedstorage:advanced_processor"
-        }
-      ]
-    },
-    "D": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "refinedstorage:4096b_fluid_storage_part"
-        }
-      ]
-    },
-    "E": {
-      "type": "neoforge:compound",
-      "ingredients": [
-        {
-          "item": "refinedstorage:64k_storage_part"
-        }
-      ]
-    },
+    "A": "avaritia:infinity_catalyst",
+    "B": "avaritia:neutron_ingot",
+    "C": "refinedstorage:advanced_processor",
+    "D": "refinedstorage:4096b_fluid_storage_part",
+    "E": "refinedstorage:64k_storage_part",
     "F": {
       "tag": "refinedstorage:controller"
     }
