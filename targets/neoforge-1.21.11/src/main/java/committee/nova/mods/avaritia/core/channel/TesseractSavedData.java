@@ -3,7 +3,9 @@ package committee.nova.mods.avaritia.core.channel;
 import committee.nova.mods.avaritia.Const;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.world.level.saveddata.SavedData;
+import committee.nova.mods.avaritia.core.storage.GuardedSavedData;
+import committee.nova.mods.avaritia.core.storage.StoredInventory;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.ArrayList;
@@ -13,14 +15,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Overworld SavedData for every persistent Tesseract channel. */
-public final class TesseractSavedData extends SavedData {
+public final class TesseractSavedData extends GuardedSavedData {
     public static final String NAME = "tesseract_channels";
-    public static final Codec<TesseractSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final Codec<TesseractSavedData> CODEC = guarded(RecordCodecBuilder.create(instance -> instance.group(
             StoredChannel.CODEC.listOf().optionalFieldOf("channels", List.of()).forGetter(TesseractSavedData::storedChannels),
             Codec.BOOL.optionalFieldOf("legacy_imported", false).forGetter(TesseractSavedData::legacyImported)
-    ).apply(instance, TesseractSavedData::new));
+    ).apply(instance, TesseractSavedData::new)), root -> StoredInventory.channels(root, StoredChannel::checkTag));
     public static final SavedDataType<TesseractSavedData> TYPE = new SavedDataType<>(
-            Const.rl(NAME).getPath(), TesseractSavedData::new, CODEC);
+            Const.rl(NAME).getPath(), TesseractSavedData::new, level -> CODEC);
 
     private final Map<UUID, Map<Integer, ServerChannel>> channels = new HashMap<>();
     // Rebuilt from the source directory for each world. Only completion is persisted.
@@ -30,11 +32,18 @@ public final class TesseractSavedData extends SavedData {
     public TesseractSavedData() {
     }
 
+    private TesseractSavedData(ServerLevel level) {
+        super(dataDirectory(level).resolve(NAME + ".dat"));
+    }
+
     private TesseractSavedData(List<StoredChannel> stored, boolean legacyImported) {
         this.legacyImported = legacyImported;
         for (StoredChannel entry : stored) {
-            channels.computeIfAbsent(entry.reference().owner(), ignored -> new HashMap<>())
-                    .put(entry.reference().id(), attach(new ServerChannel(entry)));
+            var ref = entry.reference();
+            var owned = channels.computeIfAbsent(ref.owner(), ignored -> new HashMap<>());
+            if (owned.containsKey(ref.id())) throw new IllegalArgumentException("Duplicate channel " + ref);
+            entry.checkCapacity();
+            owned.put(ref.id(), attach(new ServerChannel(entry)));
         }
     }
 
@@ -60,6 +69,7 @@ public final class TesseractSavedData extends SavedData {
     }
 
     private ServerChannel insert(StoredChannel stored) {
+        if (isUnavailable()) throw new IllegalStateException("Tesseract storage is unavailable");
         ChannelInfo reference = stored.reference();
         Map<Integer, ServerChannel> owned = channels.computeIfAbsent(reference.owner(), ignored -> new HashMap<>());
         if (owned.containsKey(reference.id())) {
@@ -94,7 +104,7 @@ public final class TesseractSavedData extends SavedData {
     }
 
     public void markLegacyImported() {
-        if (!legacyImported) {
+        if (!isUnavailable() && !legacyImported) {
             legacyImported = true;
             setDirty();
         }
