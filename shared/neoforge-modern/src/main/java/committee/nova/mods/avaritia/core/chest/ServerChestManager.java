@@ -107,13 +107,8 @@ public final class ServerChestManager {
                 }
                 try {
                     CompoundTag tag = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
-                    var decoded = ServerChestHandler.readLegacyData(server, tag);
-                    if (decoded.isEmpty()) {
-                        Const.LOGGER.error("Legacy infinity chest channel {} cannot be imported losslessly", channelPath);
-                        complete = false;
-                        continue;
-                    }
-                    savedData.importIfAbsent(owner, channel, decoded.get());
+                    var decoded = LegacyChestReader.read(server, tag);
+                    savedData.importIfAbsent(owner, channel, decoded);
                     Const.LOGGER.info("Imported legacy infinity chest channel {}", channelPath);
                 } catch (Exception exception) {
                     Const.LOGGER.error("Failed to import legacy infinity chest channel {}", channelPath, exception);
