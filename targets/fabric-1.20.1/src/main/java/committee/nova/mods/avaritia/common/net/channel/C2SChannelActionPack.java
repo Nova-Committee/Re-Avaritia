@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.common.net.channel;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.menu.ChannelEnergyAction;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,7 +47,9 @@ public class C2SChannelActionPack {
             ServerPlayer player = context.get().getSender();
             if (player == null) return;
             if (!(player.containerMenu instanceof TesseractMenu)) return;
-            if (actionId < 0 || actionId > 9 || (!type.equals("item") && !type.equals("fluid"))
+            if (type.equals("energy")) {
+                if (player.isSpectator() || !ChannelEnergyAction.supports(id, actionId)) return;
+            } else if (actionId < 0 || actionId > 9 || (!type.equals("item") && !type.equals("fluid"))
                     || net.minecraft.resources.ResourceLocation.tryParse(committee.nova.mods.avaritia.util.StorageUtils.getBaseItemId(id)) == null) return;
             if (player.containerMenu.containerId != containerId) return;
             if (!player.containerMenu.stillValid(player)) {
