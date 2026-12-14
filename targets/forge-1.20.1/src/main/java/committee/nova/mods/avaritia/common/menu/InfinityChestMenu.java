@@ -47,6 +47,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
 
     public final UUID owner;
     public boolean locked;
+    private ChestLockData lockData;
     public String filter;
     public byte sortType;
     public UUID channelID;
@@ -107,6 +108,14 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     }
 
 
+    public boolean subscribeToLock() {
+        if (lockData != null || owner.equals(player.getUUID())) return false;
+        lockData = new ChestLockData(chestTile, owner, channelID, locked,
+                () -> player.containerMenu == this && player.level() == level, value -> locked = value);
+        addDataSlot(lockData);
+        return true;
+    }
+
     private void addSlots(Player player, Inventory playerInv) {
         //???0~8
         for (int l = 0; l < 9; ++l) {
@@ -135,6 +144,9 @@ public class InfinityChestMenu extends AbstractContainerMenu {
             }
             case 1 -> nextSort();
             case 2 -> reverseSort();
+            case ChestLockData.SUBSCRIBE -> {
+                return pPlayer == player && player.containerMenu == this && subscribeToLock();
+            }
         }
         return pId < 3;
     }
