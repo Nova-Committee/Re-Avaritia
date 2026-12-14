@@ -136,6 +136,13 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal, c
         return Localizable.of("block.avaritia.tesseract").build();
     }
 
+    /** The lock indicator must not clear a binding or update capabilities. */
+    public ServerChannel peekChannel() {
+        ServerChannelManager manager = ServerChannelManager.getInstance();
+        return manager == null || channelOwner == null ? NullChannel.INSTANCE
+                : manager.getBoundChannel(channelOwner, channelID, channelGeneration);
+    }
+
     private void bindChannel() {
         if (level == null || level.isClientSide()) return;
         ServerChannelManager manager = ServerChannelManager.getInstance();

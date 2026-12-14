@@ -68,12 +68,13 @@ public class TesseractMenu extends AbstractContainerMenu {
     private byte sortType;
     private byte viewType;
     private boolean locked;
+    private TesseractLock lockIcon;
     private boolean craftingMode;
 
     private final ContainerData terminalData = new ContainerData() {
         @Override public int get(int index) {
             return switch (index) {
-                case 0 -> locked ? 1 : 0;
+                case 0 -> (lockIcon == null ? locked : lockIcon.current()) ? 1 : 0;
                 case 1 -> craftingMode ? 1 : 0;
                 case 2 -> sortType;
                 case 3 -> viewType;
@@ -83,7 +84,10 @@ public class TesseractMenu extends AbstractContainerMenu {
 
         @Override public void set(int index, int value) {
             switch (index) {
-                case 0 -> locked = value != 0;
+                case 0 -> {
+                    locked = value != 0;
+                    return; // A lock update does not change the projected inventory or its scroll position.
+                }
                 case 1 -> craftingMode = value != 0;
                 case 2 -> sortType = sanitizeSort((byte) value);
                 case 3 -> viewType = sanitizeView((byte) value);
@@ -151,6 +155,7 @@ public class TesseractMenu extends AbstractContainerMenu {
 
         observedChannel = inventory.player instanceof ServerPlayer && tile != null ? tile.getChannel() : NullChannel.INSTANCE;
         if (inventory.player instanceof ServerPlayer serverPlayer && tile != null) {
+            lockIcon = TesseractLock.watch(this, player, tile, owner, observedChannel, locked);
             channel().addListener(serverPlayer, this);
             refresh(channel().data());
         } else {

@@ -77,8 +77,9 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
         UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.craftingMode), () -> CRAFTING_ICON_TEXTURE_Y,
                 this::toggleCraftingMode, null), "tesseract.crafting");
+        if (minecraft.gameMode != null && menu.subscribeToLock()) sendMenuButton(TesseractMenu.LOCK_UPDATES);
         Button lockButton = UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
-                () -> toggleTextureX(menu.locked), () -> LOCK_ICON_TEXTURE_Y,
+                () -> toggleTextureX(menu.lockIconState()), () -> LOCK_ICON_TEXTURE_Y,
                 this::toggleLock, null), "tesseract.lock");
         ownerTooltip = new TesseractOwnerTooltip(lockButton, menu.owner,
                 profile -> profile.getId(), profile -> profile.getName());
