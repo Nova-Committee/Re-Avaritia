@@ -51,7 +51,7 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
 
     @Override
     protected void updateSlotWidgets() {
-        // AbstractContainerScreen.init calls this before subInit. Decide the origin only here.
+        // AbstractContainerScreen.init calls this once per screen rebuild.
         layout = forHeight(height);
         leftPos = (width - imageWidth + 4) / 2;
         topPos = (height - layout.height()) / 2;
@@ -59,6 +59,8 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         craftingBackground = layout.background(true);
         inventoryLabelX = layout.compact() ? 6 : layout.inventoryX();
         inventoryLabelY = layout.compact() ? 188 : 190;
+        // getChildAt stops at the first hit. SlotGroup also covers the gaps between its slots.
+        addTerminalControls();
         List<SlotWidget> widgets = new ArrayList<>(menu.slots.size());
         for (Slot slot : menu.slots) widgets.add(new TerminalSlot(slot));
         setSlotWidgets(widgets);
@@ -69,8 +71,7 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         return x < leftPos || y < topPos || x >= leftPos + imageWidth || y >= topPos + layout.height();
     }
 
-    @Override
-    protected void subInit() {
+    private void addTerminalControls() {
         craftingButtons.clear();
         search = new EditBox(font, leftPos + SEARCH_X, topPos + SEARCH_Y, SEARCH_WIDTH, SEARCH_HEIGHT,
                 Component.translatable("gui.avaritia.search"));
@@ -203,10 +204,12 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
             int x = getX() + 1;
             int y = getY() + 1;
             if (entry.kind() == DummyChannelContainer.Kind.FLUID) {
-                FluidModel model = minecraft.getModelManager().getFluidStateModelSet()
-                        .get(entry.fluid().getFluid().defaultFluidState());
+                var state = entry.fluid().getFluid().defaultFluidState();
+                FluidModel model = minecraft.getModelManager().getFluidStateModelSet().get(state);
                 TextureAtlasSprite sprite = model.stillMaterial().sprite();
-                graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16);
+                var tint = model.tintSource();
+                int color = tint == null ? -1 : tint.color(state.createLegacyBlock()) | 0xFF000000;
+                graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16, color);
             } else if (entry.kind() != DummyChannelContainer.Kind.EMPTY) {
                 graphics.item(entry.item(), x, y);
                 graphics.itemDecorations(TesseractScreen.this.font, entry.item(), x, y);
