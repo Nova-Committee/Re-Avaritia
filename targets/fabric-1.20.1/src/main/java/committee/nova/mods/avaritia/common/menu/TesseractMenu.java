@@ -750,22 +750,22 @@ public class TesseractMenu extends AbstractContainerMenu {
     private void addSlots(Player player, Inventory playerInv) {
         //快捷栏0~8
         for (int l = 0; l < 9; ++l) {
-            this.addSlot(new Slot(playerInv, l, 23 + l * 17, 274));
+            this.addSlot(new Slot(playerInv, l, 23 + l * 17, 256));
         }
 
         //背包9~35
         for (int k = 0; k < 3; ++k) {
             for (int i1 = 0; i1 < 9; ++i1) {
-                this.addSlot(new Slot(playerInv, i1 + k * 9 + 9, 23 + i1 * 17, 211 + k * 17));
+                this.addSlot(new Slot(playerInv, i1 + k * 9 + 9, 23 + i1 * 17, 204 + k * 17));
             }
         }
 
         //护甲36~40
-        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.HEAD, 39, 7, 139));
-        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.CHEST, 38, 7, 156));
-        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.LEGS, 37, 58, 139));
-        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.FEET, 36, 58, 156));
-        this.addSlot(new Slot(playerInv, 40, 7, 173) {
+        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.HEAD, 39, 7, 136));
+        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.CHEST, 38, 7, 153));
+        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.LEGS, 37, 58, 136));
+        this.addSlot(getArmorSlot(player, playerInv, EquipmentSlot.FEET, 36, 58, 153));
+        this.addSlot(new Slot(playerInv, 40, 7, 170) {
             @Override
             public boolean isActive() {
                 return craftingMode;
@@ -775,7 +775,7 @@ public class TesseractMenu extends AbstractContainerMenu {
         //合成格41~50
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 3; ++j) {
-                this.addSlot(new Slot(this.craftSlots, j + i * 3, 92 + j * 17, 139 + i * 17) {
+                this.addSlot(new Slot(this.craftSlots, j + i * 3, 92 + j * 17, 136 + i * 17) {
                     @Override
                     public boolean isActive() {
                         return craftingMode;
@@ -783,7 +783,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                 });
             }
         }
-        this.addSlot(new ResultSlot(player, this.craftSlots, this.resultSlots, 0, 161, 156) {
+        this.addSlot(new ResultSlot(player, this.craftSlots, this.resultSlots, 0, 161, 153) {
             @Override
             public boolean isActive() {
                 return craftingMode;
@@ -868,6 +868,8 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     private void applySlotClick(int pSlotId, int pButton, ClickType pClickType, Player pPlayer) {
+        if (pSlotId >= 0 && (pSlotId >= slots.size() || !slots.get(pSlotId).isActive())) return;
+        if (pClickType == ClickType.SWAP && (pButton == panelItemSlotIndex || pSlotId == 40 && pButton == 40)) return;
         if (pSlotId >= 51) {
             //仅客户端能触发
             String[] object;
@@ -974,10 +976,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public @NotNull ItemStack quickMoveStack(Player player, int slotId) {
-        //empty由于退出调用的奇怪循环
+        if (slotId < 0 || slotId >= 51 || slotId == panelItemSlotIndex) return ItemStack.EMPTY;
         ItemStack itemStack = ItemStack.EMPTY;
         Slot slot = this.slots.get(slotId);
-        if (slot.hasItem()) {
+        if (slot.isActive() && slot.mayPickup(player) && slot.hasItem()) {
             ItemStack movingStack = slot.getItem();
             itemStack = movingStack.copy();
             if (slotId >= 0 && slotId <= 35) {
@@ -995,8 +997,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
                 slot.onQuickCraft(movingStack, itemStack);
-            } else if (slotId >= 41 && slotId <= 49) {
-                //正常情况不会运行这里，因为上面已经拦下来了。
+            } else if (slotId >= 36 && slotId <= 49) {
                 if (!this.moveItemStackTo(movingStack, 0, 36, false)) {
                     return ItemStack.EMPTY;
                 }
@@ -1022,7 +1023,13 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean canTakeItemForPickAll(ItemStack itemStack, Slot slot) {
-        return slot.index <= 49;
+        return slot.index != panelItemSlotIndex && slot.isActive()
+                && (slot.index < 36 || slot.index >= 41 && slot.index < 50);
+    }
+
+    @Override
+    public boolean canDragTo(Slot slot) {
+        return slot.index != panelItemSlotIndex && slot.isActive() && super.canDragTo(slot);
     }
 
     @Override
