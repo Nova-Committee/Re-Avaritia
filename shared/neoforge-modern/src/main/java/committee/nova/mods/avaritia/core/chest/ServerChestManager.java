@@ -10,8 +10,10 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -65,66 +67,67 @@ public final class ServerChestManager {
             return;
         }
         Path root = server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/infinity_chest");
-        if (!Files.isDirectory(root)) {
+        if (Files.notExists(root)) {
             savedData.markLegacyImported();
             return;
         }
 
-        boolean complete = true;
         try (var owners = Files.list(root)) {
-            for (Path ownerPath : owners.filter(Files::isDirectory).toList()) {
+            for (Path ownerPath : owners.toList()) {
                 UUID owner;
                 try {
                     owner = UUID.fromString(ownerPath.getFileName().toString());
                 } catch (IllegalArgumentException ignored) {
                     continue;
                 }
-                complete &= importOwner(owner, ownerPath);
+                importOwner(owner, ownerPath);
             }
-        } catch (IOException exception) {
+        } catch (IOException | UncheckedIOException exception) {
+            savedData.pendingImports.reserveAll();
             Const.LOGGER.error("Failed to enumerate legacy infinity chest data at {}", root, exception);
-            complete = false;
         }
 
-        if (complete) {
+        if (savedData.pendingImports.isEmpty()) {
             savedData.markLegacyImported();
         } else {
             Const.LOGGER.warn("Legacy infinity chest import remains pending; source files were left untouched");
         }
     }
 
-    private boolean importOwner(UUID owner, Path ownerPath) {
-        boolean complete = true;
+    private void importOwner(UUID owner, Path ownerPath) {
+        int existing = 0;
         try (var files = Files.list(ownerPath)) {
-            for (Path channelPath : files.filter(Files::isRegularFile).toList()) {
+            for (Path channelPath : files.toList()) {
                 var matcher = CHANNEL_FILE.matcher(channelPath.getFileName().toString());
-                if (!matcher.matches()) {
-                    continue;
-                }
+                if (!matcher.matches()) continue;
                 UUID channel = UUID.fromString(matcher.group(1));
                 if (savedData.contains(owner, channel)) {
+                    // The modern chest may already have legitimate transactions, even if empty.
+                    existing++;
                     continue;
                 }
                 try {
-                    CompoundTag tag = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
-                    var decoded = ServerChestHandler.readLegacyData(server, tag);
-                    if (decoded.isEmpty()) {
-                        Const.LOGGER.error("Legacy infinity chest channel {} cannot be imported losslessly", channelPath);
-                        complete = false;
-                        continue;
+                    if (!Files.readAttributes(channelPath, BasicFileAttributes.class).isRegularFile()) {
+                        throw new IOException("Expected a regular chest file");
                     }
-                    savedData.importIfAbsent(owner, channel, decoded.get());
-                    Const.LOGGER.info("Imported legacy infinity chest channel {}", channelPath);
+                    CompoundTag tag = NbtIo.readCompressed(channelPath, NbtAccounter.unlimitedHeap());
+                    var decoded = LegacyChestReader.read(server, tag);
+                    if (savedData.importIfAbsent(owner, channel, decoded)) {
+                        Const.LOGGER.info("Imported legacy infinity chest channel {}", channelPath);
+                    }
                 } catch (Exception exception) {
+                    savedData.pendingImports.reserve(owner, channel);
                     Const.LOGGER.error("Failed to import legacy infinity chest channel {}", channelPath, exception);
-                    complete = false;
                 }
             }
-        } catch (IOException exception) {
+        } catch (IOException | UncheckedIOException exception) {
+            savedData.pendingImports.reserveOwner(owner);
             Const.LOGGER.error("Failed to enumerate legacy infinity chest owner directory {}", ownerPath, exception);
-            return false;
         }
-        return complete;
+        if (existing > 0) {
+            Const.LOGGER.warn("Kept {} existing infinity chests instead of reimporting files from {}. "
+                    + "Check historical inventory discrepancies manually.", existing, ownerPath);
+        }
     }
 
     private void releaseResources() {
