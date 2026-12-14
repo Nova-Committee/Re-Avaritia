@@ -320,6 +320,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     public void onLeftClickDummySlot(String type, String id) {
+        if (type.equals("energy")) {
+            ChannelEnergyAction.transfer(this, id, Action.LEFT_CLICK_DUMMY_SLOT);
+            return;
+        }
         ItemStack carried = getCarried();
         if (carried.isEmpty()) {
             if (id.equals("minecraft:air")) return;
@@ -381,15 +385,6 @@ public class TesseractMenu extends AbstractContainerMenu {
                         }
                         canal.set(true);
                     });
-                else if (type.equals("energy") && id.equals("avaritia:forge_energy"))
-                    committee.nova.mods.avaritia.core.io.StorageAccess.energy(carried).ifPresent(iEnergyStorage -> {
-                        if (!iEnergyStorage.canReceive() || channel.getFEAmount() == 0) return;
-                        int maxInputAmount = Math.min(1000000, channel.getFEAmount());
-                        int receiveEnergy = iEnergyStorage.receiveEnergy(maxInputAmount, false);
-                        if (receiveEnergy == 0) return;
-                        channel.removeEnergy((long) receiveEnergy);
-                        canal.set(true);
-                    });
                 else if (type.equals("item"))
                     committee.nova.mods.avaritia.core.io.StorageAccess.items(carried).ifPresent(iItemHandler -> {
                         if (!channel.storageItems.containsKey(id)) return;
@@ -427,6 +422,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     public void onRightClickDummySlot(String type, String id) {
+        if (type.equals("energy")) {
+            ChannelEnergyAction.transfer(this, id, Action.Right_CLICK_DUMMY_SLOT);
+            return;
+        }
         ItemStack carried = getCarried();
         if (carried.isEmpty()) {
             if (id.equals("minecraft:air")) return;
@@ -518,6 +517,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     public void onLeftShiftDummySlot(String type, String id) {
+        if (type.equals("energy")) {
+            ChannelEnergyAction.transfer(this, id, Action.LEFT_SHIFT_DUMMY_SLOT);
+            return;
+        }
         if (id.equals("minecraft:air")) return;
         ItemStack carried = getCarried();
         if (carried.isEmpty()) {
@@ -610,24 +613,6 @@ public class TesseractMenu extends AbstractContainerMenu {
                             return;
                         }
                     });
-                    //但电不需要防败家，因为不缺嘿嘿嘿。
-                else if (type.equals("energy") && id.equals("avaritia:forge_energy"))
-                    committee.nova.mods.avaritia.core.io.StorageAccess.energy(carried).ifPresent(iEnergyStorage -> {
-                        if (!iEnergyStorage.canReceive() || channel.getFEAmount() == 0) return;
-                        int maxInputAmount = channel.getFEAmount();
-                        int markAmount = maxInputAmount;
-                        for (int i = 0; i < 1024; i++) {
-                            int receiveEnergy = iEnergyStorage.receiveEnergy(maxInputAmount, false);
-                            if (receiveEnergy == 0) break;
-                            maxInputAmount -= receiveEnergy;
-                            if (maxInputAmount == 0) break;
-                        }
-                        markAmount -= maxInputAmount;
-                        if (markAmount > 0) {
-                            channel.removeEnergy((long) markAmount);
-                            canal.set(true);
-                        }
-                    });
                 else if (type.equals("item"))
                     committee.nova.mods.avaritia.core.io.StorageAccess.items(carried).ifPresent(iItemHandler -> {
                         if (!channel.storageItems.containsKey(id)) return;
@@ -659,6 +644,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     public void onRightShiftDummySlot(String type, String id) {
+        if (type.equals("energy")) {
+            ChannelEnergyAction.transfer(this, id, Action.Right_SHIFT_DUMMY_SLOT);
+            return;
+        }
         ItemStack carried = getCarried();
         if (carried.isEmpty()) {
             if (id.equals("minecraft:air")) return;
@@ -808,12 +797,14 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     public void onLeftDragDummySlot(String type, String id) {
+        if (type.equals("energy")) return;
         ItemStack carried = getCarried();
         if (carried.isEmpty()) return;
         channel.addItem(carried);
     }
 
     public void onRightDragDummySlot(String type, String id) {
+        if (type.equals("energy")) return;
         ItemStack carried = getCarried();
         if (carried.isEmpty()) return;
         channel.fillItemStack(carried, -1);
@@ -824,11 +815,11 @@ public class TesseractMenu extends AbstractContainerMenu {
         switch (type) {
             case "item" -> channel.addItem(id, Long.max(channel.getRealItemAmount(id), 64L));
             case "fluid" -> channel.addFluid(id, Long.max(channel.getRealFluidAmount(id), 1000L));
-            case "energy" -> channel.addEnergy(id, Long.max(channel.getRealEnergyAmount(id), 1000L));
         }
     }
 
     public void onDragCloneDummySlot(String type, String id) {
+        if (type.equals("energy")) return;
         ItemStack carried = getCarried();
         if (carried.isEmpty() || !player.isCreative()) return;
         ItemStack itemStack = carried.copy();
@@ -918,6 +909,13 @@ public class TesseractMenu extends AbstractContainerMenu {
             if (pSlotId - CHANNEL_START < dummyChannelContainer.viewingObject.size())
                 object = dummyChannelContainer.viewingObject.get(pSlotId - CHANNEL_START);
             else object = new String[]{"item", "minecraft:air"};
+
+            if (object[0].equals("energy")) {
+                if (pContainerInput == ContainerInput.PICKUP || pContainerInput == ContainerInput.QUICK_MOVE) {
+                    ChannelEnergyAction.request(this, object, pButton, pContainerInput == ContainerInput.QUICK_MOVE);
+                }
+                return;
+            }
 
             switch (pButton) {
                 case 0 -> {

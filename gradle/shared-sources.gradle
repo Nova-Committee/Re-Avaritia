@@ -3,6 +3,9 @@ def targetManifest = rootProject.layout.projectDirectory.file('gradle/targets.ts
 def target = providers.fileContents(targetManifest).asText.get().readLines()
         .collect { it.split('\t') }.find { it[0] == project.name }
 sourceSets.test.java.srcDir(shared.dir('common/src/test/java'))
+if ('fabric' in target[4].split(',')) {
+    sourceSets.test.java.srcDir(shared.dir('fabric/src/test/java'))
+}
 if ('neoforge-modern' in target[4].split(',')) {
     sourceSets.test.java.srcDir(shared.dir('neoforge-modern/src/test/java'))
     def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
