@@ -5,11 +5,13 @@ import committee.nova.mods.avaritia.common.net.chest.S2CInfinityChestStatePack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.util.StorageUtils;
 import committee.nova.mods.avaritia.util.StorageViewers;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Set;
@@ -41,11 +43,16 @@ public class ServerChestHandler extends ChestHandler {
 
         if (dat.contains("items")) {
             CompoundTag items = dat.getCompound("items");
-            items.getAllKeys().forEach(itemId -> {
-                if (items.getLong(itemId) > 0 && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(new ResourceLocation(StorageUtils.getBaseItemId(itemId)))) {
-                    storageItems.put(itemId, items.getLong(itemId));
+            for (String itemId : items.getAllKeys()) {
+                long count = items.getLong(itemId);
+                if (count <= 0) continue;
+                ResourceLocation baseId = ResourceLocation.tryParse(StorageUtils.getBaseItemId(itemId));
+                var item = baseId == null ? null : BuiltInRegistries.ITEM.get(baseId);
+                if (item == null || item == Items.AIR) {
+                    throw new IllegalArgumentException("Unknown infinity chest item " + itemId);
                 }
-            });
+                storageItems.put(itemId, count);
+            }
         }
 
         // 加载NBT数据（如果有）
