@@ -97,11 +97,6 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
             NetworkHandler.CHANNEL.sendToServer(new C2SInfinityChestFilterPack(menu.containerId, value));
         });
         addRenderableWidget(UiInspector.name(searchBox, "chest.search"));
-
-        addRenderableWidget(UiInspector.name(
-                new LegacyLockButton(leftPos + LOCK_BUTTON_X, topPos + LOCK_BUTTON_Y), "chest.lock"));
-
-        addRenderableWidget(UiInspector.name(new LegacySortButton(leftPos + SORT_BUTTON_X, topPos + SORT_BUTTON_Y), "chest.sort"));
     }
 
     @Override
@@ -130,6 +125,12 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
 
     @Override
     protected void updateSlotWidgets() {
+        // The slot group spans both inventories and wins the first hit even in the gap beside the backpack.
+        addRenderableWidget(UiInspector.name(
+                new LegacyLockButton(leftPos + LOCK_BUTTON_X, topPos + LOCK_BUTTON_Y), "chest.lock"));
+        addRenderableWidget(UiInspector.name(
+                new LegacySortButton(leftPos + SORT_BUTTON_X, topPos + SORT_BUTTON_Y), "chest.sort"));
+
         List<SlotWidget> widgets = new ArrayList<>(menu.slots.size());
         for (Slot slot : menu.slots) {
             widgets.add(slot.container == menu.chestContainer ? new ChestSlot(slot)
