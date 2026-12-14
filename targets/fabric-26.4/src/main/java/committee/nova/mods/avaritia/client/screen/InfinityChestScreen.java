@@ -9,7 +9,6 @@ import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.common.net.chest.C2SInfinityChestFilterPack;
 import committee.nova.mods.avaritia.core.chest.InfinityChestContainer;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
-import committee.nova.mods.avaritia.util.StorageUtils;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -20,7 +19,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -131,43 +129,47 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
     }
 
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics) {
-        super.extractSlots(graphics);
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>(menu.slots.size());
         for (Slot slot : menu.slots) {
-            if (!isFake(slot)) {
-                continue;
-            }
-            ItemStack stack = slot.getItem();
-            if (stack.isEmpty()) {
-                continue;
-            }
-            String count = slot.getContainerSlot() < menu.chestContainer.formatCount.size()
-                    ? menu.chestContainer.formatCount.get(slot.getContainerSlot())
-                    : null;
-            graphics.item(stack, slot.x, slot.y);
-            graphics.itemDecorations(font, stack, slot.x, slot.y, count);
+            widgets.add(slot.container == menu.chestContainer ? new ChestSlot(slot)
+                    : new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, SlotWidget.defaultTooltip(minecraft)));
         }
+        setSlotWidgets(widgets);
     }
 
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
-        Slot hovered = hoveredSlot();
-        if (menu.getCarried().isEmpty() && isFake(hovered) && hovered.hasItem()
-                && hovered.getContainerSlot() < menu.chestContainer.viewingObject.size()) {
-            ItemStack stack = hovered.getItem();
-            String id = menu.chestContainer.viewingObject.get(hovered.getContainerSlot());
-            long amount = menu.chest.getRealItemAmount(id);
-            List<Component> tooltip = new ArrayList<>(getTooltipFromItem(minecraft, stack));
-            tooltip.add(Component.literal(StorageUtils.DECIMAL_FORMAT.format(amount)));
-            graphics.setComponentTooltipForNextFrame(font, tooltip, graphics.mouseX(), graphics.mouseY(),
-                    (Identifier) stack.get(DataComponents.TOOLTIP_STYLE));
+    private Tooltip chestTooltip(Slot slot, ItemStack stack) {
+        List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, stack));
+        int index = slot.getContainerSlot();
+        if (menu.getCarried().isEmpty() && index < menu.chestContainer.viewingObject.size()) {
+            String key = menu.chestContainer.viewingObject.get(index);
+            lines.add(Component.literal(InfinityChestContainer.formatExactAmount(menu.chest.getRealItemAmount(key))));
         }
+        return Tooltip.createForItem(lines, stack);
     }
 
-    private Slot hoveredSlot() {
-        SlotWidget widget = getHoveredSlot();
-        return widget == null ? null : widget.slot();
+    private final class ChestSlot extends SlotWidget {
+        ChestSlot(Slot slot) {
+            super(slot, InfinityChestScreen.this.minecraft, imageWidth, leftPos, topPos, InfinityChestScreen.this::chestTooltip);
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            // The fake slot supplies a single item. Vanilla draws its icon and decorations once.
+            super.extractWidgetRenderState(graphics);
+            int index = slot().getContainerSlot();
+            if (index >= menu.chestContainer.formatCount.size() || !slot().hasItem()) return;
+            String count = menu.chestContainer.formatCount.get(index);
+            var font = InfinityChestScreen.this.font;
+            int width = font.width(count);
+            float scale = Math.min(1.0F, 16.0F / width);
+            var pose = graphics.pose();
+            pose.pushMatrix();
+            pose.translate(getX() + 17, getY() + 17);
+            pose.scale(scale, scale);
+            graphics.text(font, count, -width, -font.lineHeight, 0xFFFFFFFF, true);
+            pose.popMatrix();
+        }
     }
 
     @Override
@@ -263,10 +265,6 @@ public class InfinityChestScreen extends AbstractContainerScreen<InfinityChestMe
     private boolean insideScrollbar(double mouseX, double mouseY) {
         return mouseX >= leftPos + SCROLLBAR_X && mouseX < leftPos + SCROLLBAR_X + SCROLLBAR_WIDTH
                 && mouseY >= topPos + SCROLLBAR_Y && mouseY < topPos + SCROLLBAR_Y + SCROLLBAR_HEIGHT;
-    }
-
-    private boolean isFake(Slot slot) {
-        return slot != null && slot.container == menu.chestContainer;
     }
 
     private void toggleLock() {
