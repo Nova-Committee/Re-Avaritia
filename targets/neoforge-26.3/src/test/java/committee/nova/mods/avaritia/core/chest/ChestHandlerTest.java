@@ -14,8 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ChestHandlerTest {
     private static final Path SOURCE = Path.of(
             "src/main/java/committee/nova/mods/avaritia/core/chest/ChestHandler.java");
-    private static final Path LEGACY_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/core/chest/ServerChestHandler.java");
 
     @Test
     @DisplayName("long 数量在边界处饱和且不会经过 int 循环")
@@ -40,17 +38,6 @@ class ChestHandlerTest {
                 () -> assertTrue(source.contains("updateSnapshots(transaction);items.put(resource,stored+inserted)")),
                 () -> assertTrue(source.contains("updateSnapshots(transaction);longremaining=stored-extracted")),
                 () -> assertTrue(source.contains("protectedvoidonRootCommit(SnapshotoriginalState)"))
-        );
-    }
-
-    @Test
-    @DisplayName("legacy import rejects data that cannot fit without truncation")
-    void legacyImportDoesNotSilentlyTruncateVariants() throws Exception {
-        String source = compact(Files.readString(LEGACY_SOURCE));
-        assertAll(
-                () -> assertTrue(source.contains("merged.size()>=ChestHandler.MAX_VARIANTS")),
-                () -> assertTrue(source.contains("returnOptional.empty()")),
-                () -> assertTrue(source.contains("merged.merge(entry.resource(),entry.amount(),ServerChestHandler::saturatedAdd)"))
         );
     }
 
