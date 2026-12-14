@@ -4,6 +4,15 @@
   "version": "1.0.0",
   "name": "Re-Avaritia armor regression fixtures",
   "environment": "server",
-  "entrypoints": {"main": ["committee.nova.mods.avaritia.gametest.ArmorPersistenceProbe"], "fabric-gametest": ["committee.nova.mods.avaritia.gametest.NeutronArmorGameTests", "committee.nova.mods.avaritia.gametest.TierCraftGameTests"]},
+  "entrypoints": {
+    "main": ["committee.nova.mods.avaritia.gametest.ArmorPersistenceProbe"],
+    "fabric-gametest": [
+      "committee.nova.mods.avaritia.gametest.NeutronArmorGameTests",
+      "committee.nova.mods.avaritia.gametest.CompressorIdleGameTests",
+      "committee.nova.mods.avaritia.gametest.TierCraftGameTests",
+      "committee.nova.mods.avaritia.gametest.GiveDisplayGameTests",
+      "committee.nova.mods.avaritia.gametest.ChannelGenerationGameTests"
+    ]
+  },
   "depends": {"fabricloader": ">=0.20.1", "minecraft": "26.4", "avaritia": "*", "fabric-gametest-api-v1": "*"}
 }

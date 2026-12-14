@@ -1,0 +1,11 @@
+{
+  "type": "avaritia:compressor",
+  "ingredient": {
+    "item": "minecraft:carrot_on_a_stick"
+  },
+  "inputCount": 200006,
+  "timeCost": 800072,
+  "result": {
+    "item": "minecraft:diamond"
+  }
+}
