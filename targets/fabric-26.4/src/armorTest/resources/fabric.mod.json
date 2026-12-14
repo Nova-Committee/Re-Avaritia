@@ -9,7 +9,8 @@
     "fabric-gametest": [
       "committee.nova.mods.avaritia.gametest.NeutronArmorGameTests",
       "committee.nova.mods.avaritia.gametest.CompressorIdleGameTests",
-      "committee.nova.mods.avaritia.gametest.TierCraftGameTests"
+      "committee.nova.mods.avaritia.gametest.TierCraftGameTests",
+      "committee.nova.mods.avaritia.gametest.GiveDisplayGameTests"
     ]
   },
   "depends": {"fabricloader": ">=0.20.1", "minecraft": "26.4", "avaritia": "*", "fabric-gametest-api-v1": "*"}
