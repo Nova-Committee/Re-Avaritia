@@ -233,6 +233,14 @@ public final class CompressorIdleGameTests {
     }
 
     @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void quickMove(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"), ClientInformation.createDefault());
+        new CompressorQuickMoveScenario(player, tierMachine(helper, 0)).run(helper, batchKey());
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
     public void tierCapacity(GameTestHelper helper) {
         var level = helper.getLevel();
         var key = batchKey();

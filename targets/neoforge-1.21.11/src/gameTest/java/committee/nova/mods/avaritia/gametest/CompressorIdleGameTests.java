@@ -236,6 +236,13 @@ public final class CompressorIdleGameTests {
                 }).run(batchKey());
     }
 
+    public static void quickMove(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"), ClientInformation.createDefault());
+        new CompressorQuickMoveScenario(player, tierMachine(helper, 0)).run(helper, batchKey());
+    }
+
     public static void tierCapacity(GameTestHelper helper) {
         var level = helper.getLevel();
         var key = batchKey();

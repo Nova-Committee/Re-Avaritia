@@ -234,6 +234,14 @@ public final class CompressorIdleGameTests {
     }
 
     @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
+    public static void quickMove(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "CompressorTest"));
+        new CompressorQuickMoveScenario(player, tierMachine(helper, 0)).run(helper, batchKey());
+    }
+
+    @GameTest(template = "portable_ui_empty", timeoutTicks = 100)
     public static void tierCapacity(GameTestHelper helper) {
         var level = helper.getLevel();
         var key = batchKey();
