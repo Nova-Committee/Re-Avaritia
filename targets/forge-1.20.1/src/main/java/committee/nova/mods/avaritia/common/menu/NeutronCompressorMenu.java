@@ -73,7 +73,7 @@ public class NeutronCompressorMenu extends BaseTileMenu<NeutronCompressorTile> {
                         if (!this.moveItemStackTo(itemstack1, 29, 38, false)) {
                             return ItemStack.EMPTY;
                         }
-                    } else if (!this.moveItemStackTo(itemstack1, 11, 29, false)) {
+                    } else if (!this.moveItemStackTo(itemstack1, 2, 29, false)) {
                         return ItemStack.EMPTY;
                     }
                 }
