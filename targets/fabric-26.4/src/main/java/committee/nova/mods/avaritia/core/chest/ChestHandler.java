@@ -31,32 +31,48 @@ public abstract class ChestHandler implements ItemHandler {
 
     public abstract boolean isRemoved();
 
-    /**
-     * 按身份键重建完整物品：优先完整组件快照，其次旧版 CUSTOM_DATA 缓存（旧存档回退）。
-     */
-    protected ItemStack buildStack(String itemId) {
+    // A variant without a snapshot must have legacy CUSTOM_DATA. Never downgrade a broken snapshot.
+    private ItemStack decodeStack(String itemId) {
         CompoundTag snapshot = componentDataCache.get(itemId);
         if (snapshot != null) {
-            ItemStack stack = StorageUtils.parseStack(snapshot);
-            if (!stack.isEmpty()) return stack;
+            if (snapshot.contains("tag") || snapshot.getCompoundOrEmpty("components").isEmpty()) {
+                throw new IllegalArgumentException("Invalid component snapshot for " + itemId);
+            }
+            ItemStack stack = ItemStack.CODEC.parse(StorageUtils.registryOps(), snapshot)
+                    .getOrThrow(message -> new IllegalArgumentException("Cannot decode " + itemId + ": " + message));
+            if (stack.getCount() != 1 || stack.getComponentsPatch().isEmpty()
+                    || !StorageUtils.getBaseItemId(itemId).equals(StorageUtils.getItemId(stack))) {
+                throw new IllegalArgumentException("Snapshot identity mismatch for " + itemId + ": " + snapshot.get("id"));
+            }
+            return stack;
+        }
+        Tag legacy = nbtDataCache.get(itemId);
+        if (itemId.indexOf('#') >= 0 && !(legacy instanceof CompoundTag)) {
+            throw new IllegalArgumentException("Missing component snapshot or legacy nbtData for " + itemId);
         }
         ItemStack stack = new ItemStack(StorageUtils.getItem(itemId));
-        if (nbtDataCache.get(itemId) instanceof CompoundTag tag) {
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy()));
-        }
+        if (legacy instanceof CompoundTag tag) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy()));
         return stack;
     }
 
-    /**
-     * 新物品种类入库时缓存其完整组件快照。
-     */
-    protected void cacheSnapshot(String itemId, ItemStack stack) {
-        if (componentDataCache.containsKey(itemId) || stack.getComponentsPatch().isEmpty()) return;
+    protected ItemStack buildStack(String itemId) {
+        try {
+            return decodeStack(itemId);
+        } catch (IllegalArgumentException invalid) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    private boolean prepareSnapshot(String itemId, ItemStack stack, boolean simulate) {
+        if (stack.getComponentsPatch().isEmpty() || componentDataCache.containsKey(itemId)
+                || nbtDataCache.containsKey(itemId)) return true;
         CompoundTag snapshot = StorageUtils.saveStackSnapshot(stack);
-        if (snapshot != null) {
+        if (snapshot == null || !ItemStack.isSameItemSameComponents(stack, StorageUtils.parseStack(snapshot))) return false;
+        if (!simulate) {
             componentDataCache.put(itemId, snapshot);
             canonicalKeys.add(itemId, stack.getItem(), stack.getComponentsPatch());
         }
+        return true;
     }
 
     protected void dropCaches(String itemId) {
@@ -76,6 +92,10 @@ public abstract class ChestHandler implements ItemHandler {
     }
 
     public void updateItemKeys() {
+        updateItemKeys(false);
+    }
+
+    protected final void updateItemKeys(boolean loading) {
         itemKeys = null;
         canonicalKeys.clear();
         nbtDataCache.keySet().retainAll(storageItems.keySet());
@@ -83,7 +103,8 @@ public abstract class ChestHandler implements ItemHandler {
         storageItems.forEach((id, count) -> {
             canonicalKeys.changeAmount(id, 0L, count);
             if (id.indexOf('#') >= 0) {
-                ItemStack stack = buildStack(id);
+                // Validate once while constructing the server index, before the manager publishes the chest.
+                ItemStack stack = loading ? decodeStack(id) : buildStack(id);
                 if (!stack.isEmpty()) canonicalKeys.add(id, stack.getItem(), stack.getComponentsPatch());
             }
         });
@@ -135,7 +156,7 @@ public abstract class ChestHandler implements ItemHandler {
         String itemId = storageKey(itemStack);
         long a = storageItems.getOrDefault(itemId, 0L);
         if (a == 0L) {
-            return Integer.MAX_VALUE;
+            return prepareSnapshot(itemId, itemStack, true) ? Integer.MAX_VALUE : 0;
         }
         return (int) Math.min(Integer.MAX_VALUE, Long.MAX_VALUE - a);
     }
@@ -164,7 +185,7 @@ public abstract class ChestHandler implements ItemHandler {
         int count = itemStack.getCount();
 
         // 如果是新的带组件物品，保存完整组件快照
-        cacheSnapshot(itemId, itemStack);
+        if (!prepareSnapshot(itemId, itemStack, false)) return 0;
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
@@ -193,6 +214,7 @@ public abstract class ChestHandler implements ItemHandler {
      */
     public long addItem(String itemId, long count) {
         if (itemId.equals("minecraft:air") || count <= 0) return 0L;
+        if (itemId.indexOf('#') >= 0 && !storageItems.containsKey(itemId)) return 0L;
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
             long remainingSpaces = Long.MAX_VALUE - storageCount;
@@ -223,7 +245,8 @@ public abstract class ChestHandler implements ItemHandler {
         String itemId = storageKey(itemStack);
 
         // 如果是新的带组件物品，保存完整组件快照
-        if (count < 0) cacheSnapshot(itemId, itemStack);
+        if (count < 0 && !prepareSnapshot(itemId, itemStack, false)) return;
+        if (count > 0 && !ItemStack.isSameItemSameComponents(itemStack, buildStack(itemId))) return;
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
@@ -255,7 +278,9 @@ public abstract class ChestHandler implements ItemHandler {
      * 获取物品，但不限制数量。
      */
     public ItemStack takeItem(String itemId, int count) {
-        if (!storageItems.containsKey(itemId) || itemId.equals("minecraft:air") || count == 0) return ItemStack.EMPTY;
+        if (!storageItems.containsKey(itemId) || itemId.equals("minecraft:air") || count <= 0) return ItemStack.EMPTY;
+        ItemStack result = buildStack(itemId);
+        if (result.isEmpty()) return ItemStack.EMPTY;
         long storageCount = storageItems.get(itemId);
         if (count < storageCount) {
             setStoredAmount(itemId, storageCount - count);
@@ -265,8 +290,7 @@ public abstract class ChestHandler implements ItemHandler {
             count = (int) storageCount;
             onItemChanged(itemId, true);
         }
-        ItemStack result = buildStack(itemId);
-        if (!result.isEmpty()) result.setCount(count);
+        result.setCount(count);
         if (!storageItems.containsKey(itemId)) dropCaches(itemId);
 
         return result;
@@ -276,7 +300,7 @@ public abstract class ChestHandler implements ItemHandler {
      * 获取物品，数量限制在叠堆最大值。
      */
     public ItemStack saveTakeItem(String itemId, int count) {
-        if (!storageItems.containsKey(itemId) || itemId.equals("minecraft:air") || count == 0) return ItemStack.EMPTY;
+        if (!storageItems.containsKey(itemId) || itemId.equals("minecraft:air") || count <= 0) return ItemStack.EMPTY;
         ItemStack itemStack = buildStack(itemId);
         if (itemStack.isEmpty()) return ItemStack.EMPTY;
         count = Integer.min(count, itemStack.getMaxStackSize());
@@ -371,7 +395,7 @@ public abstract class ChestHandler implements ItemHandler {
         ItemStack remainingStack = ItemStack.EMPTY;
 
         // 如果是新的带组件物品，保存完整组件快照
-        if (!simulate) cacheSnapshot(itemId, stack);
+        if (!prepareSnapshot(itemId, stack, simulate)) return stack;
 
         if (storageItems.containsKey(itemId)) {
             long storageCount = storageItems.get(itemId);
