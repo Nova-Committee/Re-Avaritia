@@ -7,6 +7,7 @@ import committee.nova.mods.avaritia.core.io.StorageAccess;
 import committee.nova.mods.avaritia.common.net.chest.C2SInfinityChestActionPack;
 import committee.nova.mods.avaritia.common.tile.InfinityChestTile;
 import committee.nova.mods.avaritia.core.chest.ChestHandler;
+import committee.nova.mods.avaritia.core.chest.ClientChestHandler;
 import committee.nova.mods.avaritia.core.chest.ClientChestManager;
 import committee.nova.mods.avaritia.core.chest.InfinityChestContainer;
 import committee.nova.mods.avaritia.core.chest.ServerChestHandler;
@@ -80,7 +81,7 @@ public class InfinityChestMenu extends AbstractContainerMenu {
                     public ItemStack getItem()
                     {
                         ItemStack itemStack = super.getItem();
-                        itemStack.setCount(1);
+                        if (!itemStack.isEmpty()) itemStack.setCount(1);
                         return itemStack;
                     }
                 });
@@ -532,6 +533,9 @@ public class InfinityChestMenu extends AbstractContainerMenu {
     @ParametersAreNonnullByDefault
     public void removed(Player player) {
         super.removed(player);
+        if (chest instanceof ClientChestHandler client && client.container == chestContainer) {
+            client.removeListener();
+        }
         if (!(player instanceof ServerPlayer serverPlayer) || chestTile == null) {
             return;
         }
