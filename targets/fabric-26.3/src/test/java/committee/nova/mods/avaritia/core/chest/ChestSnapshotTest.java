@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.core.chest;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +68,86 @@ class ChestSnapshotTest {
         patch.remove("gone:mark");
         patch.putInt("minecraft:custom_name", 42);
         rejects(data, KEY);
+    }
+
+    @Test
+    void clientRebuildsWhenTheVariantChangesAtTheSameCount() {
+        class Updates extends InfinityChestContainer {
+            int pages;
+            int counts;
+
+            Updates() {
+                super(null);
+            }
+
+            @Override
+            public void refreshContainer(boolean full) {
+                if (full) pages++;
+                else counts++;
+            }
+        }
+        var updates = new Updates();
+        // Bootstrap alone does not bind item components. Observe invalidation without decoding.
+        var client = new ClientChestHandler() {
+            @Override
+            protected ItemStack buildStack(String id) {
+                return ItemStack.EMPTY;
+            }
+        };
+        client.fullUpdate(named("Blue"));
+        client.addListener(updates);
+        client.update(named("Blue"));
+        assertEquals(0, updates.pages + updates.counts);
+        client.update(named("Gold"));
+        assertEquals(1, updates.pages);
+        assertEquals(named("Gold").getCompoundOrEmpty("components").get(KEY), client.componentDataCache.get(KEY));
+        var delta = named("Gold");
+        delta.getCompoundOrEmpty("items").putLong(KEY, 19L);
+        client.update(delta);
+        assertEquals(1, updates.pages);
+        assertEquals(1, updates.counts);
+        assertEquals(19L, client.getRealItemAmount(KEY));
+
+        var legacy = chest(KEY);
+        var tags = new CompoundTag();
+        tags.put(KEY, new CompoundTag());
+        legacy.put("nbtData", tags);
+        client.update(legacy);
+        assertEquals(2, updates.pages);
+        assertEquals(tags.get(KEY), client.nbtDataCache.get(KEY));
+        assertTrue(client.componentDataCache.isEmpty());
+        client.update(named("Blue"));
+        assertTrue(client.nbtDataCache.isEmpty());
+        var empty = chest(KEY);
+        empty.getCompoundOrEmpty("items").putLong(KEY, 0L);
+        client.update(empty);
+        assertEquals(4, updates.pages);
+        assertTrue(client.isEmpty() && client.componentDataCache.isEmpty());
+        client.update(named("Blue"));
+        updates.viewingObject.add(KEY);
+        var next = new Updates();
+        client.addListener(next);
+        assertTrue(updates.viewingObject.isEmpty());
+        assertEquals(5L, client.getRealItemAmount(KEY));
+        next.viewingObject.add(KEY);
+        client.removeListener();
+        assertTrue(next.viewingObject.isEmpty());
+        client.update(named("Gold"));
+        assertTrue(client.isEmpty() && client.componentDataCache.isEmpty());
+    }
+
+    private static CompoundTag named(String name) {
+        var patch = new CompoundTag();
+        patch.putString("minecraft:custom_name", name);
+        var snapshot = new CompoundTag();
+        snapshot.putString("id", "minecraft:diamond");
+        snapshot.putInt("count", 1);
+        snapshot.put("components", patch);
+        var entries = new CompoundTag();
+        entries.put(KEY, snapshot);
+        var data = chest(KEY);
+        data.put("components", entries);
+        return data;
     }
 
     private static CompoundTag chest(String key) {

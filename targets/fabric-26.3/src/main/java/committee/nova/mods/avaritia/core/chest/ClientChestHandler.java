@@ -4,7 +4,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
 import javax.annotation.Nullable;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * @author cnlimiter
@@ -17,10 +16,13 @@ public class ClientChestHandler extends ChestHandler {
     }
 
     public void addListener(InfinityChestContainer container) {
+        // A new chest may have received FULL before the previous screen is removed.
+        if (this.container != null && this.container != container) this.container.clearView();
         this.container = container;
     }
 
     public void removeListener() {
+        if (container != null) container.clearView();
         this.container = null;
         storageItems.clear();
         componentDataCache.clear();
@@ -37,56 +39,39 @@ public class ClientChestHandler extends ChestHandler {
     public void update(CompoundTag tag) {
         if (container == null) return;
         CompoundTag items = tag.getCompoundOrEmpty("items");
-        CompoundTag components = tag.contains("components") ? tag.getCompoundOrEmpty("components") : null;
-        CompoundTag nbtData = tag.contains("nbtData") ? tag.getCompoundOrEmpty("nbtData") : null;
-
-        AtomicBoolean fullUpdate = new AtomicBoolean(false);
-        AtomicBoolean needRefreshContainer = new AtomicBoolean(false);
-        items.keySet().forEach(itemId -> {
-            long count = items.getLongOr(itemId, 0L);
+        CompoundTag components = tag.getCompoundOrEmpty("components");
+        CompoundTag nbtData = tag.getCompoundOrEmpty("nbtData");
+        boolean rebuild = false;
+        boolean countChanged = false;
+        for (String key : items.keySet()) {
+            long count = items.getLongOr(key, 0L);
             if (count <= 0L) {
-                if (storageItems.containsKey(itemId)) {
-                    setStoredAmount(itemId, 0L);
-                    componentDataCache.remove(itemId);
-                    nbtDataCache.remove(itemId);
-                    fullUpdate.set(true);
-                    needRefreshContainer.set(true);
+                if (storageItems.containsKey(key)) {
+                    setStoredAmount(key, 0L);
+                    dropCaches(key);
+                    rebuild = true;
                 }
-            } else {
-                if (storageItems.containsKey(itemId)) {
-                    if (storageItems.get(itemId) != count) {
-                        setStoredAmount(itemId, count);
-                        needRefreshContainer.set(true);
-                    }
-                } else {
-                    setStoredAmount(itemId, count);
-                    fullUpdate.set(true);
-                    needRefreshContainer.set(true);
-                }
+            } else if (getRealItemAmount(key) != count) {
+                if (!storageItems.containsKey(key)) rebuild = true;
+                setStoredAmount(key, count);
+                countChanged = true;
             }
-        });
-
-        // 处理完整组件快照
-        if (components != null) {
-            components.keySet().forEach(itemId -> {
-                if (components.get(itemId) instanceof CompoundTag snapshot) {
-                    componentDataCache.put(itemId, snapshot);
-                }
-            });
         }
 
-        // 处理旧版NBT数据
-        if (nbtData != null) {
-            nbtData.keySet().forEach(itemId -> {
-                Tag nbtTag = nbtData.get(itemId);
-                if (nbtTag instanceof CompoundTag) {
-                    nbtDataCache.put(itemId, nbtTag);
-                }
-            });
+        // A reused key can have a different snapshot at the same absolute count.
+        for (String key : components.keySet()) {
+            if (!storageItems.containsKey(key) || !(components.get(key) instanceof CompoundTag snapshot)) continue;
+            if (!snapshot.equals(componentDataCache.put(key, snapshot))) rebuild = true;
+            nbtDataCache.remove(key);
         }
-
-        if (fullUpdate.get()) updateItemKeys();
-        if (needRefreshContainer.get()) container.refreshContainer(fullUpdate.get());
+        for (String key : nbtData.keySet()) {
+            if (!storageItems.containsKey(key) || components.contains(key)
+                    || !(nbtData.get(key) instanceof CompoundTag data)) continue;
+            if (!data.equals(nbtDataCache.put(key, data))) rebuild = true;
+            componentDataCache.remove(key);
+        }
+        if (rebuild) updateItemKeys();
+        if (rebuild || countChanged) container.refreshContainer(rebuild);
     }
 
     public void fullUpdate(CompoundTag tag) {

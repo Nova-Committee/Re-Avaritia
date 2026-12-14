@@ -3,16 +3,13 @@ package committee.nova.mods.avaritia.core.chest;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
 import committee.nova.mods.avaritia.util.SortUtils;
 import committee.nova.mods.avaritia.util.StorageUtils;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Locale;
 
 /**
  * @author cnlimiter
@@ -37,6 +34,15 @@ public class InfinityChestContainer extends SimpleContainer {
     public InfinityChestContainer(InfinityChestMenu menu) {
         super(SIZE);
         this.menu = menu;
+    }
+
+    void clearView() {
+        sortedItems.clear();
+        sortedObject.clear();
+        viewingObject.clear();
+        formatCount.clear();
+        scrollTo = 0.0D;
+        clearContent();
     }
 
     public void onChangeItems() {
@@ -84,35 +90,8 @@ public class InfinityChestContainer extends SimpleContainer {
         if ((fullUpdate || this.menu.sortType >= 6) && !this.menu.LShifting) {
             sortedItems = new ArrayList<>(this.menu.chest.storageItems.keySet());
             if (!this.menu.filter.isEmpty()) {
-                ArrayList<String> temp = new ArrayList<>();
-                char head = this.menu.filter.charAt(0);
-                if (head == '@') {
-                    String s = this.menu.filter.substring(1);
-                    for (String itemName : sortedItems) if (itemName.contains(s)) temp.add(itemName);
-                } else if (head == '$') {
-                    String s = this.menu.filter.substring(1);
-                    for (String itemName : sortedItems) {
-                        ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemName));
-                        ArrayList<String> tags = new ArrayList<>();
-                        itemStack.typeHolder().tags().forEach(itemTagKey -> tags.add(itemTagKey.location().getPath()));
-                        for (String tag : tags) {
-                            if (tag.contains(s)) {
-                                temp.add(itemName);
-                                break;
-                            }
-                        }
-                    }
-                } else {
-                    for (String itemName : sortedItems) {
-                        if (itemName.contains(this.menu.filter)) temp.add(itemName);
-                        else {
-                            ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemName));
-                            if (itemStack.getDisplayName().getString().toLowerCase().contains(this.menu.filter))
-                                temp.add(itemName);
-                        }
-                    }
-                }
-                sortedItems = temp;
+                String query = this.menu.filter.toLowerCase(Locale.ROOT);
+                sortedItems.removeIf(key -> !matchesFilter(key, query));
             }
             switch (this.menu.sortType) {
                 case SortUtils.Sort.ID_ASCENDING -> {
@@ -148,34 +127,34 @@ public class InfinityChestContainer extends SimpleContainer {
         updateDummySlots(fullUpdate);
     }
 
+    private boolean matchesFilter(String key, String query) {
+        if (query.startsWith("@")) return key.contains(query.substring(1));
+        if (query.startsWith("$")) {
+            String tag = query.substring(1);
+            return new ItemStack(StorageUtils.getItem(key)).typeHolder().tags()
+                    .anyMatch(entry -> entry.location().getPath().contains(tag));
+        }
+        if (key.contains(query)) return true;
+        ItemStack base = new ItemStack(StorageUtils.getItem(key));
+        if (base.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
+        if (key.indexOf('#') < 0) return false;
+        ItemStack variant = menu.chest.getItemTemplate(key, 1);
+        return !variant.isEmpty() && variant.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(query);
+    }
+
     public void updateDummySlots(boolean fullUpdate) {
         formatCount.clear();
         for (int j = 0; j < SIZE; j++) {
             if (j < viewingObject.size() && viewingObject.get(j) != null) {
                 String id = viewingObject.get(j);
-
-                //????1?????????
-                if (fullUpdate) {
-                    // ??chest.getStackInSlot?????ItemStack???NBT?
-                    // chest.getStackInSlot?slot???ItemHandler?slot
-                    // ??j + 27?????slot
-                    if (j < this.menu.chest.getSlots()) {
-                        ItemStack stack = this.menu.chest.getStackInSlot(j + 27);
-                        this.setItem(j, stack);
-                    } else {
-                        // ?????????????
-                        ItemStack stack = new ItemStack(StorageUtils.getItem(id));
-                        this.setItem(j, stack);
-                    }
-                }
-
-                long count;
-                if (this.menu.chest.storageItems.containsKey(id)) {
-                    count = this.menu.chest.storageItems.get(id);
-                } else {
-                    formatCount.add(j, "?c0");
+                long count = menu.chest.getRealItemAmount(id);
+                if (count <= 0) {
+                    setItem(j, ItemStack.EMPTY);
+                    formatCount.add("");
                     continue;
                 }
+                // Only the visible key follows sorting, filtering and scrolling. Handler slot order does not.
+                if (fullUpdate) setItem(j, menu.chest.getItemTemplate(id, 1));
                 if (count < 1000L) formatCount.add(j, String.valueOf(count));
                 else if (count < Long.MAX_VALUE) {
                     String stringCount = StorageUtils.DECIMAL_FORMAT.format(count);
@@ -203,11 +182,9 @@ public class InfinityChestContainer extends SimpleContainer {
         String itemId = viewingObject.get(index);
         if (itemId == null || itemId.isEmpty()) return ItemStack.EMPTY;
 
-        long count = this.menu.chest.storageItems.getOrDefault(itemId, 0L);
-        Tag tag = this.menu.chest.nbtDataCache.get(itemId);
-        ItemStack itemStack = new ItemStack(StorageUtils.getItem(itemId), (int) Math.min(Integer.MAX_VALUE, count));
-        if (tag instanceof CompoundTag cTag) itemStack.set(DataComponents.CUSTOM_DATA, CustomData.of(cTag));
-        return itemStack;
+        // FakeSlot sets its result to one. Never hand it a mutable reference to the page template.
+        int count = menu.chest.getItemAmount(itemId);
+        return count > 0 ? super.getItem(index).copyWithCount(count) : ItemStack.EMPTY;
     }
 
     @Override
