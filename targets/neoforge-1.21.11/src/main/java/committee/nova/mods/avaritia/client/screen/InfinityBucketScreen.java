@@ -181,6 +181,7 @@ public class InfinityBucketScreen extends BaseContainerScreen<InfinityBucketMenu
                                 SpawnEggItem egg = SpawnEggItem.byId(key);
                                 return egg == null ? new ItemStack(Items.WATER_BUCKET) : new ItemStack(egg);
                             });
+                    rows.add(new Row(i, null, creature, name, Component.literal(id), id, icon));
                 }
             }
         } else {
