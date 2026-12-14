@@ -1077,7 +1077,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     private void openChannelScreen() {
-        if (locked) return;
+        if (tesseractTile == null ? locked : tesseractTile.isLocked()) return;
         if (panelItemSlotIndex >= 0) {
             NetworkHooks.openScreen((ServerPlayer) player,
                     new ChannelSelectMenuProvider(new ItemChannelTerminal(player.getInventory(), panelItem, panelItemSlotIndex)),

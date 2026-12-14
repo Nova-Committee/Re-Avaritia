@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.common.menu;
 
 import committee.nova.mods.avaritia.Const;
+import committee.nova.mods.avaritia.common.tile.TesseractTile;
 import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
 import committee.nova.mods.avaritia.core.channel.IChannelTerminal;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
@@ -53,6 +54,8 @@ public class TesseractChannelMenu extends AbstractContainerMenu {
     }
 
     public void setChannel(byte type, int id) {
+        // An unbound block opens the selector directly, even when locked.
+        if (terminal instanceof TesseractTile tile && tile.isLocked() && tile.getChannelInfo() != null) return;
         switch (type) {
             case (byte) 0 -> terminal.setChannel(player.getUUID(), id);
             case (byte) 1 -> terminal.setChannel(terminal.getTerminalOwner(), id);
