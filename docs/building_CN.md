@@ -43,7 +43,7 @@ export JAVA_HOME=/path/to/jdk-25
 - [兼容目录](../shared/compat/src/)下各根独立选取。`modern` 为两个 1.20.1 以外的目标加入物品组件实现和进度单测。`legacy-slot` 适用于除 Fabric 26.4 外的目标。`toml-config` 供 Forge 和 NeoForge 共用。`legacy-chest` 为 1.20.1 和 NeoForge 1.21.1 加入旧渲染及资源。`ae2` 仅为 Forge 1.20.1 与 NeoForge 1.21.1 加入主源和游戏测试。Fabric 26.x 通过 `-ParmorTests` 将公共游戏测试接入 `armorTest`。
 - Fabric 26.3、NeoForge 26.3 和 Fabric 26.4 共用 [26.3-26.4](../shared/26.3-26.4/src/main/java/)。两个 26.3 目标另用 [26.3](../shared/26.3/src/main/java/)，仅 Fabric 26.4 使用的实现放在[该目标内](../targets/fabric-26.4/src/main/java/)。不同共享组中，同一源集、同一相对路径且字节相同的文件只保留一份。
 - [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
-- Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。Fabric 26.3 和 26.4 从自己的目标目录编译 [`Identifier` 工具类](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
+- Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。三个 Fabric 目标共用 [Fabric 主源和单测](../shared/fabric/src/)中的标准 `java` 根。仅 Fabric 26.3 和 26.4 额外编译 `main/java-26.3-26.4` 和 `test/java-26.3-26.4`，共用 [`Identifier` 工具类](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
 
 ## 数据生成
 
@@ -57,7 +57,7 @@ Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 �
 
 ### Fabric 数据导出
 
-三个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java)、[26.3 的 `ModDataGen`](../targets/fabric-26.3/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 和 [26.4 的 `ModDataGen`](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
+三个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java)和 [26.3、26.4 共用的 `ModDataGen`](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
 
 ```groovy
 gradle.projectsEvaluated {

@@ -17,6 +17,7 @@ def compatible = [
         '26.3': mc == '26.3',
         '26.3-26.4': mc in ['26.3', '26.4'],
         'fabric': fabric,
+        'fabric-26.3-26.4': fabric26,
         'neoforge': neo,
         'neoforge-modern': neo && mc != '1.21.1',
         'modern': mc != '1.20.1',
@@ -47,6 +48,8 @@ registerRoot('common', 'common/src/gameTest/java')
     registerRoot(group, "${group}/src/main/java".toString())
 }
 registerRoot('fabric', 'fabric/src/test/java')
+registerRoot('fabric-26.3-26.4', 'fabric/src/main/java-26.3-26.4')
+registerRoot('fabric-26.3-26.4', 'fabric/src/test/java-26.3-26.4')
 registerRoot('neoforge-modern', 'neoforge-modern/src/test/java')
 registerRoot('modern', 'compat/src/main/java-modern')
 registerRoot('modern', 'compat/src/test/java-modern')

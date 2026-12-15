@@ -1,7 +1,7 @@
 forge-1.20.1	1.20.1	17	-	ae2,1.20.1,legacy-chest,toml-config,legacy-slot
 fabric-1.20.1	1.20.1	17	-	1.20.1,legacy-chest,legacy-slot,fabric
-fabric-26.3	26.3	25	-	26.3,26.3-26.4,modern,legacy-slot,fabric
-fabric-26.4	26.4	25	-	26.3-26.4,modern,fabric
+fabric-26.3	26.3	25	-	26.3,26.3-26.4,modern,legacy-slot,fabric,fabric-26.3-26.4
+fabric-26.4	26.4	25	-	26.3-26.4,modern,fabric,fabric-26.3-26.4
 neoforge-1.21.1	1.21.1	21	-	ae2,neoforge,legacy-chest,toml-config,modern,legacy-slot
 neoforge-1.21.11	1.21.11	21	neo12111	neoforge,neoforge-modern,toml-config,modern,legacy-slot
 neoforge-26.1.2	26.1.2	25	neo2612	neoforge,neoforge-modern,toml-config,modern,legacy-slot
