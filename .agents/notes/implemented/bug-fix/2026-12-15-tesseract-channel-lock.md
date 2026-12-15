@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-Fabric 26.4、26.3、1.20.1 和 Forge 1.20.1 在进入选择页时读本机方块实体的锁值，便携终端继续使用菜单值。四版在实际修改绑定前再次读取锁值。已绑定的设备上锁时保留原绑定和当前选择页，解锁后须再次确认。[方块交互](../../../../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/common/block/chest/TesseractBlock.java)允许未绑定设备直接初配，[确认路径](../../../../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/common/menu/TesseractChannelMenu.java)保留这个例外。
+Fabric 26.4、26.3、1.20.1 和 Forge 1.20.1 在进入选择页时读本机方块实体的锁值，便携终端继续使用菜单值。四版在实际修改绑定前再次读取锁值。已绑定的设备上锁时保留原绑定和当前选择页，解锁后须再次确认。[方块交互](../../../../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/common/block/chest/TesseractBlock.java)允许未绑定设备直接初配，[确认路径](../../../../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/common/menu/TesseractChannelMenu.java)保留这个例外。
 
 ## Alternatives considered
 
