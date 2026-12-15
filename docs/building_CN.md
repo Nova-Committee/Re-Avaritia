@@ -38,9 +38,13 @@ export JAVA_HOME=/path/to/jdk-25
 
 ## 源码归属
 
+Stonecutter 0.9.5 按[目标清单](../gradle/targets.tsv)第二列的 Minecraft 版本，为每个目标预处理[根 Java 源码](../src/main/java/)。保持 `stonecutter active null`。八端都用、仅有小段版本差异的类放在这里。例如 [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 用 `//? if 26.4 {` 选择额外的槽位分区参数。[`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) 仅在 26.3 切换 `VertexFormat` 的包名，从 26.1.2 起切换 `BakedQuad` 的包名。目标名前缀决定 `fabric`、`neoforge`、`forge` 中哪一个为真。两个 26.3 目标的 `Vector3` 包名不同，因此 [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) 用 `//? if neoforge {` 区分加载器。
+
+运行 `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:stonecutterGenerate` 后，在 `targets/fabric-26.4/build/generated/stonecutter/main/java/` 查看结果。编译与源码包使用生成后的 Java，未启用的分支可能保留在注释中。修改时只编辑根源码。`shared` 和 `targets` 下的 Java 根直接编译，请勿在其中写条件指令。迁入根目录时一并移除同路径副本。
+
 - `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
 - 八个目标都编译[全局共享 Java](../shared/common/src/main/java/)。[目标清单](../gradle/targets.tsv)第五列选择其余共享组。[共享源码脚本](../gradle/shared-sources.gradle)按组登记完整的主源、资源、单测与游戏测试根。IDE 请用 Gradle 重新导入所选目标，不要将 `shared` 整体标为源码根。
-- [兼容目录](../shared/compat/src/)下各根独立选取。`modern` 为两个 1.20.1 以外的目标加入物品组件实现和进度单测。`legacy-slot` 适用于除 Fabric 26.4 外的目标。`toml-config` 供 Forge 和 NeoForge 共用。`legacy-chest` 为 1.20.1 和 NeoForge 1.21.1 加入旧渲染及资源。`ae2` 仅为 Forge 1.20.1 与 NeoForge 1.21.1 加入主源和游戏测试。Fabric 26.x 通过 `-ParmorTests` 将公共游戏测试接入 `armorTest`。
+- [兼容目录](../shared/compat/src/)下各根独立选取。`modern` 为两个 1.20.1 以外的目标加入物品组件实现和进度单测。`toml-config` 供 Forge 和 NeoForge 共用。`legacy-chest` 为 1.20.1 和 NeoForge 1.21.1 加入旧渲染及资源。`ae2` 仅为 Forge 1.20.1 与 NeoForge 1.21.1 加入主源和游戏测试。Fabric 26.x 通过 `-ParmorTests` 将公共游戏测试接入 `armorTest`。
 - Fabric 26.3、NeoForge 26.3 和 Fabric 26.4 共用 [26.3-26.4](../shared/26.3-26.4/src/main/java/)。两个 26.3 目标另用 [26.3](../shared/26.3/src/main/java/)，仅 Fabric 26.4 使用的实现放在[该目标内](../targets/fabric-26.4/src/main/java/)。不同共享组中，同一源集、同一相对路径且字节相同的文件只保留一份。
 - [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
 - Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。三个 Fabric 目标共用 [Fabric 主源和单测](../shared/fabric/src/)中的标准 `java` 根。仅 Fabric 26.3 和 26.4 额外编译 `main/java-26.3-26.4` 和 `test/java-26.3-26.4`，共用 [`Identifier` 工具类](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。

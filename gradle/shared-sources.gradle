@@ -6,9 +6,13 @@ def target = providers.fileContents(targetManifest).asText.get().readLines()
         .collect { it.split('\t') }.find { it[0] == project.name }
 def groups = target[4].split(',').toList()
 def mc = target[1]
+if (!project.name.endsWith("-${mc}") || stonecutter.current.version != mc) {
+    throw new GradleException("Wrong Stonecutter version for ${project.name}: manifest=${mc}, Stonecutter=${stonecutter.current.version}")
+}
 def fabric = project.name.startsWith('fabric-')
 def neo = project.name.startsWith('neoforge-')
 def fabric26 = fabric && mc in ['26.3', '26.4']
+stonecutter.constants.match(project.name.split('-')[0], 'fabric', 'neoforge', 'forge')
 
 // The manifest selects groups. Check their API boundaries even if a removed root
 // contains only client classes or tests that nothing else references.
@@ -21,7 +25,6 @@ def compatible = [
         'neoforge': neo,
         'neoforge-modern': neo && mc != '1.21.1',
         'modern': mc != '1.20.1',
-        'legacy-slot': mc != '26.4',
         'toml-config': !fabric,
         'legacy-chest': mc in ['1.20.1', '1.21.1'],
         'ae2': project.name in ['forge-1.20.1', 'neoforge-1.21.1']
@@ -53,7 +56,6 @@ registerRoot('fabric-26.3-26.4', 'fabric/src/test/java-26.3-26.4')
 registerRoot('neoforge-modern', 'neoforge-modern/src/test/java')
 registerRoot('modern', 'compat/src/main/java-modern')
 registerRoot('modern', 'compat/src/test/java-modern')
-registerRoot('legacy-slot', 'compat/src/main/java-legacy-slot')
 registerRoot('toml-config', 'compat/src/main/java-toml-config')
 registerRoot('legacy-chest', 'compat/src/main/java-legacy-chest')
 registerRoot('legacy-chest', 'compat/src/main/resources-legacy-chest', 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh')
@@ -95,10 +97,32 @@ def views = sourceSets.collectMany { set ->
 }
 def sharedPath = shared.asFile.toPath()
 def allShared = fileTree(shared) { include '**/src/**', '**/*.java' }
+// Stonecutter can silently prefer a target-local file over a root template.
+// Check the generated files alongside shared inputs, including direct sourcesJar runs.
+def templates = rootProject.layout.projectDirectory.dir('src/main/java')
+def generatedJava = stonecutter.tasks.generatedSourcesDir.dir('main/java')
 def validateSharedSources = tasks.register('validateSharedSources') {
+    dependsOn 'stonecutterGenerate'
     doLast {
+        def generated = generatedJava.get().asFile
+        def paths = [] as Set
+        templates.asFileTree.visit { entry ->
+            if (!entry.directory && entry.name.endsWith('.java')) paths.add(entry.relativePath.pathString)
+        }
+        def required = ['committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java',
+                        'committee/nova/mods/avaritia/api/client/util/VectorUtils.java',
+                        'committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java']
+        if (!paths.containsAll(required)) {
+            throw new GradleException("Missing Stonecutter templates: ${required - paths}")
+        }
         def byPath = [:].withDefault { [] }
         def filesByRoot = [:].withDefault { [:] }
+        generatedJava.get().asFileTree.visit { entry ->
+            if (!entry.directory) filesByRoot[generated][entry.relativePath.pathString] = entry.file
+        }
+        if (filesByRoot[generated].keySet() != paths) {
+            throw new GradleException("Wrong Stonecutter output in ${generated}: expected ${paths}, got ${filesByRoot[generated].keySet()}")
+        }
         allShared.visit { entry ->
             if (entry.directory) return
             def parts = entry.relativePath.segments
@@ -123,10 +147,15 @@ def validateSharedSources = tasks.register('validateSharedSources') {
         }
         views.each { view ->
             def dirs = view.sources.srcDirs
+            def mainJava = view.name == 'main' && view.kind == 'java'
+            if (templates.asFile in dirs || dirs.contains(generated) != mainJava) {
+                throw new GradleException("Wrong Stonecutter roots in ${view.name}.${view.kind}: ${dirs}")
+            }
             def actual = dirs.findAll { it.toPath().startsWith(sharedPath) } as Set
             if (actual != view.expected) {
                 throw new GradleException("Wrong shared roots in ${view.name}.${view.kind}: expected ${view.expected}, got ${actual}")
             }
+            if (mainJava) actual.add(generated)
             def included = view.sources.files
             // Keep the existing main-source shadow check across target source sets.
             def otherDirs = view.name == 'main' ? views.findAll { it.kind == view.kind }
