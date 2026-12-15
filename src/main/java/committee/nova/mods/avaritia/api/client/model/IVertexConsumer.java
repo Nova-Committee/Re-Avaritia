@@ -18,9 +18,17 @@
 
 package committee.nova.mods.avaritia.api.client.model;
 
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
+*///?} else {
 import com.mojang.blaze3d.vertex.VertexFormat;
+//?}
 import committee.nova.mods.avaritia.api.client.util.VertexUtils;
+//? if >=26.1.2 {
+/*import net.minecraft.client.resources.model.geometry.BakedQuad;
+*///?} else {
 import net.minecraft.client.renderer.block.model.BakedQuad;
+//?}
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 

@@ -20,7 +20,7 @@ Status: implemented
 
 关闭方块掉落时，`Block.popResource` 不会生成带料台。若提前清槽，普通移除回调就拿不到待退的材料。因此在移除前就跳过暂存，由原回调退还输入。范围采收仍按过滤规则收集空台，普通拆台只退料。
 
-八个目标都用同一套网格保护。Fabric 26.4 使用[五参输入槽](../../../../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java)保留原有分区，其余七版通过[目标清单](../../../../gradle/targets.tsv)共用四参槽。Fabric 26.3 和 26.4 都在 `armorTest` 注册原生场景。
+八个目标共用[输入槽](../../../../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java)。[按版本预处理](../architecture/2026-12-15-stonecutter-java.md)只为 Fabric 26.4 添加第五个参数 `Slot.Section.CONTAINER`，其余七端保留四参构造。Fabric 26.3 和 26.4 都在 `armorTest` 注册原生场景。
 
 ## Alternatives considered
 
