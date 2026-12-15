@@ -39,7 +39,8 @@ export JAVA_HOME=/path/to/jdk-25
 ## 源码归属
 
 - `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
-- [全局共享 Java](../shared/common/src/main/java/) 由八个目标直接编译。`shared/<组>/src/main/java/` 按目标清单分配给字节一致的实现，包含 `1.20.1`、`26.3`、`26.4`、`neoforge`、`neoforge-modern`（1.21.11、26.1.2、26.3）及 `legacy-chest`（Forge 和 Fabric 1.20.1、NeoForge 1.21.1）。在目标目录里维护有加载器或游戏接口差异的实现。
+- 八个目标都编译[全局共享 Java](../shared/common/src/main/java/)。部分目标共用的实现放在 `shared/<组>/src/main/java/`，由[目标清单](../gradle/targets.tsv)第五列选取。Forge 1.20.1 和 NeoForge 1.21.1 还在各自的构建脚本中直接引入 `ae2`。
+- Fabric 26.3、NeoForge 26.3 和 Fabric 26.4 共用 [26.3-26.4](../shared/26.3-26.4/src/main/java/)。两个 26.3 目标另用 [26.3](../shared/26.3/src/main/java/)，仅 Fabric 26.4 使用的实现放在[该目标内](../targets/fabric-26.4/src/main/java/)。不同共享组中，同一源集、同一相对路径且字节相同的文件只保留一份。
 - [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
 - Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。Fabric 26.3 和 26.4 从自己的目标目录编译 [`Identifier` 工具类](../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
 
