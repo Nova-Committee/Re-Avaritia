@@ -1,6 +1,10 @@
 package committee.nova.mods.avaritia.api.client.util;
 
+//? if neoforge {
+/*import committee.nova.mods.avaritia.api.utils.vec.Vector3;
+*///?} else {
 import committee.nova.mods.avaritia.api.util.vec.Vector3;
+//?}
 import net.minecraft.core.Direction;
 
 /**

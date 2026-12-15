@@ -38,7 +38,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 ## 源码归属
 
-Stonecutter 0.9.5 按[目标清单](../gradle/targets.tsv)第二列的 Minecraft 版本，为每个目标预处理[根 Java 源码](../src/main/java/)。保持 `stonecutter active null`。八端都用、仅有小段版本差异的类放在这里。例如 [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 用 `//? if 26.4 {` 选择额外的槽位分区参数。[`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) 仅在 26.3 切换 `VertexFormat` 的包名，从 26.1.2 起切换 `BakedQuad` 的包名。
+Stonecutter 0.9.5 按[目标清单](../gradle/targets.tsv)第二列的 Minecraft 版本，为每个目标预处理[根 Java 源码](../src/main/java/)。保持 `stonecutter active null`。八端都用、仅有小段版本差异的类放在这里。例如 [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 用 `//? if 26.4 {` 选择额外的槽位分区参数。[`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) 仅在 26.3 切换 `VertexFormat` 的包名，从 26.1.2 起切换 `BakedQuad` 的包名。目标名前缀决定 `fabric`、`neoforge`、`forge` 中哪一个为真。两个 26.3 目标的 `Vector3` 包名不同，因此 [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) 用 `//? if neoforge {` 区分加载器。
 
 运行 `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:stonecutterGenerate` 后，在 `targets/fabric-26.4/build/generated/stonecutter/main/java/` 查看结果。编译与源码包使用生成后的 Java，未启用的分支可能保留在注释中。修改时只编辑根源码。`shared` 和 `targets` 下的 Java 根直接编译，请勿在其中写条件指令。迁入根目录时一并移除同路径副本。
 

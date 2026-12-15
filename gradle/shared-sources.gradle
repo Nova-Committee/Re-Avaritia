@@ -12,6 +12,7 @@ if (!project.name.endsWith("-${mc}") || stonecutter.current.version != mc) {
 def fabric = project.name.startsWith('fabric-')
 def neo = project.name.startsWith('neoforge-')
 def fabric26 = fabric && mc in ['26.3', '26.4']
+stonecutter.constants.match(project.name.split('-')[0], 'fabric', 'neoforge', 'forge')
 
 // The manifest selects groups. Check their API boundaries even if a removed root
 // contains only client classes or tests that nothing else references.
@@ -109,6 +110,7 @@ def validateSharedSources = tasks.register('validateSharedSources') {
             if (!entry.directory && entry.name.endsWith('.java')) paths.add(entry.relativePath.pathString)
         }
         def required = ['committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java',
+                        'committee/nova/mods/avaritia/api/client/util/VectorUtils.java',
                         'committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java']
         if (!paths.containsAll(required)) {
             throw new GradleException("Missing Stonecutter templates: ${required - paths}")
