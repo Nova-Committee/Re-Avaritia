@@ -277,6 +277,7 @@ public class InfinityClockItem extends ResourceItem implements IInfinityClockSwi
 
     public static class TickHandler {
         public static void onServerTick(ServerLevel level) {
+            if (!level.tickRateManager().runsNormally()) return;
             Map<BlockPos, Integer> map = acceleratedBlocks.get(level.dimension());
             if (map == null || map.isEmpty()) return;
 
