@@ -12,8 +12,7 @@ group = mod_group_id
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets {
-    main.java.srcDir '../../shared/ae2/src/main/java'
-    gameTest.java.srcDir '../../shared/ae2/src/gameTest/java'
+    gameTest
 }
 
 configurations {
