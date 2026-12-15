@@ -7,7 +7,7 @@ def target = providers.fileContents(targetManifest).asText.get().readLines()
 def groups = target[4].split(',').toList()
 def mc = target[1]
 if (!project.name.endsWith("-${mc}") || stonecutter.current.version != mc) {
-    throw new GradleException("Wrong Stonecutter version for ${project.name}: ${stonecutter.current.version}, expected ${mc}")
+    throw new GradleException("Wrong Stonecutter version for ${project.name}: manifest=${mc}, Stonecutter=${stonecutter.current.version}")
 }
 def fabric = project.name.startsWith('fabric-')
 def neo = project.name.startsWith('neoforge-')
