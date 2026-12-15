@@ -1,16 +1,17 @@
 package committee.nova.mods.avaritia.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.api.client.render.FluidItemRender;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
-import committee.nova.mods.avaritia.api.client.screen.component.ScreenGuiScale;
 import committee.nova.mods.avaritia.api.client.screen.component.UiInspector;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
 import committee.nova.mods.avaritia.common.net.channel.C2SChannelFilterPack;
 import committee.nova.mods.avaritia.core.channel.ClientChannel;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
+import committee.nova.mods.avaritia.util.StorageUtils;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -29,7 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.IntSupplier;
 
-import static committee.nova.mods.avaritia.client.screen.TesseractScreenLayout.*;
+import static committee.nova.mods.avaritia.client.screen.TesseractPanel.*;
 
 /** 使用 1.20.1 材质图集的超立方体存储与合成界面。 */
 public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
@@ -38,14 +39,11 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
     private static final int CHANNEL_SLOT_START = 51;
 
     private final List<Button> craftingButtons = new ArrayList<>();
-    private final ScreenGuiScale guiScale = new ScreenGuiScale();
+    private TesseractPanel panel;
     private EditBox searchBox;
-    private Button craftToChannelButton;
-    private Button craftToInventoryButton;
-    private Button craftAndDropButton;
-    private String previousFilter = "";
-    private ScreenRectangle storageViewport;
-    private ScreenRectangle craftingStorageViewport;
+    private int controlPress = -1;
+
+    private TesseractOwnerTooltip ownerTooltip;
 
     public TesseractScreen(TesseractMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -59,30 +57,37 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
 
     @Override
     protected void init() {
-        if (guiScale.resizeToFit(minecraft, width, height, imageWidth, imageHeight, 4)) {
-            return;
-        }
+        String query = searchBox == null ? menu.filter : searchBox.getValue();
         super.init();
-        leftPos = (width - imageWidth + 4) / 2;
-        topPos = Math.max(0, (height - imageHeight) / 2);
-        storageViewport = PortableLayout.translate(new ScreenRectangle(5, 17, 210, 154), leftPos, topPos);
-        craftingStorageViewport = PortableLayout.translate(new ScreenRectangle(5, 17, 210, 120), leftPos, topPos);
+        panel = TesseractPanel.fit(width, height);
+        leftPos = panel.left();
+        topPos = panel.top();
+        controlPress = -1;
         craftingButtons.clear();
 
         searchBox = new EditBox(font, leftPos + SEARCH_X, topPos + SEARCH_Y, SEARCH_WIDTH, SEARCH_HEIGHT,
                 Component.translatable("gui.avaritia.search"));
         searchBox.setMaxLength(64);
         searchBox.setBordered(false);
-        searchBox.setValue(menu.filter);
-        previousFilter = menu.filter;
+        searchBox.setValue(query);
+        searchBox.setResponder(value -> {
+            String filter = value.toLowerCase(Locale.ROOT);
+            if (filter.equals(menu.filter)) return;
+            menu.filter = filter;
+            menu.dummyChannelContainer.refreshContainer(true);
+            menu.dummyChannelContainer.onScrollTo(0);
+        });
         addRenderableWidget(UiInspector.name(searchBox, "tesseract.search"));
 
         UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> toggleTextureX(menu.craftingMode), () -> CRAFTING_ICON_TEXTURE_Y,
                 this::toggleCraftingMode, null), "tesseract.crafting");
-        UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
-                () -> toggleTextureX(menu.locked), () -> LOCK_ICON_TEXTURE_Y,
-                this::toggleLock, Component.translatable("gui.avaritia.owner", menu.player.getName())), "tesseract.lock");
+        if (minecraft.gameMode != null && menu.subscribeToLock()) sendMenuButton(TesseractMenu.LOCK_UPDATES);
+        Button lockButton = UiInspector.name(addLegacyButton(CONTROL_X, LOCK_Y, CONTROL_SIZE, CONTROL_SIZE,
+                () -> toggleTextureX(menu.lockIconState()), () -> LOCK_ICON_TEXTURE_Y,
+                this::toggleLock, null), "tesseract.lock");
+        ownerTooltip = new TesseractOwnerTooltip(lockButton, menu.owner,
+                profile -> profile.getId(), profile -> profile.getName());
         UiInspector.name(addLegacyButton(CONTROL_X, CHANNEL_Y, CONTROL_SIZE, CONTROL_SIZE,
                 () -> ICON_TEXTURE_X, () -> CHANNEL_ICON_TEXTURE_Y,
                 () -> sendMenuButton(5), Component.translatable("gui.avaritia.channel.tip1", menu.channel.getName())), "tesseract.channel");
@@ -93,15 +98,12 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
                 () -> ICON_TEXTURE_X, () -> viewTextureY(menu.viewType),
                 this::changeViewType, Component.translatable("gui.avaritia.view.all")), "tesseract.view");
 
-        craftToChannelButton = addCraftButton(CRAFT_TO_CHANNEL_Y, CRAFT_TO_CHANNEL_TEXTURE_Y, 6,
-                Component.translatable("gui.avaritia.craft.channel"));
-        craftToInventoryButton = addCraftButton(CRAFT_TO_INVENTORY_Y, CRAFT_TO_INVENTORY_TEXTURE_Y, 10,
-                Component.translatable("gui.avaritia.craft.inv"));
-        craftAndDropButton = addCraftButton(CRAFT_AND_DROP_Y, CRAFT_AND_DROP_TEXTURE_Y, 14,
-                Component.translatable("gui.avaritia.craft.drop"));
-        UiInspector.name(craftToChannelButton, "tesseract.craft.channel");
-        UiInspector.name(craftToInventoryButton, "tesseract.craft.inventory");
-        UiInspector.name(craftAndDropButton, "tesseract.craft.drop");
+        UiInspector.name(addCraftButton(CRAFT_TO_CHANNEL_Y, CRAFT_TO_CHANNEL_TEXTURE_Y, 0,
+                Component.translatable("gui.avaritia.craft.channel")), "tesseract.craft.channel");
+        UiInspector.name(addCraftButton(CRAFT_TO_INVENTORY_Y, CRAFT_TO_INVENTORY_TEXTURE_Y, 1,
+                Component.translatable("gui.avaritia.craft.inv")), "tesseract.craft.inventory");
+        UiInspector.name(addCraftButton(CRAFT_AND_DROP_Y, CRAFT_AND_DROP_TEXTURE_Y, 2,
+                Component.translatable("gui.avaritia.craft.drop")), "tesseract.craft.drop");
         updateCraftingButtons();
         menu.dummyChannelContainer.refreshContainer(true);
         menu.craftModeSetter = () -> {
@@ -121,10 +123,10 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
         return addRenderableWidget(button);
     }
 
-    private Button addCraftButton(int y, int textureY, int baseId, Component tooltip) {
+    private Button addCraftButton(int y, int textureY, int row, Component tooltip) {
         Button button = addLegacyButton(CRAFT_BUTTON_X, y, CRAFT_BUTTON_WIDTH, CRAFT_BUTTON_HEIGHT,
                 () -> ICON_TEXTURE_X, () -> textureY,
-                () -> sendMenuButton(baseId + (hasShiftDown() ? 3 : 2)), tooltip);
+                () -> sendMenuButton(craftButton(row, InputConstants.MOUSE_BUTTON_LEFT, hasShiftDown())), tooltip);
         craftingButtons.add(button);
         return button;
     }
@@ -176,20 +178,16 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (ownerTooltip != null) ownerTooltip.update();
         if (searchBox.isFocused()) {
             searchBox.tick();
-        }
-        String filter = searchBox.getValue().toLowerCase(Locale.ROOT);
-        if (!previousFilter.equals(filter)) {
-            previousFilter = filter;
-            menu.filter = filter;
-            menu.dummyChannelContainer.refreshContainer(true);
         }
         updateCraftingButtons();
     }
 
     private ScreenRectangle storageBounds() {
-        return menu.craftingMode ? craftingStorageViewport : storageViewport;
+        return new ScreenRectangle(panel.x(5), panel.y(17), panel.width(5, 210),
+                panel.height(17, menu.craftingMode ? 120 : 154));
     }
 
     @Override
@@ -198,6 +196,8 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
             graphics.blit(GUI_IMG, leftPos, topPos + slice.destinationY(), 0, slice.sourceY(),
                     imageWidth, slice.height(), TEXTURE_SIZE, TEXTURE_SIZE);
         }
+        graphics.blit(GUI_IMG, leftPos + CONTROL_X, topPos + CRAFTING_TOGGLE_Y, CONTROL_X, CONTROL_COLUMN_TEXTURE_Y,
+                CONTROL_SIZE, CONTROL_COLUMN_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
         UiInspector.region("tesseract.storage", storageBounds(), null, true);
     }
 
@@ -210,9 +210,16 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
     @Override
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(graphics);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        // This version draws the carried stack inside super.render, in the same coordinates as the slots.
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(leftPos, topPos, 0);
+        pose.scale(panel.scale(), panel.scale(), 1F);
+        pose.translate(-leftPos, -topPos, 0);
+        super.render(graphics, panel.unscale(mouseX, leftPos), panel.unscale(mouseY, topPos), partialTick);
         renderFluids(graphics);
         renderStoredCounts(graphics);
+        pose.popPose();
         renderTooltip(graphics, mouseX, mouseY);
     }
 
@@ -237,37 +244,110 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
                 continue;
             }
             String value = menu.dummyChannelContainer.formatCount.get(index);
-            graphics.pose().pushPose();
-            graphics.pose().translate(leftPos + slot.x + 16, topPos + slot.y + 11, 300);
-            graphics.pose().scale(0.5F, 0.5F, 1.0F);
-            graphics.drawString(font, value, -font.width(value), 0, 0xFFFFFF, true);
-            graphics.pose().popPose();
+            int textWidth = font.width(value);
+            var window = minecraft.getWindow();
+            var label = TesseractCount.fit(panel.scale(), window.getWidth(), window.getHeight(),
+                    window.getGuiScaledWidth(), window.getGuiScaledHeight(), textWidth);
+            var pose = graphics.pose();
+            pose.pushPose();
+            pose.translate(leftPos + slot.x + 16, topPos + slot.y + 15, 300);
+            pose.scale(label.scale(), label.scale(), 1F);
+            if (label.columns() == 0) graphics.drawString(font, value, -textWidth, -8, 0xFFFFFFFF, true);
+            else label.compact(value, graphics::fill);
+            pose.popPose();
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 1) {
-            if (searchBox.isMouseOver(mouseX, mouseY)) {
-                searchBox.setValue("");
-                searchBox.setFocused(true);
-                return true;
+    protected void renderTooltip(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+        if (hoveredSlot == null || hoveredSlot.index < CHANNEL_SLOT_START) {
+            super.renderTooltip(graphics, mouseX, mouseY);
+            return;
+        }
+        int index = hoveredSlot.getContainerSlot();
+        var view = menu.dummyChannelContainer;
+        if (!menu.getCarried().isEmpty() || !hoveredSlot.isActive() || index >= view.viewingObject.size()) return;
+        String[] entry = view.viewingObject.get(index);
+        String id = entry[1];
+        List<Component> lines = new ArrayList<>();
+        String count;
+        switch (entry[0]) {
+            case "fluid" -> {
+                var fluid = view.fluidStacks.get(index);
+                if (fluid == null) return;
+                lines.add(fluid.getDisplayName());
+                lines.add(Component.literal(id).withStyle(style -> style.withColor(0x777777)));
+                count = StorageUtils.DECIMAL_FORMAT.format(menu.channel.getRealFluidAmount(id)) + " mB";
             }
-            if (sendRightClickCraft(craftToChannelButton, 6, mouseX, mouseY)
-                    || sendRightClickCraft(craftToInventoryButton, 10, mouseX, mouseY)
-                    || sendRightClickCraft(craftAndDropButton, 14, mouseX, mouseY)) {
-                return true;
+            case "energy" -> {
+                lines.add(hoveredSlot.getItem().getHoverName());
+                lines.add(Component.literal(id).withStyle(style -> style.withColor(0x777777)));
+                count = StorageUtils.DECIMAL_FORMAT.format(menu.channel.getRealFEAmount()) + " FE";
+            }
+            default -> {
+                lines.addAll(getTooltipFromItem(minecraft, hoveredSlot.getItem()));
+                count = StorageUtils.DECIMAL_FORMAT.format(menu.channel.getRealItemAmount(id));
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        lines.add(Component.literal(count));
+        graphics.renderTooltip(font, lines, hoveredSlot.getItem().getTooltipImage(), mouseX, mouseY);
     }
 
-    private boolean sendRightClickCraft(Button button, int baseId, double mouseX, double mouseY) {
-        if (!button.visible || !button.isMouseOver(mouseX, mouseY)) {
-            return false;
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        double dx = mouseX - leftPos - x, dy = mouseY - topPos - y;
+        return dx >= 0 && dx < width + 1 && dy >= 0 && dy < height + 1;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int x = panel.unscale(mouseX, leftPos), y = panel.unscale(mouseY, topPos);
+        controlPress = -1;
+        if (searchBox.isMouseOver(x, y)) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                searchBox.setValue("");
+                setFocused(searchBox);
+                controlPress = button;
+                return true;
+            }
+        } else if (getFocused() == searchBox) {
+            setFocused(null);
         }
-        sendMenuButton(baseId + (hasShiftDown() ? 0 : 1));
-        return true;
+        if (menu.craftingMode) {
+            for (int i = 0; i < craftingButtons.size(); i++) {
+                Button arrow = craftingButtons.get(i);
+                if (!arrow.isMouseOver(x, y)) continue;
+                int id = craftButton(i, button, hasShiftDown());
+                if (id < 0) return false;
+                controlPress = button;
+                arrow.playDownSound(minecraft.getSoundManager());
+                sendMenuButton(id);
+                return true;
+            }
+        }
+        return super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        if (button == controlPress) {
+            controlPress = -1;
+            return true;
+        }
+        return super.mouseReleased(panel.unscale(x, leftPos), panel.unscale(y, topPos), button);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        return super.mouseDragged(panel.unscale(x, leftPos), panel.unscale(y, topPos), button,
+                dx / panel.scale(), dy / panel.scale());
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == InputConstants.KEY_ESCAPE) return super.keyPressed(keyCode, scanCode, modifiers);
+        return searchBox.keyPressed(keyCode, scanCode, modifiers) || searchBox.canConsumeInput()
+                || super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -278,7 +358,7 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
             menu.dummyChannelContainer.onMouseScrolled(delta > 0);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(panel.unscale(mouseX, leftPos), panel.unscale(mouseY, topPos), delta);
     }
 
     @Override
@@ -288,12 +368,6 @@ public class TesseractScreen extends AbstractContainerScreen<TesseractMenu> {
             channel.removeListener();
         }
         super.onClose();
-    }
-
-    @Override
-    public void removed() {
-        super.removed();
-        guiScale.restore(minecraft);
     }
 
     private final class LegacyButton extends ImageButton {

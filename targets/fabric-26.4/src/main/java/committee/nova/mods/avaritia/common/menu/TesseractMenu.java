@@ -27,6 +27,7 @@ import committee.nova.mods.avaritia.util.StorageViewers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
@@ -58,7 +59,11 @@ public class TesseractMenu extends AbstractContainerMenu {
     public static final int CRAFT_START = 36;
     public static final int CRAFT_END = 45;
     public static final int RESULT_SLOT = 45;
-    public static final int CHANNEL_START = 46;
+    public static final int EQUIPMENT_START = 46;
+    public static final int CHANNEL_START = 51;
+    public static final int EQUIPMENT_READY = 18;
+    private boolean equipmentReady;
+    private boolean equipmentRequested;
 
     public final Channel channel;
     public final UUID owner;
@@ -76,6 +81,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     public DummyChannelContainer dummyChannelContainer = new DummyChannelContainer(this);
     public TesseractTile tesseractTile;
     public boolean locked;
+    private TesseractLock lockIcon;
     public UUID channelOwner;
     public int channelID;
     public boolean craftingMode;
@@ -88,7 +94,7 @@ public class TesseractMenu extends AbstractContainerMenu {
         @Override
         public int get(int index) {
             return switch (index) {
-                case 0 -> locked ? 1 : 0;
+                case 0 -> (lockIcon == null ? locked : lockIcon.current()) ? 1 : 0;
                 case 1 -> craftingMode ? 1 : 0;
                 case 2 -> sortType;
                 case 3 -> viewType;
@@ -99,7 +105,10 @@ public class TesseractMenu extends AbstractContainerMenu {
         @Override
         public void set(int index, int value) {
             switch (index) {
-                case 0 -> locked = value != 0;
+                case 0 -> {
+                    locked = value != 0;
+                    return; // A lock update does not change the projected inventory or its scroll position.
+                }
                 case 1 -> craftingMode = value != 0;
                 case 2 -> sortType = (byte) value;
                 case 3 -> viewType = (byte) value;
@@ -238,6 +247,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                 : tesseractTile.getChannel();
         if (!channel.isRemoved()) ((ServerChannel) this.channel).addListener((ServerPlayer) player, this);
 
+        if (tesseractTile != null) lockIcon = TesseractLock.watch(this, player, tesseractTile, owner, channel, locked);
         addSlots(player, player.getInventory());
         addDataSlots(terminalData);
     }
@@ -252,6 +262,12 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     private boolean applyMenuButton(Player pPlayer, int pId) {
+        if (pId == EQUIPMENT_READY) {
+            // Older clients send storage clicks for 46..50. Only a new screen opts into real slots.
+            if (pPlayer != player || player.containerMenu != this || player.isSpectator() || !stillValid(player)) return false;
+            equipmentReady = true;
+            return true;
+        }
         switch (pId) {
             case 0 -> {
                 if (owner.equals(player.getUUID()) || owner.equals(Const.AVARITIA_FAKE_PLAYER.id())) {
@@ -836,13 +852,13 @@ public class TesseractMenu extends AbstractContainerMenu {
             for (int col = 0; col < 9; ++col) {
                 int invIndex = col + row * 9 + 9;
                 if (invIndex == panelItemSlotIndex) panelMenuSlotIndex = this.slots.size();
-                this.addSlot(new Slot(playerInv, invIndex, 23 + col * 17, 201 + row * 17, Slot.Section.CONTAINER));
+                this.addSlot(new Slot(playerInv, invIndex, 23 + col * 17, 204 + row * 17, Slot.Section.CONTAINER));
             }
         }
         //快捷栏 0~8 → 菜单槽 27~35
         for (int col = 0; col < 9; ++col) {
             if (col == panelItemSlotIndex) panelMenuSlotIndex = this.slots.size();
-            this.addSlot(new Slot(playerInv, col, 23 + col * 17, 253, Slot.Section.CONTAINER));
+            this.addSlot(new Slot(playerInv, col, 23 + col * 17, 256, Slot.Section.CONTAINER));
         }
         //合成格 36~44
         for (int i = 0; i < 3; ++i) {
@@ -862,6 +878,53 @@ public class TesseractMenu extends AbstractContainerMenu {
                 return craftingMode;
             }
         });
+
+        // Preserve the original player, input and result indices. Only the local projection moves.
+        addArmor(playerInv, EquipmentSlot.HEAD, 39, 7, 136);
+        addArmor(playerInv, EquipmentSlot.CHEST, 38, 7, 153);
+        addArmor(playerInv, EquipmentSlot.LEGS, 37, 58, 136);
+        addArmor(playerInv, EquipmentSlot.FEET, 36, 58, 153);
+        if (panelItemSlotIndex == Inventory.SLOT_OFFHAND) panelMenuSlotIndex = slots.size();
+        addSlot(new Slot(playerInv, Inventory.SLOT_OFFHAND, 7, 170, Slot.Section.CONTAINER) {
+            @Override
+            public boolean isActive() {
+                return craftingMode && equipmentReady;
+            }
+
+            @Override
+            public void setByPlayer(ItemStack stack, ItemStack old) {
+                player.onEquipItem(EquipmentSlot.OFFHAND, old, stack);
+                super.setByPlayer(stack, old);
+            }
+        });
+    }
+
+    private void addArmor(Inventory inventory, EquipmentSlot type, int slot, int x, int y) {
+        addSlot(new ArmorSlot(inventory, player, type, slot, x, y, null) {
+            @Override
+            public boolean isActive() {
+                return craftingMode && equipmentReady && super.isActive();
+            }
+
+            // All terminal slots must be in one hit group: its rectangle includes the gaps.
+            @Override
+            public Section getSection() {
+                return Section.CONTAINER;
+            }
+        });
+    }
+
+    public boolean requestEquipment() {
+        if (equipmentRequested) return false;
+        equipmentRequested = true;
+        return true;
+    }
+
+    @Override
+    public void initializeContents(int state, List<ItemStack> items, ItemStack carried) {
+        super.initializeContents(state, items, carried);
+        // A legacy server syncs just 46 real slots. Never predict a move into missing slots.
+        if (level.isClientSide()) equipmentReady = equipmentRequested && items.size() == CHANNEL_START;
     }
 
     protected void clearCraftSlots() {
@@ -906,6 +969,9 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     private void applySlotClick(int pSlotId, int pButton, ContainerInput pContainerInput, Player pPlayer) {
+        if (pSlotId >= 0 && (pSlotId >= slots.size() || !slots.get(pSlotId).isActive())) return;
+        if (pContainerInput == ContainerInput.SWAP && (pButton == panelItemSlotIndex
+                || pSlotId == CHANNEL_START - 1 && pButton == Inventory.SLOT_OFFHAND)) return;
         if (pSlotId >= CHANNEL_START) {
             //仅客户端能触发
             String[] object;
@@ -1012,10 +1078,10 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public @NotNull ItemStack quickMoveStack(Player player, int slotId) {
-        //empty由于退出调用的奇怪循环
+        if (slotId < 0 || slotId >= CHANNEL_START || slotId == panelMenuSlotIndex) return ItemStack.EMPTY;
         ItemStack itemStack = ItemStack.EMPTY;
         Slot slot = this.slots.get(slotId);
-        if (slot.hasItem()) {
+        if (slot.isActive() && slot.mayPickup(player) && slot.hasItem()) {
             ItemStack movingStack = slot.getItem();
             itemStack = movingStack.copy();
             if (slotId >= PLAYER_START && slotId < PLAYER_END) {
@@ -1033,8 +1099,7 @@ public class TesseractMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
                 slot.onQuickCraft(movingStack, itemStack);
-            } else if (slotId >= CRAFT_START && slotId < CRAFT_END) {
-                //正常情况不会运行这里，因为上面已经拦下来了。
+            } else if (slotId >= CRAFT_START && slotId < CHANNEL_START) {
                 if (!this.moveItemStackTo(movingStack, PLAYER_START, PLAYER_END, false)) {
                     return ItemStack.EMPTY;
                 }
@@ -1042,7 +1107,8 @@ public class TesseractMenu extends AbstractContainerMenu {
                 Const.LOGGER.warn("Ohh! Who trigger the quickMoveStack() when slotId >= " + CHANNEL_START + " in server side ?");
             }
             if (movingStack.isEmpty()) {
-                slot.set(ItemStack.EMPTY);
+                if (slotId >= EQUIPMENT_START) slot.setByPlayer(ItemStack.EMPTY, itemStack);
+                else slot.set(ItemStack.EMPTY);
             } else {
                 slot.setChanged();
             }
@@ -1060,7 +1126,12 @@ public class TesseractMenu extends AbstractContainerMenu {
     @Override
     @ParametersAreNonnullByDefault
     public boolean canTakeItemForPickAll(ItemStack itemStack, Slot slot) {
-        return slot.index <= 49;
+        return slot.index < RESULT_SLOT && slot.index != panelMenuSlotIndex && slot.isActive();
+    }
+
+    @Override
+    public boolean canDragTo(Slot slot) {
+        return slot.index != panelMenuSlotIndex && slot.isActive() && super.canDragTo(slot);
     }
 
     @Override

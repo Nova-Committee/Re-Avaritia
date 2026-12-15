@@ -103,13 +103,21 @@ public class TesseractTile extends BaseTileEntity implements IChannelTerminal {
     }
 
     public ServerChannel getChannel() {
+        return resolveChannel(true);
+    }
+
+    public ServerChannel peekChannel() {
+        return resolveChannel(false);
+    }
+
+    private ServerChannel resolveChannel(boolean clearInvalidBinding) {
         if (level == null || level.isClientSide() || channelInfo == null) return NullChannel.INSTANCE;
         ServerChannelManager manager = ServerChannelManager.getInstance();
         // An unreadable file cannot prove that a binding was deleted or replaced.
         if (manager == null || manager.isUnavailable()) return NullChannel.INSTANCE;
         ServerChannel channel = manager.getChannel(channelInfo);
         if (!channel.isRemoved() && channel.generation().equals(channelGeneration)) return channel;
-        clearChannel();
+        if (clearInvalidBinding) clearChannel();
         return NullChannel.INSTANCE;
     }
 

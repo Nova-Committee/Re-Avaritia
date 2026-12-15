@@ -68,6 +68,8 @@ public class TesseractMenu extends AbstractContainerMenu {
     public DummyChannelContainer dummyChannelContainer = new DummyChannelContainer(this);
     public TesseractTile tesseractTile;
     public boolean locked;
+    public static final int LOCK_UPDATES = 19;
+    private TesseractLock lockIcon;
     public UUID channelOwner;
     public int channelID;
     public boolean craftingMode;
@@ -177,7 +179,24 @@ public class TesseractMenu extends AbstractContainerMenu {
         }
     }
 
+    public boolean subscribeToLock() {
+        if (panelItemSlotIndex >= 0 || lockIcon != null) return false;
+        lockIcon = TesseractLock.watch(this, player, tesseractTile, owner, channel, locked);
+        addDataSlot(lockIcon);
+        return true;
+    }
+
+    public boolean lockIconState() {
+        return lockIcon == null ? locked : lockIcon.icon(locked);
+    }
+
     private boolean applyMenuButton(Player pPlayer, int pId) {
+        // Old clients have no data slot. A current viewer can opt in even if the owner just locked it.
+        if (pId == LOCK_UPDATES) {
+            return pPlayer == player && player instanceof ServerPlayer && player.containerMenu == this
+                    && tesseractTile != null && !tesseractTile.isRemoved() && tesseractTile.getLevel() == player.level()
+                    && subscribeToLock();
+        }
         switch (pId) {
             case 0 -> {
                 if (owner.equals(player.getUUID()) || owner.equals(Const.AVARITIA_FAKE_PLAYER.getId())) {
