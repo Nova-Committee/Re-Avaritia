@@ -57,6 +57,8 @@ public class TesseractChannelMenu extends AbstractContainerMenu {
     }
 
     public void confirmChannel(ServerPlayer actor, byte type, int id) {
+        // An unbound block opens the selector directly, even when locked.
+        if (terminal instanceof TesseractTile tile && tile.isLocked() && tile.getChannelInfo() != null) return;
         UUID owner = switch (type) {
             case 0 -> actor.getUUID();
             case 1 -> terminal.getTerminalOwner();

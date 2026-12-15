@@ -1177,7 +1177,7 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     private void openChannelScreen() {
-        if (locked) return;
+        if (tesseractTile == null ? locked : tesseractTile.isLocked()) return;
         if (panelItemSlotIndex >= 0) {
             committee.nova.mods.avaritia.init.handler.NetworkHandler.openScreen((ServerPlayer) player,
                     new ChannelSelectMenuProvider(new ItemChannelTerminal(player.getInventory(), panelItem, panelItemSlotIndex)),
