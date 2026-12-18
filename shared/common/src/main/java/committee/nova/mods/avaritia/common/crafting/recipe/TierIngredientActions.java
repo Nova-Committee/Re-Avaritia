@@ -52,6 +52,17 @@ record TierIngredientActions(List<Rule> rules) {
         return !rules.isEmpty();
     }
 
+    static int checkedTier(int tier) {
+        if (tier < 0) throw new IllegalArgumentException("Negative crafting tier: " + tier);
+        return tier;
+    }
+
+    int wireTier(int tier) {
+        // Only the wire representation may be negative. Check before any bytes are emitted.
+        checkedTier(tier);
+        return present() ? ~tier : tier;
+    }
+
     void apply(List<ItemStack> remaining, int slot, int position, ItemStack stack) {
         if (stack.isEmpty()) return;
         for (var rule : rules) {

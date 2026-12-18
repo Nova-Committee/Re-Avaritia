@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.api.common.crafting.ITierCraftingRecipe;
@@ -50,7 +51,7 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
         this.actions = actions;
         this.pattern = pattern;
         this.result = result;
-        this.tier = tier;
+        this.tier = TierIngredientActions.checkedTier(tier);
         this.compatible = compatible;
     }
 
@@ -184,16 +185,20 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
         this.transformers = transformers;
     }
 
+    private DataResult<ShapedTableCraftingRecipe> validateActions() {
+        return TierActionCodecs.validate(this, actions, pattern.ingredients().size(), i -> !pattern.ingredients().get(i).isEmpty());
+    }
+
     public static class Serializer implements RecipeSerializer<ShapedTableCraftingRecipe> {
-        public static final MapCodec<ShapedTableCraftingRecipe> CODEC = RecordCodecBuilder.mapCodec(builder ->
+        public static final MapCodec<ShapedTableCraftingRecipe> CODEC = RecordCodecBuilder.<ShapedTableCraftingRecipe>mapCodec(builder ->
                 builder.group(
                         ShapedRecipePatternCodecs.MAP_CODEC.forGetter(recipe -> recipe.pattern),
                         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
-                        Codec.INT.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
+                        TierActionCodecs.TIER.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
                         Codec.BOOL.optionalFieldOf("compatible", false).forGetter(recipe -> recipe.compatible),
                         TierActionCodecs.FIELDS.forGetter(recipe -> recipe.actions)
                         ).apply(builder, ShapedTableCraftingRecipe::new)
-        );
+        ).validate(ShapedTableCraftingRecipe::validateActions);
         public static final StreamCodec<RegistryFriendlyByteBuf, ShapedTableCraftingRecipe> STREAM_CODEC = StreamCodec.of(
                 ShapedTableCraftingRecipe.Serializer::toNetwork, ShapedTableCraftingRecipe.Serializer::fromNetwork
         );
@@ -215,13 +220,15 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
 
             var actions = tier < 0 ? TierActionCodecs.STREAM.decode(buffer) : TierIngredientActions.NONE;
             if (tier < 0) tier = ~tier;
-            return new ShapedTableCraftingRecipe(pattern, result, tier, compatible, actions);
+            return new ShapedTableCraftingRecipe(pattern, result, tier, compatible, actions).validateActions().getOrThrow();
         }
 
         private static void toNetwork(RegistryFriendlyByteBuf buffer, ShapedTableCraftingRecipe recipe) {
+            int wireTier = recipe.actions.wireTier(recipe.tier);
+            recipe.validateActions().getOrThrow();
             ShapedRecipePattern.STREAM_CODEC.encode(buffer, recipe.pattern);
             ItemStack.STREAM_CODEC.encode(buffer, recipe.result);
-            buffer.writeVarInt(recipe.actions.present() ? ~recipe.tier : recipe.tier);
+            buffer.writeVarInt(wireTier);
             buffer.writeBoolean(recipe.compatible);
             if (recipe.actions.present()) TierActionCodecs.STREAM.encode(buffer, recipe.actions);
         }

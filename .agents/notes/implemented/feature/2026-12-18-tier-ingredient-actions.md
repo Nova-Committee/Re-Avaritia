@@ -12,7 +12,7 @@ Status: implemented
 
 `ingredient_actions` 是规则列表。`filter.item` 使用当前版本的原料格式，可指定物品或标签。`filter.index` 从零开始，有序使用裁边后未镜像的配方位置，包含内部空位，无序使用材料的声明次序。两个条件同时存在时均须命中。无序结算为每个配方项寻找一个不同的真实槽，冲突时回溯重排，重复的相同材料优先使用未分配的项。`action.type` 可用 `keep`、`damage`、`replace`、`consume`。`action.damage` 默认 1，`action.item` 为替换栈。
 
-[现代配方字段](../../../../shared/compat/src/main/java-modern/committee/nova/mods/avaritia/common/crafting/recipe/TierActionCodecs.java)读取 KubeJS 写出的 `kubejs:ingredient_actions`，不直接加载脚本类。无动作配方沿用原网络字节。有动作时将非负层级按位取反，原字段之后写规则，两端需要安装支持该扩展的版本。
+[现代配方字段](../../../../shared/compat/src/main/java-modern/committee/nova/mods/avaritia/common/crafting/recipe/TierActionCodecs.java)读取 KubeJS 写出的 `kubejs:ingredient_actions`，不直接加载脚本类。无动作配方沿用原网络字节。有动作时将非负层级按位取反，原字段之后写非空规则，两端需要安装支持该扩展的版本。配方解码、构造以及写入首字节前都拒绝负等级。否则无动作的负等级会读取下一条配方，有动作的负等级会留下未读的规则。等级、索引及损耗在转为整数前校验，避免截断改变含义。解码和同步都按本条配方校验索引，裁边后的内空位占编号但不能作为动作目标。这类规则永远不命中，若静默忽略就会消耗工具。
 
 [同台预览](../bug-fix/2026-12-13-tier-craft-preview.md)不结算物品。Shift 先检查背包能否接收完整结果。每次取件后比较输入的数量及物品数据，若网格完全不变就终止本次快捷连取。[红石合成](2026-12-12-issue-455-redstone-crafting.md)继续按一次上升沿结算一次，堵塞时沿用原有待发逻辑。
 
@@ -24,4 +24,4 @@ Status: implemented
 
 首个目标是 NeoForge 1.21.1。原配方作者可以沿用三种脚本方法，额外成本是带动作的配方需同步规则，快捷取件需临时保存输入。不会执行脚本的自定义回调。专用催化剂配方、采收、挖掘属性和测试场隔离各自沿用原逻辑。
 
-执行 `./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:test`。[配方测试](../../../../targets/neoforge-1.21.1/src/test/java/committee/nova/mods/avaritia/common/crafting/recipe/TierIngredientActionsTest.java)检查流编码往返、偏移镜像、损坏、替换、重复材料和重叠匹配。脚本引擎需单独在专服加载有序和无序配方，分别手动和红石取件，重载后重复对照。
+执行 `./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:test`。[配方测试](../../../../targets/neoforge-1.21.1/src/test/java/committee/nova/mods/avaritia/common/crafting/recipe/TierIngredientActionsTest.java)以有序和无序连续写入，交叉四种动作有无组合，逐条核对读指针和原格式字节。另验非法等级、越界与空位早拒、偏移镜像、损坏、替换、重复材料和重叠匹配。脚本引擎需单独在专服加载有序和无序配方，分别手动和红石取件，重载后重复对照。

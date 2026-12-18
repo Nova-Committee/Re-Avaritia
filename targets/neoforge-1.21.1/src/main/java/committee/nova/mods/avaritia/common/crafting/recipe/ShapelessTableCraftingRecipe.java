@@ -1,6 +1,5 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -49,7 +48,7 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
         this.actions = actions;
         this.inputs = inputs;
         this.result = result;
-        this.tier = tier;
+        this.tier = TierIngredientActions.checkedTier(tier);
     }
 
     @Override
@@ -143,8 +142,12 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
         this.transformer = transformer;
     }
 
+    private DataResult<ShapelessTableCraftingRecipe> validateActions() {
+        return TierActionCodecs.validate(this, actions, inputs.size(), i -> !inputs.get(i).isEmpty());
+    }
+
     public static class Serializer implements RecipeSerializer<ShapelessTableCraftingRecipe> {
-        public static final MapCodec<ShapelessTableCraftingRecipe> CODEC = RecordCodecBuilder.mapCodec(builder ->
+        public static final MapCodec<ShapelessTableCraftingRecipe> CODEC = RecordCodecBuilder.<ShapelessTableCraftingRecipe>mapCodec(builder ->
                 builder.group(
                         Ingredient.CODEC_NONEMPTY
                                 .listOf()
@@ -165,10 +168,10 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
                                 )
                                 .forGetter(recipe -> recipe.inputs),
                         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
-                        Codec.INT.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
+                        TierActionCodecs.TIER.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
                         TierActionCodecs.FIELDS.forGetter(recipe -> recipe.actions)
                 ).apply(builder, ShapelessTableCraftingRecipe::new)
-        );
+        ).validate(ShapelessTableCraftingRecipe::validateActions);
         public static final StreamCodec<RegistryFriendlyByteBuf, ShapelessTableCraftingRecipe> STREAM_CODEC = StreamCodec.of(
                 ShapelessTableCraftingRecipe.Serializer::toNetwork, ShapelessTableCraftingRecipe.Serializer::fromNetwork
         );
@@ -195,10 +198,12 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
 
             var actions = tier < 0 ? TierActionCodecs.STREAM.decode(buffer) : TierIngredientActions.NONE;
             if (tier < 0) tier = ~tier;
-            return new ShapelessTableCraftingRecipe(inputs, result, tier, actions);
+            return new ShapelessTableCraftingRecipe(inputs, result, tier, actions).validateActions().getOrThrow();
         }
 
         private static void toNetwork(RegistryFriendlyByteBuf buffer, ShapelessTableCraftingRecipe recipe) {
+            int wireTier = recipe.actions.wireTier(recipe.tier);
+            recipe.validateActions().getOrThrow();
             buffer.writeVarInt(recipe.inputs.size());
 
             for (var ingredient : recipe.inputs) {
@@ -206,7 +211,7 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             }
 
             ItemStack.STREAM_CODEC.encode(buffer, recipe.result);
-            buffer.writeVarInt(recipe.actions.present() ? ~recipe.tier : recipe.tier);
+            buffer.writeVarInt(wireTier);
             if (recipe.actions.present()) TierActionCodecs.STREAM.encode(buffer, recipe.actions);
         }
     }
