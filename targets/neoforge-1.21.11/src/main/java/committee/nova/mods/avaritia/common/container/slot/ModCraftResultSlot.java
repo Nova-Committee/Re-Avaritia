@@ -82,23 +82,11 @@ public class ModCraftResultSlot extends Slot {
         for (int k = 0; k < inventory.height(); k++) {
             for (int l = 0; l < inventory.width(); l++) {
                 var index = l + inventory.left() + (k + inventory.top()) * this.craftContainer.getWidth();
-                var slotStack = this.craftContainer.getItem(index);
-
-                if (!slotStack.isEmpty()) {
-                    this.craftContainer.removeItem(index, 1);
-                    slotStack = this.craftContainer.getItem(index);
-                }
-
-                var remainingStack = remaining.get(l + k * inventory.width());
-                if (!remainingStack.isEmpty()) {
-                    if (slotStack.isEmpty()) {
-                        this.craftContainer.setItem(index, remainingStack);
-                    } else if (ItemStack.isSameItemSameComponents(slotStack, remainingStack)) {
-                        remainingStack.grow(slotStack.getCount());
-                        this.craftContainer.setItem(index, remainingStack);
-                    } else if (!player.getInventory().add(remainingStack)) {
-                        player.drop(remainingStack, false);
-                    }
+                if (!this.craftContainer.getItem(index).isEmpty()) this.craftContainer.removeItem(index, 1);
+                var excess = TierCraftRemainders.restore(this.craftContainer, index, remaining.get(l + k * inventory.width()));
+                if (!excess.isEmpty()) {
+                    player.getInventory().add(excess);
+                    if (!excess.isEmpty()) player.drop(excess, false);
                 }
             }
         }

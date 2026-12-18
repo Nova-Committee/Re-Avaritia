@@ -8,7 +8,6 @@ import committee.nova.mods.avaritia.common.crafting.recipe.TierIngredientActions
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.List;
@@ -51,16 +50,10 @@ final class TierActionCodecs {
     private static final Codec<Action> ACTION = RecordCodecBuilder.<Action>create(b -> b.group(
             TYPE.fieldOf("type").forGetter(Action::type),
             integer(1, Integer.MAX_VALUE).optionalFieldOf("damage", 1).forGetter(Action::damage),
-            ItemStack.CODEC.optionalFieldOf("item").forGetter(Action::item)
+            TierActionReplacement.CODEC.optionalFieldOf("item").forGetter(Action::item)
     ).apply(b, Action::new)).validate(action -> {
         if ((action.type() == Kind.REPLACE) != action.item().isPresent()) {
             return DataResult.error(() -> "Only replace actions require an item");
-        }
-        if (action.item().isPresent()) {
-            var item = action.item().get();
-            if (item.isEmpty() || item.getCount() > item.getMaxStackSize()) {
-                return DataResult.error(() -> "Invalid replacement stack");
-            }
         }
         return DataResult.success(action);
     });

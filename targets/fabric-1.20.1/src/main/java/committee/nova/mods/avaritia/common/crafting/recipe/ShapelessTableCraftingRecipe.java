@@ -35,6 +35,7 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
     private final ResourceLocation recipeId;
     private final ItemStack output;
     private final int tier;
+    private final TierIngredientActions actions;
     private BiFunction<Integer, ItemStack, ItemStack> transformers;
 
     public ShapelessTableCraftingRecipe(ResourceLocation recipeId, NonNullList<Ingredient> inputs, ItemStack output) {
@@ -42,10 +43,16 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
     }
 
     public ShapelessTableCraftingRecipe(ResourceLocation recipeId, NonNullList<Ingredient> inputs, ItemStack output, int tier) {
+        this(recipeId, inputs, output, tier, TierIngredientActions.NONE);
+    }
+
+    private ShapelessTableCraftingRecipe(ResourceLocation recipeId, NonNullList<Ingredient> inputs, ItemStack output, int tier, TierIngredientActions actions) {
+        TierActionCodecs.validate(actions, inputs);
+        this.actions = actions;
         this.recipeId = recipeId;
         this.inputs = inputs;
         this.output = output;
-        this.tier = tier;
+        this.tier = TierIngredientActions.checkedTier(tier);
     }
 
     private static int getTierFromSize(int size) {
@@ -101,6 +108,9 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             return false;
         var ingredients = this.getIngredients();
         if (ingredients.isEmpty()) return false;
+        if (actions.present() || transformers != null) {
+            return TierIngredientActions.assignment(inputs, inventory.getSlots(), inventory::getStackInSlot) != null;
+        }
         List<ItemStack> inputs = new ArrayList<>();
         int matched = 0;
 
@@ -126,24 +136,14 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
     public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull ItemHandler inv) {
         var remaining = ITierCraftingRecipe.super.getRemainingItems(inv);
 
-        if (this.transformers != null) {
-            var used = new boolean[remaining.size()];
-
-            for (int i = 0; i < remaining.size(); i++) {
-                var stack = inv.getStackInSlot(i);
-
-                for (int j = 0; j < this.inputs.size(); j++) {
-                    var input = this.inputs.get(j);
-
-                    if (!used[j] && input.test(stack)) {
-                        var ingredient = this.transformers.apply(j, stack);
-
-                        used[j] = true;
-                        remaining.set(i, ingredient);
-
-                        break;
-                    }
-                }
+        if (actions.present() || transformers != null) {
+            var slots = TierIngredientActions.assignment(inputs, inv.getSlots(), inv::getStackInSlot);
+            if (slots == null) return remaining;
+            for (int i = 0; i < slots.length; i++) {
+                int slot = slots[i];
+                var stack = inv.getStackInSlot(slot);
+                if (actions.present()) actions.apply(remaining, slot, i, stack);
+                else remaining.set(slot, transformers.apply(i, stack));
             }
         }
 
@@ -176,9 +176,9 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             }
 
             var output = RecipeIngredients.resultFromJson(GsonHelper.getAsJsonObject(json, "result"));
-            int tier = GsonHelper.getAsInt(json, "tier", 0);
+            int tier = TierActionCodecs.tier(json);
 
-            return new ShapelessTableCraftingRecipe(recipeId, inputs, output, tier);
+            return new ShapelessTableCraftingRecipe(recipeId, inputs, output, tier, TierActionCodecs.parse(json));
         }
 
         @Override
@@ -193,11 +193,15 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             var output = buffer.readItem();
             int tier = buffer.readVarInt();
 
-            return new ShapelessTableCraftingRecipe(recipeId, inputs, output, tier);
+            var actions = TierActionCodecs.read(buffer, tier);
+            if (tier < 0) tier = ~tier;
+            return new ShapelessTableCraftingRecipe(recipeId, inputs, output, tier, actions);
         }
 
         @Override
         public void toNetwork(FriendlyByteBuf buffer, ShapelessTableCraftingRecipe recipe) {
+            int wireTier = recipe.actions.wireTier(recipe.tier);
+            TierActionCodecs.validate(recipe.actions, recipe.inputs);
             buffer.writeVarInt(recipe.inputs.size());
 
             for (var ingredient : recipe.inputs) {
@@ -205,7 +209,8 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             }
 
             buffer.writeItem(recipe.output);
-            buffer.writeVarInt(recipe.tier);
+            buffer.writeVarInt(wireTier);
+            TierActionCodecs.write(buffer, recipe.actions);
         }
     }
 

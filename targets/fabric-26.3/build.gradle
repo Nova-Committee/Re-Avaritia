@@ -76,6 +76,7 @@ if (project.hasProperty('armorTests')) {
             java.include 'committee/nova/mods/avaritia/gametest/CompressorOutputScenario.java'
             java.include 'committee/nova/mods/avaritia/gametest/CompressorQuickMoveScenario.java'
             java.include 'committee/nova/mods/avaritia/gametest/TierCraftScenario.java'
+            java.include 'committee/nova/mods/avaritia/gametest/TierActionWireChecks.java'
             java.include 'committee/nova/mods/avaritia/gametest/TierCraftGameTests.java'
             java.include 'committee/nova/mods/avaritia/gametest/GiveDisplayScenario.java'
             java.include 'committee/nova/mods/avaritia/gametest/GiveDisplayGameTests.java'

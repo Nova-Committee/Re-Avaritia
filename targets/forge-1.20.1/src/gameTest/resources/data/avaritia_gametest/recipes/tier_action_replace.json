@@ -1,0 +1,7 @@
+{
+  "type": "avaritia:shapeless_table",
+  "tier": 4,
+  "ingredients": [{"item": "minecraft:stick"}, {"item": "minecraft:flint"}],
+  "result": {"item": "minecraft:emerald"},
+  "ingredient_actions": [{"filter": {"index": 0}, "action": {"type": "keep"}}, {"filter": {"index": 1}, "action": {"type": "replace", "item": {"item": "minecraft:clay_ball"}}}]
+}

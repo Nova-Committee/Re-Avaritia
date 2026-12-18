@@ -33,6 +33,7 @@ public final class TierCraftGameTests {
             Map.entry("tier_craft_obstructed", TierCraftScenario::obstructed),
             Map.entry("tier_craft_buckets", TierCraftScenario::buckets),
             Map.entry("tier_craft_bottles", TierCraftScenario::bottles),
+            Map.entry("tier_craft_actions", TierCraftScenario::actions),
             Map.entry("tier_craft_manual", h -> TierCraftScenario.manual(h, GameTestPlayers.create(h, "TierCraftGT"))),
             Map.entry("tier_craft_carry", h -> TierCraftScenario.carry(h, GameTestPlayers.create(h, "CarryGT"))));
 

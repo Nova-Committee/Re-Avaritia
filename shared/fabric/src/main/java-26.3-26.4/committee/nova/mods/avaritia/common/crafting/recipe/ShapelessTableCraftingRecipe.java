@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.api.common.crafting.ISpecialRecipe;
@@ -44,6 +44,7 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
     public final NonNullList<Ingredient> inputs;
     public final ItemStackTemplate result;
     public final int tier;
+    private final TierIngredientActions actions;
     private BiFunction<Integer, ItemStack, ItemStack> transformer;
 
     public ShapelessTableCraftingRecipe(NonNullList<Ingredient> inputs, ItemStack result) {
@@ -59,9 +60,14 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
     }
 
     public ShapelessTableCraftingRecipe(NonNullList<Ingredient> inputs, ItemStackTemplate result, int tier) {
+        this(inputs, result, tier, TierIngredientActions.NONE);
+    }
+
+    private ShapelessTableCraftingRecipe(NonNullList<Ingredient> inputs, ItemStackTemplate result, int tier, TierIngredientActions actions) {
+        this.actions = actions;
         this.inputs = inputs;
         this.result = result;
-        this.tier = tier;
+        this.tier = TierIngredientActions.checkedTier(tier);
     }
 
     public ItemStack getResultItem(HolderLookup.@NotNull Provider registries) {
@@ -99,6 +105,9 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             return false;
         var ingredients = this.getIngredients();
         if (ingredients.isEmpty()) return false;
+        if (actions.present() || transformer != null) {
+            return TierIngredientActions.assignment(inputs, inventory.getSlots(), inventory::getStackInSlot) != null && actions.validReplacements();
+        }
         List<ItemStack> inputs = new ArrayList<>();
         int matched = 0;
 
@@ -119,24 +128,14 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
     public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull ItemHandler inv) {
         var remaining = ITierCraftingRecipe.super.getRemainingItems(inv);
 
-        if (this.transformer != null) {
-            var used = new boolean[remaining.size()];
-
-            for (int i = 0; i < remaining.size(); i++) {
-                var stack = inv.getStackInSlot(i);
-
-                for (int j = 0; j < this.inputs.size(); j++) {
-                    var input = this.inputs.get(j);
-
-                    if (!used[j] && input.test(stack)) {
-                        var ingredient = this.transformer.apply(j, stack);
-
-                        used[j] = true;
-                        remaining.set(i, ingredient);
-
-                        break;
-                    }
-                }
+        if (actions.present() || transformer != null) {
+            var slots = TierIngredientActions.assignment(inputs, inv.getSlots(), inv::getStackInSlot);
+            if (slots == null) return remaining;
+            for (int i = 0; i < slots.length; i++) {
+                int slot = slots[i];
+                var stack = inv.getStackInSlot(slot);
+                if (actions.present()) actions.apply(remaining, slot, i, stack);
+                else remaining.set(slot, transformer.apply(i, stack));
             }
         }
 
@@ -194,16 +193,21 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
         this.transformer = transformer;
     }
 
+    private DataResult<ShapelessTableCraftingRecipe> validateActions() {
+        return TierActionCodecs.validate(this, actions, inputs.size(), i -> true);
+    }
+
     public static class Serializer {
-        public static final MapCodec<ShapelessTableCraftingRecipe> CODEC = RecordCodecBuilder.mapCodec(builder ->
+        public static final MapCodec<ShapelessTableCraftingRecipe> CODEC = RecordCodecBuilder.<ShapelessTableCraftingRecipe>mapCodec(builder ->
                 builder.group(
                         RecipeCodecs.ingredientList(81, false, "Combination recipe")
                                 .fieldOf("ingredients")
                                 .forGetter(recipe -> recipe.inputs),
                         RecipeCodecs.LEGACY_ITEM_STACK_TEMPLATE.fieldOf("result").forGetter(recipe -> recipe.result),
-                        Codec.INT.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier)
+                        TierActionCodecs.TIER.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
+                        TierActionCodecs.FIELDS.forGetter(recipe -> recipe.actions)
                 ).apply(builder, ShapelessTableCraftingRecipe::new)
-        );
+        ).validate(ShapelessTableCraftingRecipe::validateActions);
         public static final StreamCodec<RegistryFriendlyByteBuf, ShapelessTableCraftingRecipe> STREAM_CODEC = StreamCodec.of(
                 ShapelessTableCraftingRecipe.Serializer::toNetwork, ShapelessTableCraftingRecipe.Serializer::fromNetwork
         );
@@ -220,10 +224,14 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             var result = ItemStackTemplate.STREAM_CODEC.decode(buffer);
             int tier = buffer.readVarInt();
 
-            return new ShapelessTableCraftingRecipe(inputs, result, tier);
+            var actions = tier < 0 ? TierActionCodecs.STREAM.decode(buffer) : TierIngredientActions.NONE;
+            if (tier < 0) tier = ~tier;
+            return new ShapelessTableCraftingRecipe(inputs, result, tier, actions).validateActions().getOrThrow();
         }
 
         private static void toNetwork(RegistryFriendlyByteBuf buffer, ShapelessTableCraftingRecipe recipe) {
+            int wireTier = recipe.actions.wireTier(recipe.tier);
+            recipe.validateActions().getOrThrow();
             buffer.writeVarInt(recipe.inputs.size());
 
             for (var ingredient : recipe.inputs) {
@@ -231,7 +239,8 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
             }
 
             ItemStackTemplate.STREAM_CODEC.encode(buffer, recipe.result);
-            buffer.writeVarInt(recipe.tier);
+            buffer.writeVarInt(wireTier);
+            if (recipe.actions.present()) TierActionCodecs.STREAM.encode(buffer, recipe.actions);
         }
     }
 

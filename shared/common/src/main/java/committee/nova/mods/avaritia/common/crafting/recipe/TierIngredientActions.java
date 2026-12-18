@@ -28,13 +28,13 @@ record TierIngredientActions(List<Rule> rules) {
 
     enum Kind { KEEP, DAMAGE, REPLACE, CONSUME }
 
-    record Action(Kind type, int damage, Optional<ItemStack> item) {
+    record Action(Kind type, int damage, Optional<TierActionReplacement> item) {
         ItemStack remainder(ItemStack input) {
             // The caller removes exactly one unit. Never mutate the inventory or return a whole stack.
             return switch (type) {
                 case KEEP -> input.copyWithCount(1);
                 case CONSUME -> ItemStack.EMPTY;
-                case REPLACE -> item.orElseThrow().copy();
+                case REPLACE -> item.orElseThrow().create();
                 case DAMAGE -> {
                     var tool = input.copyWithCount(1);
                     if (!tool.isDamageableItem()) yield tool;
@@ -50,6 +50,15 @@ record TierIngredientActions(List<Rule> rules) {
 
     boolean present() {
         return !rules.isEmpty();
+    }
+
+    // Template validation in 26.x requires bound components. An invalid replacement must never eat a tool.
+    boolean validReplacements() {
+        for (var rule : rules) {
+            var item = rule.action.item;
+            if (item.isPresent() && !item.get().valid()) return false;
+        }
+        return true;
     }
 
     static int checkedTier(int tier) {

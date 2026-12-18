@@ -119,6 +119,51 @@ final class TierCraftScenario {
         }
     }
 
+    static void actions(GameTestHelper helper) {
+        TierActionWireChecks.check(helper);
+        var f = new TierCraftScenario(helper, ModBlocks.extreme_crafting_table.get());
+        var player = TierCraftGameTests.observer(helper);
+        player.setPos(f.pos.getX() + 0.5, f.pos.getY() + 1, f.pos.getZ() + 0.5);
+        var menu = (TierCraftMenu) f.table.createMenu(1, player.getInventory());
+        var chest = f.chest(f.pos.below());
+        // Offset, mirrored, and two crafts away from breaking. The tool is recipe slot zero.
+        var tool = new ItemStack(Items.IRON_PICKAXE);
+        tool.setDamageValue(tool.getMaxDamage() - 2);
+        f.put(61, Items.MELON, 2);
+        f.table.getInventory().setStackInSlot(62, tool);
+        menu.slotsChanged(menu.getSlot(1).container);
+        helper.assertTrue(menu.getSlot(0).getItem().is(Items.MELON_SLICE)
+                && menu.getSlot(0).getItem().getCount() == 9, "mirrored damage recipe preview");
+        for (int i = 82; i < 118; i++) menu.getSlot(i).set(new ItemStack(Items.STONE, 64));
+        menu.getSlot(117).set(new ItemStack(Items.MELON_SLICE, 56));
+        var before = f.grid();
+        helper.assertTrue(menu.quickMoveStack(player, 0).isEmpty()
+                && player.getInventory().countItem(Items.MELON_SLICE) == 56, "reject partial shift output");
+        f.expectGrid(before, 0);
+        menu.getSlot(117).set(ItemStack.EMPTY);
+        menu.quickMoveStack(player, 0);
+        helper.assertTrue(player.getInventory().countItem(Items.MELON_SLICE) == 9 && f.slot(61).getCount() == 1
+                && f.slot(62).is(Items.IRON_PICKAXE) && f.slot(62).getDamageValue() == f.slot(62).getMaxDamage() - 1,
+                "one shift craft must damage only the tool in its real slot");
+        f.power(true);
+        helper.assertTrue(chest.countItem(Items.MELON_SLICE) == 9 && f.slot(61).isEmpty() && f.slot(62).isEmpty(),
+                "the last point breaks the tool on the next pulse");
+        f.power(false);
+        f.put(72, Items.STICK, 3);
+        f.put(4, Items.FLINT, 1);
+        menu.slotsChanged(menu.getSlot(1).container);
+        helper.assertTrue(menu.getSlot(0).getItem().is(Items.EMERALD), "shapeless preview");
+        menu.getSlot(117).set(ItemStack.EMPTY);
+        menu.quickMoveStack(player, 0);
+        helper.assertTrue(f.slot(72).is(Items.STICK) && f.slot(72).getCount() == 3 && f.slot(4).is(Items.CLAY_BALL)
+                && player.getInventory().countItem(Items.EMERALD) == 1, "keep one unit and replace by declaration index");
+        f.put(4, Items.FLINT, 1);
+        f.power(true);
+        helper.assertTrue(chest.countItem(Items.EMERALD) == 1 && f.slot(72).getCount() == 3 && f.slot(4).is(Items.CLAY_BALL),
+                "shapeless automation must agree with the menu");
+        helper.succeed();
+    }
+
     static void pulse(GameTestHelper helper, int size) {
         var fixture = new TierCraftScenario(helper, switch (size) {
             case 3 -> ModBlocks.sculk_crafting_table.get();

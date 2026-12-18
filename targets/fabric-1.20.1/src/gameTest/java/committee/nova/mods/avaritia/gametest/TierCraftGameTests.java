@@ -57,6 +57,11 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(template = "avaritia:portable_ui_empty")
+    public static void tier_craft_actions(GameTestHelper helper) {
+        TierCraftScenario.actions(helper);
+    }
+
+    @GameTest(template = "avaritia:portable_ui_empty")
     public static void tier_craft_manual(GameTestHelper helper) {
         var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
         var player = NativeTestPlayers.get(helper.getLevel(), profile);
