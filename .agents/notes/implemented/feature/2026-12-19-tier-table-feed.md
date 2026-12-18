@@ -1,0 +1,25 @@
+# Agent Note: 四级工作台的外部进料布局
+
+Status: implemented
+
+## Problem
+
+[#493](https://github.com/Nova-Committee/Re-Avaritia/issues/493) 要求自动化能给配方中多个相同的材料格分料。终焉工作台的星燃料配方需要八个精炼煤块围绕一个永恒奇点。普通库存会把八件堆在第一格。NeoForge 上原来连分级台的输入接口也没有。旧版 Forge 和 Fabric 已经允许自动化读写工作台。
+
+## Decision
+
+[进料规则](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftFeed.java)和四级台的实体同生存期。默认关闭。每格只记录物品标识和限量。记布局按实物种类过滤并禁入空位，任意名称、损伤的同种物品都能匹配，向已有堆叠补料仍须满足完整堆叠条件。批量分配先给每个可用空位放一件，再补至物品、原槽和用户上限三者中的最低值。已有超量只停补。设置不会改动真实槽或阻止[红石合成](2026-12-12-issue-455-redstone-crafting.md)返还余物。
+
+[菜单](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftPreviewMenu.java)复用原版按钮包。选格编号从 0 到实际末格，每个窗口仅能在下一次请求使用自己的选择。服务器逐次核对玩家、当前菜单、距离、权限和原台体。81 和 82 开关规则，83 记布局，84 将有效格限一件，85 清除并关闭。86 到 92 依次解除单格限制、禁入、减一、加一、减八、加八、限一件。[旁观窗口](../bug-fix/2026-12-13-tier-craft-preview.md)沿用实体同步和菜单刷新。
+
+[旧版 Forge](../../../../targets/forge-1.20.1/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftAutomation.java)与 [NeoForge 1.21.1](../../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftFeedHandler.java)用一个虚拟入口接整批报价，真实格仍可查询。Forge 保留原有提取及关闭时的逐槽写入。NeoForge 只在开启后收料，禁止提取。[新版 NeoForge](../../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftFeedHandler.java)区分定格和整批插入，直接使用调用者的事务。[Fabric](../../../../shared/fabric/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftAutomation.java)单独处理会原地合堆的原版漏斗与内部物流。安装转移 API 时，[各面共用同一个事务记录](../../../../shared/fabric/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftFeedStorage.java)，写时替换堆叠，最外层提交后才发更新。旧版只装加载器也需保留原生容器路径。
+
+正常[采收](../bug-fix/2026-12-13-tier-table-carry-inputs.md)时配置随台携带，包括空台。配置字段 `AvaritiaCraftingFeed` 在 1.20.1 写入道具标签，后续版本写入自定义数据。真实材料仍按原有槽号保存。缺字段沿用旧行为，布局解析失败或格数不符则封锁进料，玩家可清除重设。
+
+## Alternatives considered
+
+修改真实槽容量会同时改变手动操作和余物去向。额外缓冲库存需要再次解决拆台返料、阻塞和同步。只提供逐格写入时，按槽号顺序遍历的供应器会先填满第一个匹配格。保留单一真实库存并在入口分配可避免这三类问题。
+
+## Consequences
+
+[原生场景](../../../../shared/common/src/gameTest/java/committee/nova/mods/avaritia/gametest/TierCraftScenario.java)覆盖旧档、两名玩家同时选格、拒绝远距与过期菜单、单格调限、空台和带料台正常采收、六面报价、送五收三、错料和超量、漏斗补齐九件、持续通电及第二次脉冲。新版 NeoForge 的 `getStacks()` 返回副本，测试通过真实菜单槽清空并先验证预览消失。旧版 Forge 和 NeoForge 1.21.1 通过模拟接口检查拒收，支持事务的目标还检查嵌套撤销和异面读取。示例命令为 `./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:runGameTestServer`。Fabric 1.20.1 需独立构建并加 `-PgameTests`，Fabric 26.3 和 26.4 使用 `-ParmorTests` 和 `runArmorTestServer`。真实界面、跨进程重启和 AE2 订单需要独立验证。

@@ -6,6 +6,7 @@ import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
@@ -21,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TierCraftTile extends TierCraftBase {
+public class TierCraftTile extends TierCraftAutomation {
     public TierCraftTile(BlockPos pos, BlockState state) {
         super(pos, state);
     }
@@ -32,7 +33,7 @@ public class TierCraftTile extends TierCraftBase {
         var contents = input.get(DataComponents.CONTAINER);
         if (contents != null) {
             input.get(DataComponents.MAX_STACK_SIZE);
-            TierCraftInputs.restore(this, contents);
+            TierCraftInputs.restore(this, contents, input.get(DataComponents.CUSTOM_DATA));
         }
     }
 
@@ -61,6 +62,7 @@ public class TierCraftTile extends TierCraftBase {
     protected void loadAdditional(@NotNull ValueInput input) {
         super.loadAdditional(input);
         redstonePowered = input.read("RedstonePowered", Codec.BOOL).orElse(null);
+        feed.load(input.read(TierCraftFeed.KEY, CompoundTag.CODEC).orElse(null));
         pending.clear();
         input.child("PendingCraft").ifPresent(child -> ContainerHelper.loadAllItems(child, pending));
     }
@@ -69,6 +71,7 @@ public class TierCraftTile extends TierCraftBase {
     protected void saveAdditional(@NotNull ValueOutput output) {
         super.saveAdditional(output);
         if (redstonePowered != null) output.putBoolean("RedstonePowered", redstonePowered);
+        if (feed.configured()) output.store(TierCraftFeed.KEY, CompoundTag.CODEC, feed.save());
         if (hasPending()) ContainerHelper.saveAllItems(output.child("PendingCraft"), pending);
     }
 

@@ -8,6 +8,7 @@ import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -87,6 +88,13 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_feed(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "FeedGT");
+        var player = FakePlayerFactory.get(helper.getLevel(), profile);
+        TierCraftScenario.feed(helper, player);
+    }
+
+    @GameTest(template = "portable_ui_empty")
     public static void tier_craft_carry(GameTestHelper helper) {
         var profile = new GameProfile(UUID.randomUUID(), "CarryGT");
         var player = FakePlayerFactory.get(helper.getLevel(), profile);
@@ -156,6 +164,13 @@ public final class TierCraftGameTests {
                     tier + " tool=" + tool + ", tables=" + tables + ", flint=" + flint);
         }
         helper.succeed();
+    }
+
+    static final boolean LEGACY_INPUT = false;
+
+    static int supply(ServerLevel level, TierCraftTile table, Direction side, ItemStack input, boolean simulate) {
+        var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, table.getBlockPos(), side);
+        return input.getCount() - net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(handler, input, simulate).getCount();
     }
 
     static boolean setBlockDrops(ServerLevel level, boolean enabled) {

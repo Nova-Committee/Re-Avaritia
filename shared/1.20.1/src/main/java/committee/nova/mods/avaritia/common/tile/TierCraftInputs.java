@@ -15,12 +15,20 @@ final class TierCraftInputs {
         return stack.getTagElement(KEY) != null;
     }
 
-    static void pack(ItemStack stack, NonNullList<ItemStack> inputs) {
-        stack.addTagElement(KEY, ContainerHelper.saveAllItems(new CompoundTag(), inputs));
+    static void pack(ItemStack stack, NonNullList<ItemStack> inputs, TierCraftFeed feed) {
+        if (feed.configured()) stack.addTagElement(TierCraftFeed.KEY, feed.save());
+        if (inputs.stream().anyMatch(item -> !item.isEmpty())) {
+            stack.addTagElement(KEY, ContainerHelper.saveAllItems(new CompoundTag(), inputs));
+        }
     }
 
     static void restore(TierCraftBase table, ItemStack stack) {
+        var settings = stack.getTagElement(TierCraftFeed.KEY);
         var tag = stack.getTagElement(KEY);
+        if (settings != null) {
+            table.feed.load(settings);
+            if (tag == null) table.setChangedAndDispatch();
+        }
         if (tag == null) return;
         var inputs = NonNullList.withSize(table.tier.size * table.tier.size, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, inputs);

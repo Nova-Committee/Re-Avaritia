@@ -356,6 +356,145 @@ final class TierCraftScenario {
         helper.succeed();
     }
 
+    static void feed(GameTestHelper helper, ServerPlayer player) {
+        for (Block block : List.of(ModBlocks.sculk_crafting_table.get(), ModBlocks.nether_crafting_table.get(),
+                ModBlocks.end_crafting_table.get(), ModBlocks.extreme_crafting_table.get())) {
+            var f = new TierCraftScenario(helper, block);
+            f.set(f.pos.below(), Blocks.STONE);
+            player.setPos(f.pos.getX() + 0.5, f.pos.getY(), f.pos.getZ() - 1.5);
+            f.feedLifecycle(player, block);
+        }
+        var f = new TierCraftScenario(helper, ModBlocks.extreme_crafting_table.get());
+        f.ingredients(1);
+        var menu = f.openFeed(player, 7);
+        helper.assertTrue(menu.clickMenuButton(player, 83) && menu.clickMenuButton(player, 84), "star fuel layout");
+        var original = f.grid();
+        for (int i = 0; i < original.size(); i++) {
+            if (!original.get(i).isEmpty()) menu.getSlot(i + 1).set(ItemStack.EMPTY);
+        }
+        menu.broadcastChanges();
+        f.expectGrid(original, 1);
+        helper.assertTrue(menu.getSlot(0).getItem().isEmpty(), "no preview before the hopper runs");
+        var chest = f.chest(f.pos.below());
+        f.set(f.pos.above(), Blocks.HOPPER);
+        var hopper = (Container) f.level.getBlockEntity(f.pos.above());
+        hopper.setItem(0, new ItemStack(ModBlocks.refined_coal_block.get(), 8));
+        hopper.setItem(1, new ItemStack(ModItems.eternal_singularity.get()));
+        helper.runAfterDelay(84, () -> {
+            helper.assertTrue(hopper.isEmpty(), "actual hopper must supply 8 + 1");
+            f.expectGrid(original, 0);
+            f.set(f.pos.above(), Blocks.AIR);
+            menu.broadcastChanges();
+            helper.assertTrue(menu.getSlot(0).getItem().is(ModItems.star_fuel.get()), "supplier refreshes preview");
+            f.power(true);
+            f.expectGrid(original, 1);
+            helper.assertTrue(chest.countItem(ModItems.star_fuel.get()) == 1, "one output");
+            f.supply(new ItemStack(ModBlocks.refined_coal_block.get(), 8), 8, false);
+            f.supply(new ItemStack(ModItems.eternal_singularity.get()), 1, false);
+            f.expectGrid(original, 0);
+            helper.assertTrue(chest.countItem(ModItems.star_fuel.get()) == 1, "held power must not craft");
+            f.power(false);
+            f.power(true);
+            f.expectGrid(original, 1);
+            helper.assertTrue(chest.countItem(ModItems.star_fuel.get()) == 2, "second pulse");
+            player.containerMenu = player.inventoryMenu;
+            helper.succeed();
+        });
+    }
+
+    private TierCraftMenu openFeed(ServerPlayer player, int id) {
+        var menu = (TierCraftMenu) table.createMenu(id, player.getInventory());
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    private void supply(ItemStack input, int expected, boolean simulate) {
+        var before = grid();
+        var copy = input.copy();
+        long revision = table.getInventoryRevision();
+        if (simulate) {
+            for (var side : Direction.values()) {
+                int quoted = TierCraftGameTests.supply(level, table, side, input, true);
+                helper.assertTrue(quoted == expected, "wrong quote from " + side + ": " + quoted);
+                expectGrid(before, 0);
+            }
+        }
+        int moved = TierCraftGameTests.supply(level, table, Direction.UP, input, simulate);
+        helper.assertTrue(moved == expected && ItemStack.matches(input, copy), "expected " + expected + " moved " + moved);
+        if (simulate || expected == 0) {
+            expectGrid(before, 0);
+            helper.assertTrue(revision == table.getInventoryRevision(), "simulation or refusal dirtied inventory");
+        }
+    }
+
+    private void feedLifecycle(ServerPlayer player, Block block) {
+        reload(true);
+        int last = table.tier.size * table.tier.size - 1;
+        var a = openFeed(player, 2);
+        var peer = TierCraftGameTests.observer(helper);
+        peer.setPos(player.getX(), player.getY(), player.getZ());
+        var b = openFeed(peer, 3);
+        helper.assertTrue(!a.isFeedEnabled() && a.feedSlots() == last + 1 && a.feedLimit(last) == -1, "legacy rules");
+        helper.assertTrue(!a.clickMenuButton(peer, 81) && !a.clickMenuButton(player, -1)
+                && !a.clickMenuButton(player, 86) && !a.clickMenuButton(player, 93), "foreign, invalid or stale edit");
+        player.setPos(player.getX() + 16, player.getY(), player.getZ());
+        helper.assertTrue(!a.clickMenuButton(player, 81), "remote edit");
+        player.setPos(peer.getX(), peer.getY(), peer.getZ());
+        put(0, Items.IRON_INGOT, 9);
+        put(last / 2, Items.IRON_INGOT, 1);
+        put(last, Items.IRON_INGOT, 1);
+        var original = grid();
+        helper.assertTrue(a.clickMenuButton(player, 83) && b.isFeedEnabled() && b.feedLimit(1) == 0
+                && b.feedFilter(last).is(Items.IRON_INGOT), "copy actual layout");
+        helper.assertTrue(a.clickMenuButton(player, 0) && b.clickMenuButton(peer, last)
+                && b.clickMenuButton(peer, 92) && a.clickMenuButton(player, 87)
+                && a.feedLimit(last) == 1 && b.feedLimit(0) == 0, "independent selections");
+        helper.assertTrue(a.clickMenuButton(player, 0) && a.clickMenuButton(player, 92)
+                && a.clickMenuButton(player, 84) && a.feedLimit(1) == 0, "limit without reopening holes");
+        expectGrid(original, 0);
+        supply(new ItemStack(Items.IRON_INGOT), 0, false);
+        for (int i = 0; i <= last; i++) a.getSlot(i + 1).set(ItemStack.EMPTY);
+        var carrier = mine(player, block);
+        helper.assertTrue(!a.clickMenuButton(player, 85), "removed table");
+        place(player, carrier);
+        helper.assertTrue(!a.clickMenuButton(player, 85), "replaced table");
+        reload(false);
+        var menu = openFeed(player, 4);
+        helper.assertTrue(menu.isFeedEnabled() && menu.feedLimit(last) == 1 && menu.feedLimit(1) == 0
+                && menu.feedFilter(last).is(Items.IRON_INGOT) && grid().stream().allMatch(ItemStack::isEmpty), "empty carrier");
+        helper.assertTrue(menu.clickMenuButton(player, last) && menu.clickMenuButton(player, 91)
+                && menu.feedLimit(last) == 9 && !menu.clickMenuButton(player, 91), "single-use selection");
+        helper.assertTrue(menu.clickMenuButton(player, last) && menu.clickMenuButton(player, 90)
+                && menu.feedLimit(last) == 1, "reduce by eight");
+        helper.assertTrue(menu.clickMenuButton(player, last) && menu.clickMenuButton(player, 89)
+                && menu.feedLimit(last) == 2 && menu.clickMenuButton(player, last)
+                && menu.clickMenuButton(player, 88) && menu.feedLimit(last) == 1, "adjust by one");
+        helper.assertTrue(menu.clickMenuButton(player, 82) && !menu.isFeedEnabled(), "suspend layout");
+        supply(new ItemStack(Items.GOLD_INGOT, 5), TierCraftGameTests.LEGACY_INPUT ? 5 : 0, true);
+        helper.assertTrue(menu.clickMenuButton(player, 81) && menu.feedFilter(last).is(Items.IRON_INGOT), "resume layout");
+        supply(new ItemStack(Items.GOLD_INGOT, 5), 0, false);
+        supply(new ItemStack(Items.IRON_INGOT, 5), 3, true);
+        supply(new ItemStack(Items.IRON_INGOT, 5), 3, false);
+        for (int i = 0; i <= last; i++) {
+            helper.assertTrue(slot(i).getCount() == (i == 0 || i == last / 2 || i == last ? 1 : 0), "distribution " + i);
+        }
+        var loaded = mine(player, block);
+        place(player, loaded);
+        menu = openFeed(player, 5);
+        helper.assertTrue(menu.isFeedEnabled() && menu.feedLimit(last) == 1 && slot(last).getCount() == 1, "loaded carrier");
+        menu.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 34));
+        helper.assertTrue(slot(0).getCount() == 34 && menu.clickMenuButton(player, 85) && !menu.isFeedEnabled()
+                && menu.feedFilter(last).isEmpty() && menu.feedLimit(1) == -1 && slot(0).getCount() == 34, "manual and reset");
+        for (int i = 0; i <= last; i++) menu.getSlot(i + 1).set(ItemStack.EMPTY);
+        helper.assertTrue(menu.clickMenuButton(player, 81), "start free distribution");
+        supply(new ItemStack(Items.IRON_INGOT, 3), 3, false);
+        helper.assertTrue(slot(0).getCount() == 1 && slot(1).getCount() == 1 && slot(2).getCount() == 1, "spread before top-up");
+        player.containerMenu = player.inventoryMenu;
+        peer.containerMenu = peer.inventoryMenu;
+        helper.assertTrue(!menu.clickMenuButton(player, 85), "closed menu");
+        mine(player, block);
+    }
+
     static void carry(GameTestHelper helper, ServerPlayer player) {
         for (Block block : List.of(ModBlocks.sculk_crafting_table.get(), ModBlocks.nether_crafting_table.get(),
                 ModBlocks.end_crafting_table.get(), ModBlocks.extreme_crafting_table.get())) {

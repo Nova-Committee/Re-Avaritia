@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.item.ItemStack;
@@ -16,12 +17,36 @@ import java.util.function.Supplier;
 /** The grid belongs to the block, but each viewer owns a separate result slot. */
 abstract class TierCraftPreviewMenu extends BaseTileMenu<TierCraftTile> {
     final ResultContainer result = new ResultContainer();
+    private final TierCraftTile table;
+    private int selectedFeedSlot = -1;
     private Container inputs;
     private Supplier<ItemStack> assemble;
     private ItemStack[] lastInputs;
 
     TierCraftPreviewMenu(MenuType<?> type, int id, Inventory inventory, BlockPos pos) {
         super(type, id, inventory, pos);
+        table = getTileEntity();
+    }
+
+    public final boolean isFeedEnabled() { return table.feed.enabled(); }
+    public final int feedSlots() { return table.feed.slots(); }
+    public final int feedLimit(int slot) { return table.feed.limit(slot); }
+    public final ItemStack feedFilter(int slot) { return table.feed.filter(slot); }
+
+    @Override
+    public boolean clickMenuButton(@NotNull Player sender, int button) {
+        // A selection belongs to this menu and is consumed even by a rejected edit.
+        int slot = selectedFeedSlot;
+        selectedFeedSlot = -1;
+        if (!(level instanceof ServerLevel server) || sender != player || sender.containerMenu != this
+                || !sender.isAlive() || sender.isSpectator() || sender.level() != level
+                || !server.isLoaded(getBlockPos()) || !stillValid(sender) || getTileEntity() != table
+                || !server.mayInteract(sender, getBlockPos()) || !table.canOpen(sender)) return false;
+        if (button >= 0 && button < feedSlots()) {
+            selectedFeedSlot = button;
+            return true;
+        }
+        return table.feed.configure(button, slot);
     }
 
     final void watchInputs(Container grid, Supplier<ItemStack> assemble) {

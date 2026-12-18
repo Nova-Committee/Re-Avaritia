@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.init.handler;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.iface.item.IItemCapability;
+import committee.nova.mods.avaritia.common.tile.TierCraftFeedHandler;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import net.minecraft.core.Holder;
@@ -44,6 +45,8 @@ public class CapHandler {
                 (be, side) -> be
         );
 
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.mod_craft_tile.get(),
+                (tile, side) -> new TierCraftFeedHandler(tile));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.neutron_collector_tile.get(),
                 (tile, side) -> new WorldlyContainerWrapper(tile, side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.neutron_compressor_tile.get(),

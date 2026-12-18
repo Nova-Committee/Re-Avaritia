@@ -1,0 +1,184 @@
+package committee.nova.mods.avaritia.common.tile;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.IntBinaryOperator;
+
+/** The grid is the only inventory. Layouts remember item identities, never stacks or their contents. */
+public final class TierCraftFeed {
+    static final String KEY = "AvaritiaCraftingFeed";
+    private record Rule(int limit, Item item) {
+        static final Rule FREE = new Rule(-1, Items.AIR);
+        static final Rule BLOCKED = new Rule(0, Items.AIR);
+        static final Codec<Rule> CODEC = RecordCodecBuilder.create(b -> b.group(
+                Codec.intRange(-1, 64).fieldOf("limit").forGetter(Rule::limit),
+                BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Rule::item)
+        ).apply(b, Rule::new));
+    }
+
+    private record Layout(boolean enabled, List<Rule> rules) {
+        static final Codec<Layout> CODEC = RecordCodecBuilder.create(b -> b.group(
+                Codec.BOOL.fieldOf("enabled").forGetter(Layout::enabled),
+                Rule.CODEC.listOf().fieldOf("slots").forGetter(Layout::rules)
+        ).apply(b, Layout::new));
+    }
+
+    private final TierCraftBase table;
+    private final ItemStackWrapper grid;
+    private final Rule[] rules;
+    private boolean enabled;
+
+    TierCraftFeed(TierCraftBase table, ItemStackWrapper grid) {
+        this.table = table;
+        this.grid = grid;
+        rules = new Rule[grid.getSlots()];
+        Arrays.fill(rules, Rule.FREE);
+    }
+
+    public boolean enabled() { return enabled; }
+    public int slots() { return rules.length; }
+    public int limit(int slot) { return valid(slot) ? rules[slot].limit : 0; }
+    public ItemStack filter(int slot) {
+        return valid(slot) && rules[slot].item != Items.AIR ? new ItemStack(rules[slot].item) : ItemStack.EMPTY;
+    }
+
+    private boolean valid(int slot) { return slot >= 0 && slot < slots(); }
+
+    boolean configured() {
+        if (enabled) return true;
+        for (Rule rule : rules) if (!rule.equals(Rule.FREE)) return true;
+        return false;
+    }
+
+    CompoundTag save() {
+        return (CompoundTag) Layout.CODEC.encodeStart(NbtOps.INSTANCE, new Layout(enabled, List.of(rules))).result().orElseThrow();
+    }
+
+    void load(CompoundTag data) {
+        enabled = false;
+        Arrays.fill(rules, Rule.FREE);
+        if (data == null) return;
+        var layout = Layout.CODEC.parse(NbtOps.INSTANCE, data).result().orElse(null);
+        if (layout == null || layout.rules.size() != slots()) {
+            // A broken filter must not silently become a wildcard for a working supply line.
+            enabled = true;
+            Arrays.fill(rules, Rule.BLOCKED);
+            return;
+        }
+        enabled = layout.enabled;
+        layout.rules.toArray(rules);
+    }
+
+    boolean live() {
+        return !table.isRemoved() && table.getLevel() instanceof ServerLevel level
+                && level.isLoaded(table.getBlockPos()) && level.getBlockEntity(table.getBlockPos()) == table
+                && grid.getSlots() == slots();
+    }
+
+    public boolean configure(int button, int slot) {
+        if (!live()) return false;
+        switch (button) {
+            case 81, 82 -> enabled = button == 81;
+            case 83 -> {
+                for (int i = 0; i < slots(); i++) {
+                    var stack = grid.getStackInSlot(i);
+                    rules[i] = stack.isEmpty() ? Rule.BLOCKED : new Rule(-1, stack.getItem());
+                }
+                enabled = true;
+            }
+            case 84 -> {
+                for (int i = 0; i < slots(); i++) {
+                    if (limit(i) != 0) rules[i] = new Rule(1, rules[i].item);
+                }
+                enabled = true;
+            }
+            case 85 -> load(null);
+            case 86, 87, 88, 89, 90, 91, 92 -> {
+                if (!valid(slot)) return false;
+                var rule = rules[slot];
+                var sample = rule.item == Items.AIR ? grid.getStackInSlot(slot) : filter(slot);
+                int max = grid.getSlotLimit(slot);
+                if (!sample.isEmpty()) max = Math.min(max, sample.getMaxStackSize());
+                int delta = switch (button) {
+                    case 88 -> -1;
+                    case 89 -> 1;
+                    case 90 -> -8;
+                    case 91 -> 8;
+                    default -> 0;
+                };
+                int start = rule.limit == -1 && delta < 0 ? max : Math.max(0, rule.limit);
+                rules[slot] = switch (button) {
+                    case 86 -> Rule.FREE;
+                    case 87 -> new Rule(0, rule.item);
+                    case 92 -> new Rule(1, rule.item);
+                    default -> new Rule(Math.max(1, Math.min(max, start + delta)), rule.item);
+                };
+            }
+            default -> { return false; }
+        }
+        table.setChangedAndDispatch();
+        return true;
+    }
+
+    int capacity(int slot, ItemStack stack) {
+        if (!valid(slot) || stack.isEmpty() || !grid.isItemValid(slot, stack)) return 0;
+        var rule = rules[slot];
+        if (enabled && rule.item != Items.AIR && !stack.is(rule.item)) return 0;
+        int max = Math.min(grid.getSlotLimit(slot), stack.getMaxStackSize());
+        return enabled && rule.limit >= 0 ? Math.min(max, rule.limit) : max;
+    }
+
+    int room(int slot, ItemStack stack) {
+        if (!valid(slot)) return 0;
+        var current = grid.getStackInSlot(slot);
+        if (!current.isEmpty() && !ItemStack.matches(current.copyWithCount(1), stack.copyWithCount(1))) return 0;
+        return Math.max(0, capacity(slot, stack) - current.getCount());
+    }
+
+    boolean accepts(ItemStack stack) {
+        if (!enabled || stack.isEmpty() || !live()) return false;
+        for (int i = 0; i < slots(); i++) if (capacity(i, stack) > 0) return true;
+        return false;
+    }
+
+    ItemStack offer(ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) return stack;
+        int accepted = distribute(stack, stack.getCount(), (i, n) ->
+                n - grid.insertItem(i, stack.copyWithCount(n), simulate).getCount());
+        return accepted == 0 ? stack : stack.copyWithCount(stack.getCount() - accepted);
+    }
+
+    /** Calculate the entire offer before writing. Simulation uses the same plan without touching the grid. */
+    int distribute(ItemStack stack, int amount, IntBinaryOperator insert) {
+        if (!enabled || amount <= 0 || stack.isEmpty() || !live() || TierCraftBase.isPackedTable(stack)) return 0;
+        int[] plan = new int[slots()];
+        int left = amount;
+        for (int i = 0; i < slots() && left > 0; i++) {
+            if (grid.getStackInSlot(i).isEmpty() && capacity(i, stack) > 0) {
+                plan[i] = 1;
+                left--;
+            }
+        }
+        for (int i = 0; i < slots() && left > 0; i++) {
+            int extra = Math.min(left, room(i, stack) - plan[i]);
+            plan[i] += extra;
+            left -= extra;
+        }
+        int accepted = 0;
+        for (int i = 0; i < slots(); i++) {
+            if (plan[i] > 0) accepted += insert.applyAsInt(i, plan[i]);
+        }
+        return accepted;
+    }
+}

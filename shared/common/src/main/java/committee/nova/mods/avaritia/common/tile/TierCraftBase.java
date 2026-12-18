@@ -29,6 +29,7 @@ import java.util.List;
 public abstract class TierCraftBase extends BaseInventoryTileEntity {
     private final ItemStackWrapper inventory;
     public final ModCraftTier tier;
+    public final TierCraftFeed feed;
     // Only a pre-redstone save has no history. Its first observation establishes a baseline.
     protected @Nullable Boolean redstonePowered = false;
     private boolean processing;
@@ -47,6 +48,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
             if (!changingGrid) setChangedAndDispatch();
         }, builder -> {});
         inventory.setCanInsert((slot, stack) -> !isPackedTable(stack));
+        feed = new TierCraftFeed(this, inventory);
         pending = NonNullList.withSize(slots + 1, ItemStack.EMPTY);
     }
 
@@ -82,6 +84,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
                 && !containsPackedTable()) {
             harvesting = false;
             var grid = NonNullList.withSize(inventory.getSlots(), ItemStack.EMPTY);
+            if (feed.configured()) harvested = grid;
             changingGrid = true;
             try {
                 for (int i = 0; i < grid.size(); i++) {
@@ -104,7 +107,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
         harvested = null;
         for (var drop : drops) {
             if (drop.is(getBlockState().getBlock().asItem()) && drop.getCount() == 1 && !isPackedTable(drop)) {
-                TierCraftInputs.pack(drop, inputs);
+                TierCraftInputs.pack(drop, inputs, feed);
                 return;
             }
         }
