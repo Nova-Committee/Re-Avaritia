@@ -22,6 +22,17 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Curse Maven"
+                url = "https://www.cursemaven.com"
+            }
+        }
+        filter {
+            includeGroup "curse.maven"
+        }
+    }
 }
 
 dependencies {
@@ -35,6 +46,8 @@ dependencies {
     // 26.3 无混淆无 mappings，mod 无需重映射，与 JEI 一样用纯 compileOnly 即可。
     compileOnly "maven.modrinth:XaT8sLP6:lVR1OKgV" // Trinkets Updated
     compileOnly "maven.modrinth:nvQzSEkH:71CTWqdE" // Jade
+    // ProjectE-Rebirth (compile only, not bundled; optional at runtime)
+    compileOnly("curse.maven:projecte-rebirth-1866978:${projecte_file_id}") { transitive = false }
     compileOnly "org.projectlombok:lombok:${lombok_version}"
     annotationProcessor "org.projectlombok:lombok:${lombok_version}"
     compileOnly "org.jetbrains:annotations:${annotations_version}"

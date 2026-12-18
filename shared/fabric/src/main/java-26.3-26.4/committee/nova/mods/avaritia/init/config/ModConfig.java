@@ -72,6 +72,9 @@ public final class ModConfig {
     public static final DoubleValue growthSoulFarmland = decimal("world", "growth_soul_farmland", .8, 0, 1);
 
     public static final BooleanValue enableProjectESingularityCountBoost = bool("emc", "enable_projecte_singularity_count_boost", true);
+    public static final IntValue neutronPileEmc = integer("emc", "neutron_pile_emc", 512, 0, Integer.MAX_VALUE);
+    public static final IntValue blazeCubeEmc = integer("emc", "blaze_cube_emc", 30568, 0, Integer.MAX_VALUE);
+    public static final IntValue vanillaTotemEmc = integer("emc", "vanilla_totem_emc", 1000, 0, Integer.MAX_VALUE);
 
     private ModConfig() {}
     private static <T extends Value<?>> T add(T value) { VALUES.put(value.key, value); return value; }

@@ -213,6 +213,15 @@ public class AvaritiaConfigScreen extends Screen {
         addBooleanEntry("enable_projecte_singularity_count_boost", ModConfig.enableProjectESingularityCountBoost,
                 Component.translatable("config.avaritia.enable_projecte_singularity_count_boost.tooltip"),
                 ModConfig.enableProjectESingularityCountBoost::set, ModConfig.enableProjectESingularityCountBoost);
+        addIntEntry("neutron_pile_emc", ModConfig.neutronPileEmc, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.neutron_pile_emc.tooltip"),
+                ModConfig.neutronPileEmc::set, ModConfig.neutronPileEmc);
+        addIntEntry("blaze_cube_emc", ModConfig.blazeCubeEmc, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.blaze_cube_emc.tooltip"),
+                ModConfig.blazeCubeEmc::set, ModConfig.blazeCubeEmc);
+        addIntEntry("vanilla_totem_emc", ModConfig.vanillaTotemEmc, 0, Integer.MAX_VALUE,
+                Component.translatable("config.avaritia.vanilla_totem_emc.tooltip"),
+                ModConfig.vanillaTotemEmc::set, ModConfig.vanillaTotemEmc);
     }
 
     private void resetToDefaults() {
