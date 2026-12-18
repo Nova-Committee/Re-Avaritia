@@ -33,6 +33,7 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     public final ShapedRecipePattern pattern;
     public final ItemStack result;
     public final int tier;
+    private final TierIngredientActions actions;
     @Getter
     private final boolean compatible;
     private TriFunction<Integer, Integer, ItemStack, ItemStack> transformers;
@@ -42,6 +43,11 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     }
 
     public ShapedTableCraftingRecipe(ShapedRecipePattern pattern, ItemStack result, int tier, boolean compatible) {
+        this(pattern, result, tier, compatible, TierIngredientActions.NONE);
+    }
+
+    private ShapedTableCraftingRecipe(ShapedRecipePattern pattern, ItemStack result, int tier, boolean compatible, TierIngredientActions actions) {
+        this.actions = actions;
         this.pattern = pattern;
         this.result = result;
         this.tier = tier;
@@ -90,7 +96,12 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull TierInput inventory) {
         var remaining = ITierCraftingRecipe.super.getRemainingItems(inventory);
 
-        if (this.transformers != null) {
+        if (actions.present()) {
+            int w = pattern.width(), h = pattern.height();
+            if (inventory.width() != w || inventory.height() != h) return remaining;
+            boolean mirror = checkMatch(inventory, true) && !checkMatch(inventory, false);
+            actions.shaped(remaining, inventory::getItem, w, 0, 0, w, h, mirror);
+        } else if (this.transformers != null) {
             var width = this.pattern.width();
             var height = this.pattern.height();
 
@@ -179,7 +190,8 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
                         ShapedRecipePatternCodecs.MAP_CODEC.forGetter(recipe -> recipe.pattern),
                         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
                         Codec.INT.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
-                        Codec.BOOL.optionalFieldOf("compatible", false).forGetter(recipe -> recipe.compatible)
+                        Codec.BOOL.optionalFieldOf("compatible", false).forGetter(recipe -> recipe.compatible),
+                        TierActionCodecs.FIELDS.forGetter(recipe -> recipe.actions)
                         ).apply(builder, ShapedTableCraftingRecipe::new)
         );
         public static final StreamCodec<RegistryFriendlyByteBuf, ShapedTableCraftingRecipe> STREAM_CODEC = StreamCodec.of(
@@ -201,14 +213,17 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
             int tier = buffer.readVarInt();
             var compatible = buffer.readBoolean();
 
-            return new ShapedTableCraftingRecipe(pattern, result, tier, compatible);
+            var actions = tier < 0 ? TierActionCodecs.STREAM.decode(buffer) : TierIngredientActions.NONE;
+            if (tier < 0) tier = ~tier;
+            return new ShapedTableCraftingRecipe(pattern, result, tier, compatible, actions);
         }
 
         private static void toNetwork(RegistryFriendlyByteBuf buffer, ShapedTableCraftingRecipe recipe) {
             ShapedRecipePattern.STREAM_CODEC.encode(buffer, recipe.pattern);
             ItemStack.STREAM_CODEC.encode(buffer, recipe.result);
-            buffer.writeVarInt(recipe.tier);
+            buffer.writeVarInt(recipe.actions.present() ? ~recipe.tier : recipe.tier);
             buffer.writeBoolean(recipe.compatible);
+            if (recipe.actions.present()) TierActionCodecs.STREAM.encode(buffer, recipe.actions);
         }
     }
 
