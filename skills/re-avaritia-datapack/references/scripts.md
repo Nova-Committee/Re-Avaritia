@@ -51,6 +51,24 @@ ServerEvents.recipes(event => {
 
 Check native KubeJS wrappers such as `Ingredient.of` and the engine's script log on the actual install. The mod sources establishing arguments are the [1.20.1 shared schemas](../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/init/compat/kubejs/) and target-local [Forge schemas](../../../targets/forge-1.20.1/src/main/java/committee/nova/mods/avaritia/init/compat/kubejs/) / [Fabric schemas](../../../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/compat/kubejs/), [NeoForge 1.21.1 schemas](../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/init/compat/kubejs/schema/), [26.1.2 schemas](../../../targets/neoforge-26.1.2/src/main/java/committee/nova/mods/avaritia/compat/kubejs/schema/) and [26.3 schemas](../../../targets/neoforge-26.3/src/main/java/committee/nova/mods/avaritia/compat/kubejs/schema/).
 
+### Keep, damage or replace a table ingredient
+
+With KubeJS 6 on Forge or Fabric 1.20.1, KubeJS 7 on NeoForge 1.21.1, or KubeJS 8 on NeoForge 26.1.2, attach an action to the table recipe. This example needs a populated `forge:tools/knives` item tag. Use your pack's actual tag in both places.
+
+```javascript
+ServerEvents.recipes(event => {
+    const knife = '#forge:tools/knives'
+    const recipe = event.recipes.avaritia.shaped_table(
+        4, Item.of('minecraft:melon_slice', 9), ['AB'], { A: knife, B: 'minecraft:melon' }
+    ).id('example:slice_melon')
+    recipe.damageIngredient(knife)
+})
+```
+
+One melon gives nine slices and costs one durability point. To change the behavior, replace the final call with `recipe.damageIngredient(knife, 3)`, `recipe.keepIngredient(knife)` or `recipe.replaceIngredient(knife, 'minecraft:emerald')`. These calls also work with `shapeless_table` using the version-specific argument order above. Test the actual output and tool after `/reload`. An accepted script alone does not confirm that the installed table supports the action.
+
+The KubeJS build listed above for NeoForge 26.3 fails during startup with the tested Rhino dependency. Use [data pack rules](datapack.md#tiered-table-ingredient-actions) there and on targets without KubeJS integration, including NeoForge 1.21.11 and Fabric 26.3 and 26.4.
+
 ## CraftTweaker
 
 Put `.zs` files in `scripts/`. On Forge/Fabric 1.20.1 use `mods.avaritia.Compressor` and `mods.avaritia.CraftingTable` for the static methods. On NeoForge 1.21.1 use the recipe managers `<recipetype:avaritia:compressor_recipe>` and `<recipetype:avaritia:crafting_table_recipe>` for instance methods. Use a unique path such as `example/compress` as a recipe name. The managers assign the `crafttweaker` namespace; a singularity registration takes its full namespaced ID. [Legacy compressor](../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/init/compat/crafttweaker/CompressorCrafting.java#L24) · [NeoForge manager IDs](../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/init/registry/ModRecipeTypes.java#L25) · [NeoForge compressor](../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/init/compat/crafttweaker/CompressorCrafting.java#L24)
