@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.init.mixins;
 
 import committee.nova.mods.avaritia.client.AvaritiaClient;
+import committee.nova.mods.avaritia.client.InfinityWings;
 import committee.nova.mods.avaritia.client.render.entity.InfinityArmorRender;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -28,7 +29,8 @@ public abstract class ClientPlayerRendererMixin extends LivingEntityRenderer<Ava
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void avaritia$extractInfinityData(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
-        state.setData(AvaritiaClient.INFINITY_ARMOR_FLYING, entity instanceof Player player && player.getAbilities().flying);
+        state.setData(AvaritiaClient.INFINITY_WING_ALPHA, entity instanceof Player player
+                ? InfinityWings.alpha(player, partialTicks) : state.isFallFlying ? 1.0F : 0.0F);
         state.setData(AvaritiaClient.COSMIC_ABSOLUTE_YAW, entity.getViewYRot(partialTicks));
         state.setData(AvaritiaClient.COSMIC_ABSOLUTE_PITCH, entity.getViewXRot(partialTicks));
     }

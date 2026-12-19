@@ -184,6 +184,8 @@ void main (void)
     col.a *= mask.r * opacity;
 
     col = clamp(col,0.0,1.0);
+    // Only armor uses opacity 1.25. Item overlays keep their own opacity (0..1).
+    if (opacity > 1.0) col.a *= vertexColor.a;
 
     fragColor = linear_fog(col * ColorModulator, vertexDistance, FogStart, FogEnd, FogColor);
 }

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.api.client.util.color.ColorRGBA;
 import committee.nova.mods.avaritia.client.AvaritiaForgeClient;
+import committee.nova.mods.avaritia.client.InfinityWings;
 import committee.nova.mods.avaritia.client.shader.AvaritiaRenderTypes;
 import committee.nova.mods.avaritia.client.shader.AvaritiaShaders;
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -158,7 +159,7 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
     }
 
 
-    public void render(LivingEntity livingEntity, PoseStack poseStack, MultiBufferSource multiBufferSource, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+    public void render(LivingEntity livingEntity, PoseStack poseStack, MultiBufferSource multiBufferSource, float partialTicks, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
         RenderType COSMIC_ARMOR_RENDER_TYPE = AvaritiaRenderTypes.COSMIC_ARMOR;
 
         Minecraft mc = Minecraft.getInstance();
@@ -191,21 +192,27 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
         AvaritiaShaders.cosmicArmorOpacity.set(1.25F);
         AvaritiaShaders.cosmicArmorUVs.set(AvaritiaShaders.COSMIC_UVS);
 
-        if (livingEntity instanceof Player player) {
-            if (chestItem == ModItems.infinity_chestplate.get() && (player.getAbilities().flying)) {
-                poseStack.pushPose();
-                ModelPart leftWing = root.getChild("left_wing");
-                ModelPart rightWing = root.getChild("right_wing");
-                leftWing.render(poseStack, vertexConsumer, packedLight, packedOverlay);
-                rightWing.render(poseStack, vertexConsumer, packedLight, packedOverlay);
+        float wingAlpha = livingEntity instanceof Player player ? InfinityWings.alpha(player, partialTicks) : 0.0F;
+        if (chestItem == ModItems.infinity_chestplate.get() && wingAlpha > 0.0F) {
+            poseStack.pushPose();
+            ModelPart leftWing = root.getChild("left_wing");
+            ModelPart rightWing = root.getChild("right_wing");
+            VertexConsumer base = multiBufferSource.getBuffer(wingAlpha == 1.0F
+                    ? RenderType.armorCutoutNoCull(Res.WING_TEX) : RenderType.entityTranslucent(Res.WING_TEX));
+            int wingColor = fadeRgba(-1, wingAlpha);
+            leftWing.render(poseStack, base, packedLight, packedOverlay, wingColor);
+            rightWing.render(poseStack, base, packedLight, packedOverlay, wingColor);
 
-                leftWing.render(poseStack, Res.ARMOR_WING_MASK.wrap(multiBufferSource.getBuffer(COSMIC_ARMOR_RENDER_TYPE)), packedLight, packedOverlay, new ColorRGBA(red, green, blue, alpha).pack());
-                rightWing.render(poseStack, Res.ARMOR_WING_MASK.wrap(multiBufferSource.getBuffer(COSMIC_ARMOR_RENDER_TYPE)), packedLight, packedOverlay, new ColorRGBA(red, green, blue, alpha).pack());
+            VertexConsumer stars = Res.ARMOR_WING_MASK.wrap(multiBufferSource.getBuffer(COSMIC_ARMOR_RENDER_TYPE));
+            int starColor = fadeRgba(new ColorRGBA(red, green, blue, alpha).pack(), wingAlpha);
+            leftWing.render(poseStack, stars, packedLight, packedOverlay, starColor);
+            rightWing.render(poseStack, stars, packedLight, packedOverlay, starColor);
 
-                leftWing.render(poseStack, multiBufferSource.getBuffer(AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX)), packedLight, packedOverlay, new ColorRGBA(0.84F, 1.0F, 0.95F, (float) (pulse_mag_sqr * 0.5D)).pack());
-                rightWing.render(poseStack, multiBufferSource.getBuffer(AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX)), packedLight, packedOverlay,  new ColorRGBA(0.84F, 1.0F, 0.95F, (float) (pulse_mag_sqr * 0.5D)).pack());
-                poseStack.popPose();
-            }
+            VertexConsumer glow = multiBufferSource.getBuffer(AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX));
+            int glowColor = fadeRgba(new ColorRGBA(0.84F, 1.0F, 0.95F, (float) (pulse_mag_sqr * 0.5D)).pack(), wingAlpha);
+            leftWing.render(poseStack, glow, packedLight, packedOverlay, glowColor);
+            rightWing.render(poseStack, glow, packedLight, packedOverlay, glowColor);
+            poseStack.popPose();
         }
 
         if (headItem == ModItems.infinity_helmet.get()) {
@@ -284,4 +291,9 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
             poseStack.popPose();
         }
     }
+    // 1.21.1's ModelPart consumes the existing ColorRGBA RGBA packing. Alpha is the low byte.
+    static int fadeRgba(int color, float alpha) {
+        return (color & 0xffffff00) | Math.round((color & 0xff) * alpha);
+    }
+
 }

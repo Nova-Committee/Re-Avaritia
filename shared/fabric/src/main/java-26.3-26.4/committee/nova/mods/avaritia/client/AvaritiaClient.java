@@ -20,8 +20,8 @@ public final class AvaritiaClient {
     public static final KeyMapping FILTER_KEY = new KeyMapping("key.avaritia.filter", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, KEY_CATEGORY);
     public static final KeyMapping RING_KEY = new KeyMapping("key.avaritia.neutron_ring", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, KEY_CATEGORY);
 
-    /** Render state key: true when the player is flying (creative/spectator). Used by InfinityArmorModel. */
-    public static final RenderStateDataKey<Boolean> INFINITY_ARMOR_FLYING = RenderStateDataKey.create(() -> "avaritia:infinity_armor_flying");
+    /** Wing opacity at extraction time, shared by all passes for this avatar. */
+    public static final RenderStateDataKey<Float> INFINITY_WING_ALPHA = RenderStateDataKey.create(() -> "avaritia:infinity_wing_alpha");
     /** Render state keys: absolute entity yaw/pitch for cosmic shader rotation, avoiding the [-180,180] wrap of state.yRot. */
     public static final RenderStateDataKey<Float> COSMIC_ABSOLUTE_YAW = RenderStateDataKey.create(() -> "avaritia:cosmic_absolute_yaw");
     public static final RenderStateDataKey<Float> COSMIC_ABSOLUTE_PITCH = RenderStateDataKey.create(() -> "avaritia:cosmic_absolute_pitch");
@@ -40,6 +40,7 @@ public final class AvaritiaClient {
         KeyMappingHelper.registerKeyMapping(FILTER_KEY);
         KeyMappingHelper.registerKeyMapping(RING_KEY);
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+            InfinityWings.tick(minecraft.level);
             while (CONFIG_KEY.consumeClick()) {
                 minecraft.gui.setScreen(new AvaritiaConfigScreen(minecraft.gui.screen()));
             }

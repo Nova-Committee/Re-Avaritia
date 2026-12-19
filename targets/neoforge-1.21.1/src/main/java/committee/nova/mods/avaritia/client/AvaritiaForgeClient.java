@@ -83,6 +83,7 @@ public class AvaritiaForgeClient {
     @SubscribeEvent
     public static void onClientTickPost(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        InfinityWings.tick(mc.level);
         Player player = mc.player;
         Level level = mc.level;
         if (player == null || level == null) return;

@@ -188,6 +188,7 @@ void main (void)
     col.a *= mask.r * opacity;
 
     col = clamp(col,0.0,1.0);
+    if (substrateAlpha > 0.0) col.a *= vertexColor.a;
 
     fragColor = apply_fog(col * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
 }

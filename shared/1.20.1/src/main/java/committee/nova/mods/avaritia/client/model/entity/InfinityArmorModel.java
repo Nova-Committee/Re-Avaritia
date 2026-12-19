@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.client.AvaritiaForgeClient;
+import committee.nova.mods.avaritia.client.InfinityWings;
 import committee.nova.mods.avaritia.client.shader.AvaritiaRenderTypes;
 import committee.nova.mods.avaritia.client.shader.AvaritiaShaders;
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -158,7 +159,7 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
 
     }
 
-    public void render(LivingEntity livingEntity, PoseStack poseStack, MultiBufferSource multiBufferSource, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+    public void render(LivingEntity livingEntity, PoseStack poseStack, MultiBufferSource multiBufferSource, float partialTicks, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
         RenderType COSMIC_ARMOR_RENDER_TYPE = AvaritiaRenderTypes.COSMIC_ARMOR;
 
         Minecraft mc = Minecraft.getInstance();
@@ -194,21 +195,25 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
         AvaritiaShaders.cosmicArmorOpacity.set(1.25F);
         AvaritiaShaders.cosmicArmorUVs.set(AvaritiaShaders.COSMIC_UVS);
 
-        if (livingEntity instanceof Player player) {
-            if (chestItem == ModItems.infinity_chestplate.get() && (player.getAbilities().flying)) {
-                poseStack.pushPose();
-                ModelPart leftWing = root.getChild("left_wing");
-                ModelPart rightWing = root.getChild("right_wing");
-                leftWing.render(poseStack, vertexConsumer, packedLight, packedOverlay);
-                rightWing.render(poseStack, vertexConsumer, packedLight, packedOverlay);
+        float wingAlpha = livingEntity instanceof Player player ? InfinityWings.alpha(player, partialTicks) : 0.0F;
+        if (chestItem == ModItems.infinity_chestplate.get() && wingAlpha > 0.0F) {
+            poseStack.pushPose();
+            ModelPart leftWing = root.getChild("left_wing");
+            ModelPart rightWing = root.getChild("right_wing");
+            VertexConsumer base = multiBufferSource.getBuffer(wingAlpha == 1.0F
+                    ? RenderType.armorCutoutNoCull(Res.WING_TEX) : RenderType.entityTranslucent(Res.WING_TEX));
+            leftWing.render(poseStack, base, packedLight, packedOverlay, 1.0F, 1.0F, 1.0F, wingAlpha);
+            rightWing.render(poseStack, base, packedLight, packedOverlay, 1.0F, 1.0F, 1.0F, wingAlpha);
 
-                leftWing.render(poseStack, Res.ARMOR_WING_MASK.wrap(multiBufferSource.getBuffer(COSMIC_ARMOR_RENDER_TYPE)), packedLight, packedOverlay, red, green, blue, alpha);
-                rightWing.render(poseStack, Res.ARMOR_WING_MASK.wrap(multiBufferSource.getBuffer(COSMIC_ARMOR_RENDER_TYPE)), packedLight, packedOverlay, red, green, blue, alpha);
+            VertexConsumer stars = Res.ARMOR_WING_MASK.wrap(multiBufferSource.getBuffer(COSMIC_ARMOR_RENDER_TYPE));
+            leftWing.render(poseStack, stars, packedLight, packedOverlay, red, green, blue, alpha * wingAlpha);
+            rightWing.render(poseStack, stars, packedLight, packedOverlay, red, green, blue, alpha * wingAlpha);
 
-                leftWing.render(poseStack, multiBufferSource.getBuffer(AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX)), packedLight, packedOverlay, 0.84F, 1.0F, 0.95F, (float) (pulse_mag_sqr * 0.5D));
-                rightWing.render(poseStack, multiBufferSource.getBuffer(AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX)), packedLight, packedOverlay, 0.84F, 1.0F, 0.95F, (float) (pulse_mag_sqr * 0.5D));
-                poseStack.popPose();
-            }
+            VertexConsumer glow = multiBufferSource.getBuffer(AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX));
+            float glowAlpha = (float) (pulse_mag_sqr * 0.5D) * wingAlpha;
+            leftWing.render(poseStack, glow, packedLight, packedOverlay, 0.84F, 1.0F, 0.95F, glowAlpha);
+            rightWing.render(poseStack, glow, packedLight, packedOverlay, 0.84F, 1.0F, 0.95F, glowAlpha);
+            poseStack.popPose();
         }
 
         if (headItem == ModItems.infinity_helmet.get()) {
