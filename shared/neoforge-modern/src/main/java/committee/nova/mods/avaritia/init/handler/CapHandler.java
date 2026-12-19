@@ -46,7 +46,7 @@ public class CapHandler {
         );
 
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.mod_craft_tile.get(),
-                (tile, side) -> new TierCraftFeedHandler(tile));
+                (tile, side) -> tile.feed.enabled() ? new TierCraftFeedHandler(tile) : null);
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.neutron_collector_tile.get(),
                 (tile, side) -> new WorldlyContainerWrapper(tile, side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModTileEntities.neutron_compressor_tile.get(),

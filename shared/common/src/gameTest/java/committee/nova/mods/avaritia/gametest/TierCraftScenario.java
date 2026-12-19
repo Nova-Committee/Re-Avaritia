@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -67,7 +68,9 @@ final class TierCraftScenario {
     }
 
     private void reload(boolean legacy) {
-        var fresh = TierCraftGameTests.roundTrip(level, table, legacy);
+        var fresh = TierCraftGameTests.roundTrip(level, table, tag -> {
+            if (legacy) tag.remove("RedstonePowered");
+        });
         level.removeBlockEntity(pos);
         level.setBlockEntity(fresh);
         helper.assertTrue(fresh != table && level.getBlockEntity(pos) == fresh, "must install a new tile");
@@ -161,7 +164,60 @@ final class TierCraftScenario {
         f.power(true);
         helper.assertTrue(chest.countItem(Items.EMERALD) == 1 && f.slot(72).getCount() == 3 && f.slot(4).is(Items.CLAY_BALL),
                 "shapeless automation must agree with the menu");
+        f.power(false);
+        f.put(4, Items.FLINT, 1);
+        f.rememberOne(player);
+        f.power(true);
+        f.supply(new ItemStack(Items.STICK), 0, false);
+        f.supply(new ItemStack(Items.FLINT), 0, false);
+        helper.assertTrue(chest.countItem(Items.EMERALD) == 2 && f.slot(72).getCount() == 3 && f.slot(4).is(Items.CLAY_BALL),
+                "input limits must not truncate a kept stack or reject a replacement");
+        f.power(false);
+        f.set(f.pos, Blocks.AIR);
+        new TierCraftScenario(helper, ModBlocks.extreme_crafting_table.get()).blockedFeedAndTool(player);
         helper.succeed();
+    }
+
+    private void rememberOne(ServerPlayer player) {
+        useUpgrade(player, new ItemStack(ModItems.infinity_upgrade.get()), true, true);
+        var menu = openFeed(player, 27);
+        helper.assertTrue(menu.clickMenuButton(player, 83) && menu.clickMenuButton(player, 84), "remember and limit");
+        player.containerMenu = player.inventoryMenu;
+    }
+
+    private void blockedFeedAndTool(ServerPlayer player) {
+        for (var face : Direction.values()) set(pos.relative(face), Blocks.STONE);
+        int prior = drops(Items.MELON_SLICE, pos, 1);
+        put(61, Items.MELON, 1);
+        var tool = new ItemStack(Items.IRON_PICKAXE);
+        tool.setDamageValue(tool.getMaxDamage() - 2);
+        table.getInventory().setStackInSlot(62, tool);
+        rememberOne(player);
+        power(true);
+        helper.assertTrue(slot(61).isEmpty() && slot(62).getDamageValue() == tool.getMaxDamage() - 1,
+                "blocked output only wears the tool once");
+        supply(new ItemStack(Items.IRON_PICKAXE), 0, false);
+        supply(new ItemStack(Items.MELON, 3), 1, true);
+        supply(new ItemStack(Items.MELON, 3), 1, false);
+        var stocked = grid();
+        reload(false);
+        var output = chest(pos.below());
+        set(pos.west(), Blocks.GLASS);
+        expectGrid(stocked, 0);
+        helper.assertTrue(output.countItem(Items.MELON_SLICE) == 9, "restore and flush once");
+        power(false);
+        power(true);
+        helper.assertTrue(output.countItem(Items.MELON_SLICE) == 18 && slot(61).isEmpty() && slot(62).isEmpty(),
+                "second pulse breaks tool");
+        supply(new ItemStack(Items.IRON_PICKAXE), 1, false);
+        supply(new ItemStack(Items.MELON, 2), 1, false);
+        helper.assertTrue(output.countItem(Items.MELON_SLICE) == 18 && slot(62).getDamageValue() == 0 && slot(61).getCount() == 1,
+                "refilling does not retrigger a high signal");
+        power(false);
+        power(true);
+        helper.assertTrue(output.countItem(Items.MELON_SLICE) == 27 && slot(62).is(Items.IRON_PICKAXE)
+                && slot(62).getDamageValue() == 1 && slot(61).isEmpty() && drops(Items.MELON_SLICE, pos, 1) == prior,
+                "third pulse must yield nine more slices and wear the new tool once");
     }
 
     static void pulse(GameTestHelper helper, int size) {
@@ -445,10 +501,36 @@ final class TierCraftScenario {
         }
     }
 
+    private void damagedLayouts() {
+        // Edit copies of an enabled layout without disturbing the two live viewers.
+        for (String fault : List.of("missing", "numeric", "fraction", "overflow", "flag", "short", "unknown")) {
+            var copy = TierCraftGameTests.roundTrip(level, table, tag -> {
+                var feed = (CompoundTag) tag.get("AvaritiaCraftingFeed");
+                var slots = (ListTag) feed.get("slots");
+                var first = (CompoundTag) slots.get(0);
+                switch (fault) {
+                    case "missing" -> feed.remove("upgraded");
+                    case "numeric" -> feed.putInt("upgraded", 1);
+                    case "fraction" -> first.putDouble("limit", 1.5);
+                    case "overflow" -> first.putLong("limit", 4294967297L);
+                    case "flag" -> feed.putInt("enabled", 0);
+                    case "short" -> slots.remove(0);
+                    case "unknown" -> first.putString("item", "avaritia:missing_feed_filter");
+                }
+            });
+            boolean locked = fault.equals("missing") || fault.equals("numeric");
+            helper.assertTrue(copy.feed.unlocked() == !locked && copy.feed.enabled() == !locked
+                    && copy.feed.limit(0) == (locked ? -1 : 0) && copy.feed.limit(copy.feed.slots() - 1) == (locked ? -1 : 0)
+                    && ItemStack.matches(copy.getInventory().getStackInSlot(0), slot(0)), "malformed feed: " + fault);
+        }
+    }
+
     private void feedLifecycle(ServerPlayer player, Block block) {
         reload(true);
         int last = table.tier.size * table.tier.size - 1;
         var a = openFeed(player, 2);
+        var connected = TierCraftGameTests.inputConnected(level, table);
+        helper.assertTrue(connected.getAsBoolean() == TierCraftGameTests.LEGACY_INPUT, "locked input exposure");
         var peer = TierCraftGameTests.observer(helper);
         peer.setPos(player.getX(), player.getY(), player.getZ());
         var b = openFeed(peer, 3);
@@ -476,6 +558,7 @@ final class TierCraftScenario {
         useUpgrade(player, kit, true, true);
         useUpgrade(peer, other, true, false);
         useUpgrade(player, other.copy(), true, false);
+        helper.assertTrue(connected.getAsBoolean() == TierCraftGameTests.LEGACY_INPUT, "upgrade alone must not change input");
         helper.assertTrue(a.isFeedUnlocked() && b.isFeedUnlocked() && !b.isFeedEnabled()
                 && b.feedFilter(0).isEmpty() && b.feedLimit(0) == -1 && slot(0).getCount() == 9,
                 "unlock must not copy, activate or truncate the grid");
@@ -490,6 +573,11 @@ final class TierCraftScenario {
         var original = grid();
         helper.assertTrue(a.clickMenuButton(player, 83) && b.isFeedEnabled() && b.feedLimit(1) == 0
                 && b.feedFilter(last).is(Items.IRON_INGOT), "copy actual layout");
+        damagedLayouts();
+        helper.assertTrue(connected.getAsBoolean(), "cached input must connect on enable");
+        helper.assertTrue(a.clickMenuButton(player, 82) && connected.getAsBoolean() == TierCraftGameTests.LEGACY_INPUT,
+                "cached input must return to its previous state on disable");
+        helper.assertTrue(a.clickMenuButton(player, 81) && connected.getAsBoolean(), "cached input must reconnect");
         helper.assertTrue(a.clickMenuButton(player, 0) && b.clickMenuButton(peer, last)
                 && b.clickMenuButton(peer, 92) && a.clickMenuButton(player, 87)
                 && a.feedLimit(last) == 1 && b.feedLimit(0) == 0, "independent selections");

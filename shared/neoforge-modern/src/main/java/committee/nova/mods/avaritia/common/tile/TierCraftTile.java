@@ -29,6 +29,11 @@ public class TierCraftTile extends TierCraftBase {
     }
 
     @Override
+    void feedModeChanged() {
+        invalidateCapabilities();
+    }
+
+    @Override
     protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
         var contents = input.get(DataComponents.CONTAINER);

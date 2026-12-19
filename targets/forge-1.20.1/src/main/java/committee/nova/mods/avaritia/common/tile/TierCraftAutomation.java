@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.tile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
@@ -13,9 +14,17 @@ abstract class TierCraftAutomation extends TierCraftBase {
     }
 
     @Override
+    void feedModeChanged() {
+        if (isRemoved()) return;
+        var previous = capability;
+        capability = LazyOptional.of(this::automationHandler);
+        previous.invalidate();
+    }
+
+    @Override
     protected IItemHandler automationHandler() {
         return new IItemHandler() {
-            @Override public int getSlots() { return feed.slots() + 1; }
+            @Override public int getSlots() { return feed.slots() + (feed.enabled() ? 1 : 0); }
 
             @Override public @NotNull ItemStack getStackInSlot(int slot) {
                 return slot < feed.slots() && feed.live() ? getInventory().getStackInSlot(slot).copy() : ItemStack.EMPTY;

@@ -92,8 +92,15 @@ public final class TierCraftGameTests {
 
     static final boolean LEGACY_INPUT = true;
 
+    static java.util.function.BooleanSupplier inputConnected(ServerLevel level, TierCraftTile table) {
+        return () -> table.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, Direction.UP).isPresent();
+    }
+
     static int supply(ServerLevel level, TierCraftTile table, Direction side, ItemStack input, boolean simulate) {
         var handler = table.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).orElseThrow(AssertionError::new);
+        if (handler.getSlots() != table.feed.slots() + (table.feed.enabled() ? 1 : 0)) {
+            throw new AssertionError("unexpected public slot count " + handler.getSlots());
+        }
         return input.getCount() - net.minecraftforge.items.ItemHandlerHelper.insertItem(handler, input, simulate).getCount();
     }
 
@@ -104,9 +111,10 @@ public final class TierCraftGameTests {
         return previous;
     }
 
-    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table,
+                                   java.util.function.Consumer<net.minecraft.nbt.CompoundTag> edit) {
         var tag = table.saveWithFullMetadata();
-        if (legacy) tag.remove("RedstonePowered");
+        edit.accept(tag);
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag);
     }
 

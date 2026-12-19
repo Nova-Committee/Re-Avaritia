@@ -168,8 +168,18 @@ public final class TierCraftGameTests {
 
     static final boolean LEGACY_INPUT = false;
 
+    static java.util.function.BooleanSupplier inputConnected(ServerLevel level, TierCraftTile table) {
+        var cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, level, table.getBlockPos(), Direction.UP);
+        return () -> cache.getCapability() != null;
+    }
+
     static int supply(ServerLevel level, TierCraftTile table, Direction side, ItemStack input, boolean simulate) {
         var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, table.getBlockPos(), side);
+        if (!table.feed.enabled()) {
+            if (handler != null) throw new AssertionError("disabled table exposes an input");
+            return 0;
+        }
         return input.getCount() - net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(handler, input, simulate).getCount();
     }
 
@@ -180,9 +190,10 @@ public final class TierCraftGameTests {
         return previous;
     }
 
-    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table,
+                                   java.util.function.Consumer<net.minecraft.nbt.CompoundTag> edit) {
         var tag = table.saveWithFullMetadata(level.registryAccess());
-        if (legacy) tag.remove("RedstonePowered");
+        edit.accept(tag);
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag, level.registryAccess());
     }
 

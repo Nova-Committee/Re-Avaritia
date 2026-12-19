@@ -7,7 +7,10 @@ import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +26,8 @@ import java.util.function.IntBinaryOperator;
 /** The grid is the only inventory. Layouts remember item identities, never stacks or their contents. */
 public final class TierCraftFeed {
     static final String KEY = "AvaritiaCraftingFeed";
+    private static final StringTag ANY_ITEM = StringTag.valueOf("minecraft:air");
+
     private record Rule(int limit, Item item) {
         static final Rule FREE = new Rule(-1, Items.AIR);
         static final Rule BLOCKED = new Rule(0, Items.AIR);
@@ -96,11 +101,32 @@ public final class TierCraftFeed {
     }
 
     void load(CompoundTag data) {
+        boolean previous = enabled();
+        readRules(data);
+        if (previous != enabled()) table.feedModeChanged();
+    }
+
+    private Layout decodeLayout(CompoundTag data) {
+        // Numeric codecs coerce fractional and oversized values before range checks.
+        var flag = data.get("enabled");
+        if (!ByteTag.valueOf(true).equals(flag) && !ByteTag.valueOf(false).equals(flag)) return null;
+        if (!(data.get("slots") instanceof ListTag entries) || entries.size() != slots()) return null;
+        var layout = Layout.CODEC.parse(NbtOps.INSTANCE, data).result().orElse(null);
+        if (layout == null || layout.rules.size() != slots()) return null;
+        for (int i = 0; i < slots(); i++) {
+            if (!(entries.get(i) instanceof CompoundTag rule) || !(rule.get("limit") instanceof IntTag)) return null;
+            // Defaulted registries can resolve a missing item to air. Only explicit air means any item.
+            if (layout.rules.get(i).item == Items.AIR && !ANY_ITEM.equals(rule.get("item"))) return null;
+        }
+        return layout;
+    }
+
+    private void readRules(CompoundTag data) {
         clearRules();
         unlocked = data != null && ByteTag.valueOf(true).equals(data.get("upgraded"));
         if (!unlocked) return;
-        var layout = Layout.CODEC.parse(NbtOps.INSTANCE, data).result().orElse(null);
-        if (layout == null || layout.rules.size() != slots()) {
+        var layout = decodeLayout(data);
+        if (layout == null) {
             // A broken filter must not silently become a wildcard for a working supply line.
             enabled = true;
             Arrays.fill(rules, Rule.BLOCKED);
@@ -118,6 +144,7 @@ public final class TierCraftFeed {
 
     public boolean configure(int button, int slot) {
         if (!unlocked || !live()) return false;
+        boolean previous = enabled();
         switch (button) {
             case 81, 82 -> enabled = button == 81;
             case 83 -> {
@@ -157,6 +184,7 @@ public final class TierCraftFeed {
             }
             default -> { return false; }
         }
+        if (previous != enabled()) table.feedModeChanged();
         table.setChangedAndDispatch();
         return true;
     }

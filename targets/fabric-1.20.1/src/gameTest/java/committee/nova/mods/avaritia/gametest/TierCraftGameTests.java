@@ -86,6 +86,10 @@ public final class TierCraftGameTests {
 
     static final boolean LEGACY_INPUT = true;
 
+    static java.util.function.BooleanSupplier inputConnected(ServerLevel level, TierCraftTile table) {
+        return () -> net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, table.getBlockPos(), Direction.UP) != null;
+    }
+
     static int supply(ServerLevel level, TierCraftTile table, Direction side, ItemStack input, boolean simulate) {
         var storage = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, table.getBlockPos(), side);
         var resource = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(input);
@@ -114,9 +118,10 @@ public final class TierCraftGameTests {
         return previous;
     }
 
-    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table,
+                                   java.util.function.Consumer<net.minecraft.nbt.CompoundTag> edit) {
         var tag = table.saveWithFullMetadata();
-        if (legacy) tag.remove("RedstonePowered");
+        edit.accept(tag);
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag);
     }
 

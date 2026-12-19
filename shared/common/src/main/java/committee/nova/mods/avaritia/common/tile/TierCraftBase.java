@@ -53,6 +53,9 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
         pending = NonNullList.withSize(slots + 1, ItemStack.EMPTY);
     }
 
+    // Some platforms cache whether an external inventory exists and how many slots it exposes.
+    void feedModeChanged() {}
+
     public static boolean isPackedTable(ItemStack stack) {
         return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof TierCraftTableBlock
                 && TierCraftInputs.hasContents(stack);
