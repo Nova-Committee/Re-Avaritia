@@ -48,6 +48,9 @@ public final class NeutronArmorGameTests {
     public void recipes_and_equipment(GameTestHelper h) { recipes(h); }
 
     @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void horse_frost_walker(GameTestHelper h) { NeutronHorseArmorScenario.check(h, EntityTypes.HORSE); }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
     public void wolf_owner_equip(GameTestHelper h) { equipWolf(h); }
 
     @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)

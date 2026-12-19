@@ -6,6 +6,8 @@
     "GiveDisplayMixin",
     "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
+    "HorseArmorLocationMixin",
+    "HorseArmorFrostWalkerMixin",
     "ItemMixin",
     "ItemStackMixin",
     "LivingEntityShieldMixin",
