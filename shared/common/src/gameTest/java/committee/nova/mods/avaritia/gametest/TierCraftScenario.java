@@ -424,7 +424,7 @@ final class TierCraftScenario {
         f.ingredients(1);
         f.useUpgrade(player, new ItemStack(ModItems.infinity_upgrade.get()), true, true);
         var menu = f.openFeed(player, 7);
-        helper.assertTrue(menu.clickMenuButton(player, 83) && menu.clickMenuButton(player, 84), "star fuel layout");
+        helper.assertTrue(menu.clickMenuButton(player, 94), "apply the star fuel pattern in one request");
         var original = f.grid();
         for (int i = 0; i < original.size(); i++) {
             if (!original.get(i).isEmpty()) menu.getSlot(i + 1).set(ItemStack.EMPTY);
@@ -525,6 +525,50 @@ final class TierCraftScenario {
         }
     }
 
+    private void applyOne(ServerPlayer player, TierCraftMenu menu, TierCraftMenu viewer, int last) {
+        var carried = new ItemStack(Items.DIAMOND, 3);
+        menu.setCarried(carried.copy());
+        var original = grid();
+        long revision = table.getInventoryRevision();
+        player.getAbilities().mayBuild = false;
+        try {
+            helper.assertTrue(!menu.clickMenuButton(player, 94), "cannot apply without build permission");
+        } finally {
+            player.getAbilities().mayBuild = true;
+        }
+        helper.assertTrue(!viewer.isFeedEnabled() && viewer.feedLimit(0) == -1
+                && table.getInventoryRevision() == revision, "denied apply left no settings");
+        helper.assertTrue(menu.clickMenuButton(player, 94) && viewer.isFeedEnabled()
+                && table.getInventoryRevision() == revision + 1, "one request must commit the limited layout once");
+        for (int i = 0; i <= last; i++) {
+            var sample = original.get(i);
+            helper.assertTrue(sample.isEmpty() ? viewer.feedLimit(i) == 0 && viewer.feedFilter(i).isEmpty()
+                    : viewer.feedLimit(i) == 1 && viewer.feedFilter(i).is(sample.getItem()), "wrong applied rule " + i);
+        }
+        expectGrid(original, 0);
+        helper.assertTrue(ItemStack.matches(carried, menu.getCarried()), "apply must not consume the cursor");
+        // Remove the samples after editing. A late request must not overwrite a suspended layout.
+        helper.assertTrue(menu.clickMenuButton(player, last) && menu.clickMenuButton(player, 91)
+                && menu.clickMenuButton(player, last) && menu.clickMenuButton(player, 88)
+                && viewer.feedLimit(last) == 8 && menu.clickMenuButton(player, 82), "custom limit before empty apply");
+        for (int i = 0; i <= last; i++) menu.getSlot(i + 1).set(ItemStack.EMPTY);
+        revision = table.getInventoryRevision();
+        helper.assertTrue(menu.clickMenuButton(player, last) && !menu.clickMenuButton(player, 94)
+                && !menu.clickMenuButton(player, 87) && table.getInventoryRevision() == revision
+                && !viewer.isFeedEnabled() && viewer.feedLimit(last) == 8 && viewer.feedFilter(last).is(Items.GOLD_INGOT)
+                && viewer.feedLimit(1) == 0 && ItemStack.matches(carried, menu.getCarried()), "empty apply must be inert");
+        menu.setCarried(ItemStack.EMPTY);
+        put(last, Items.IRON_INGOT, 2);
+        helper.assertTrue(menu.clickMenuButton(player, 94) && viewer.isFeedEnabled()
+                && viewer.feedLimit(last) == 1 && viewer.feedFilter(last).is(Items.IRON_INGOT)
+                && viewer.feedLimit(0) == 0 && slot(last).getCount() == 2, "replace from current inputs only");
+        menu.getSlot(last + 1).set(ItemStack.EMPTY);
+        helper.assertTrue(!menu.clickMenuButton(player, 94) && viewer.isFeedEnabled() && viewer.feedLimit(last) == 1
+                && viewer.feedFilter(last).is(Items.IRON_INGOT), "empty apply preserves an active pattern");
+        helper.assertTrue(menu.clickMenuButton(player, 83) && viewer.isFeedEnabled()
+                && viewer.feedLimit(last) == 0 && viewer.feedFilter(last).isEmpty(), "legacy empty pattern stays compatible");
+    }
+
     private void feedLifecycle(ServerPlayer player, Block block) {
         reload(true);
         int last = table.tier.size * table.tier.size - 1;
@@ -539,6 +583,7 @@ final class TierCraftScenario {
         for (int i = 0; i <= 92; i++) helper.assertTrue(!a.clickMenuButton(player, i), "locked button " + i);
         supply(new ItemStack(Items.GOLD_INGOT, 5), TierCraftGameTests.LEGACY_INPUT ? 5 : 0, true);
         put(0, Items.IRON_INGOT, 9);
+        helper.assertTrue(!a.clickMenuButton(player, 94), "locked table must reject apply even with samples");
         var kit = new ItemStack(ModItems.infinity_upgrade.get());
         var other = kit.copy();
         useUpgrade(player, kit, false, false);
@@ -565,14 +610,19 @@ final class TierCraftScenario {
         helper.assertTrue(!a.clickMenuButton(peer, 81) && !a.clickMenuButton(player, -1)
                 && !a.clickMenuButton(player, 86) && !a.clickMenuButton(player, 93), "foreign, invalid or stale edit");
         player.setPos(player.getX() + 16, player.getY(), player.getZ());
-        helper.assertTrue(!a.clickMenuButton(player, 81), "remote edit");
+        helper.assertTrue(!a.clickMenuButton(player, 81) && !a.clickMenuButton(player, 94), "remote edit");
         player.setPos(peer.getX(), peer.getY(), peer.getZ());
+        helper.assertTrue(!a.clickMenuButton(peer, 94) && !a.clickMenuButton(player, 95), "foreign apply or unknown button");
+        put(last, Items.GOLD_INGOT, 1);
+        applyOne(player, a, b, last);
+        helper.assertTrue(connected.getAsBoolean() && a.clickMenuButton(player, 85)
+                && connected.getAsBoolean() == TierCraftGameTests.LEGACY_INPUT, "apply and clear update cached input");
         put(0, Items.IRON_INGOT, 9);
         put(last / 2, Items.IRON_INGOT, 1);
         put(last, Items.IRON_INGOT, 1);
         var original = grid();
         helper.assertTrue(a.clickMenuButton(player, 83) && b.isFeedEnabled() && b.feedLimit(1) == 0
-                && b.feedFilter(last).is(Items.IRON_INGOT), "copy actual layout");
+                && b.feedFilter(last).is(Items.IRON_INGOT) && b.feedLimit(last) == -1, "copy actual layout without a cap");
         damagedLayouts();
         helper.assertTrue(connected.getAsBoolean(), "cached input must connect on enable");
         helper.assertTrue(a.clickMenuButton(player, 82) && connected.getAsBoolean() == TierCraftGameTests.LEGACY_INPUT,
@@ -590,7 +640,7 @@ final class TierCraftScenario {
         tryCreativePlacement(player, carrier);
         helper.assertTrue(!a.clickMenuButton(player, 85), "removed table");
         place(player, carrier);
-        helper.assertTrue(!a.clickMenuButton(player, 85), "replaced table");
+        helper.assertTrue(!a.clickMenuButton(player, 85) && !a.clickMenuButton(player, 94), "replaced table");
         reload(false);
         var menu = openFeed(player, 4);
         helper.assertTrue(menu.isFeedEnabled() && menu.feedLimit(last) == 1 && menu.feedLimit(1) == 0

@@ -147,11 +147,23 @@ public final class TierCraftFeed {
         boolean previous = enabled();
         switch (button) {
             case 81, 82 -> enabled = button == 81;
-            case 83 -> {
+            case 83, 94 -> {
+                // Build the whole pattern before publishing it to a connected supplier.
+                // The original uncapped action (83) also accepts an empty grid.
+                int limit = button == 94 ? 1 : -1;
+                var pattern = new Rule[slots()];
+                boolean hasSample = false;
                 for (int i = 0; i < slots(); i++) {
                     var stack = grid.getStackInSlot(i);
-                    rules[i] = stack.isEmpty() ? Rule.BLOCKED : new Rule(-1, stack.getItem());
+                    if (stack.isEmpty()) {
+                        pattern[i] = Rule.BLOCKED;
+                    } else {
+                        pattern[i] = new Rule(limit, stack.getItem());
+                        hasSample = true;
+                    }
                 }
+                if (button == 94 && !hasSample) return false;
+                System.arraycopy(pattern, 0, rules, 0, slots());
                 enabled = true;
             }
             case 84 -> {
