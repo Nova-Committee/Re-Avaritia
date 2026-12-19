@@ -49,6 +49,7 @@ public class AvaritiaLanguageProvider implements DataProvider {
         addProjectETranslations(language, locale);
         addInfinityBucketTranslations(language, locale);
         addPortableUiTranslations(language, locale);
+        TierFeedTranslations.addTo(language, locale);
         return language;
     }
 
@@ -806,7 +807,7 @@ public class AvaritiaLanguageProvider implements DataProvider {
               "tooltip.avaritia.infinity_ring.desc": "A pocket universe bound to your soul.",
               "tooltip.avaritia.infinity_totem.desc": "Eternal Guardian...",
               "tooltip.avaritia.infinity_umbrella.desc": "Instant eternity...",
-              "tooltip.avaritia.infinity_upgrade.desc": "Accelerate upgrade!",
+              "tooltip.avaritia.infinity_upgrade.desc": "Speeds up machines. Sneak-right-click a tiered table to unlock auto-feed.",
               "tooltip.avaritia.init_enchant": "Always has at least %s",
               "tooltip.avaritia.items_required": "Items Required:",
               "tooltip.avaritia.limited_input": "Limited Input",
@@ -2001,7 +2002,7 @@ public class AvaritiaLanguageProvider implements DataProvider {
               "tooltip.avaritia.infinity_ring.desc": "纳须弥于芥子，维度与玩家绑定。",
               "tooltip.avaritia.infinity_totem.desc": "永恒守护…",
               "tooltip.avaritia.infinity_umbrella.desc": "刹那永恒…",
-              "tooltip.avaritia.infinity_upgrade.desc": "加速模式!",
+              "tooltip.avaritia.infinity_upgrade.desc": "加速收集器和压缩机。潜行右击分级工作台可解锁自动进料。",
               "tooltip.avaritia.init_enchant": "自带 %s",
               "tooltip.avaritia.items_required": "所需物品：",
               "tooltip.avaritia.limited_input": "有限输入",
