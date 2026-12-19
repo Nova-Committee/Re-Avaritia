@@ -3,13 +3,18 @@ package committee.nova.mods.avaritia.common.tile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.api.common.wrapper.ItemStackWrapper;
+import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 
 import java.util.Arrays;
 import java.util.List;
@@ -37,6 +42,7 @@ public final class TierCraftFeed {
     private final TierCraftBase table;
     private final ItemStackWrapper grid;
     private final Rule[] rules;
+    private boolean unlocked;
     private boolean enabled;
 
     TierCraftFeed(TierCraftBase table, ItemStackWrapper grid) {
@@ -46,7 +52,30 @@ public final class TierCraftFeed {
         Arrays.fill(rules, Rule.FREE);
     }
 
-    public boolean enabled() { return enabled; }
+    public boolean unlocked() { return unlocked; }
+    public boolean enabled() { return unlocked && enabled; }
+
+    public boolean mayEdit(Player player) {
+        return player.level() instanceof ServerLevel server && server == table.getLevel() && live()
+                && player.isAlive() && !player.isSpectator()
+                && player.getAbilities().mayBuild && table.isUsableByPlayer(player)
+                && server.mayInteract(player, table.getBlockPos()) && table.canOpen(player);
+    }
+
+    /** Called from the upgrade's useOn. Check the live held stack before committing either side. */
+    public boolean unlock(UseOnContext context) {
+        if (unlocked || !(context.getPlayer() instanceof ServerPlayer player) || !player.isShiftKeyDown()
+                || context.getLevel() != table.getLevel() || !context.getClickedPos().equals(table.getBlockPos())
+                || !mayEdit(player)) return false;
+        var stack = player.getItemInHand(context.getHand());
+        if (stack != context.getItemInHand() || !stack.is(ModItems.infinity_upgrade.get())
+                || stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage()) return false;
+        unlocked = true;
+        stack.setDamageValue(stack.getDamageValue() + 1);
+        table.setChangedAndDispatch();
+        return true;
+    }
+
     public int slots() { return rules.length; }
     public int limit(int slot) { return valid(slot) ? rules[slot].limit : 0; }
     public ItemStack filter(int slot) {
@@ -55,20 +84,21 @@ public final class TierCraftFeed {
 
     private boolean valid(int slot) { return slot >= 0 && slot < slots(); }
 
-    boolean configured() {
-        if (enabled) return true;
-        for (Rule rule : rules) if (!rule.equals(Rule.FREE)) return true;
-        return false;
+    CompoundTag save() {
+        var tag = (CompoundTag) Layout.CODEC.encodeStart(NbtOps.INSTANCE, new Layout(enabled, List.of(rules))).result().orElseThrow();
+        tag.putBoolean("upgraded", unlocked);
+        return tag;
     }
 
-    CompoundTag save() {
-        return (CompoundTag) Layout.CODEC.encodeStart(NbtOps.INSTANCE, new Layout(enabled, List.of(rules))).result().orElseThrow();
+    private void clearRules() {
+        enabled = false;
+        Arrays.fill(rules, Rule.FREE);
     }
 
     void load(CompoundTag data) {
-        enabled = false;
-        Arrays.fill(rules, Rule.FREE);
-        if (data == null) return;
+        clearRules();
+        unlocked = data != null && ByteTag.valueOf(true).equals(data.get("upgraded"));
+        if (!unlocked) return;
         var layout = Layout.CODEC.parse(NbtOps.INSTANCE, data).result().orElse(null);
         if (layout == null || layout.rules.size() != slots()) {
             // A broken filter must not silently become a wildcard for a working supply line.
@@ -87,7 +117,7 @@ public final class TierCraftFeed {
     }
 
     public boolean configure(int button, int slot) {
-        if (!live()) return false;
+        if (!unlocked || !live()) return false;
         switch (button) {
             case 81, 82 -> enabled = button == 81;
             case 83 -> {
@@ -103,7 +133,7 @@ public final class TierCraftFeed {
                 }
                 enabled = true;
             }
-            case 85 -> load(null);
+            case 85 -> clearRules();
             case 86, 87, 88, 89, 90, 91, 92 -> {
                 if (!valid(slot)) return false;
                 var rule = rules[slot];
@@ -147,7 +177,7 @@ public final class TierCraftFeed {
     }
 
     boolean accepts(ItemStack stack) {
-        if (!enabled || stack.isEmpty() || !live()) return false;
+        if (!enabled() || stack.isEmpty() || !live()) return false;
         for (int i = 0; i < slots(); i++) if (capacity(i, stack) > 0) return true;
         return false;
     }
@@ -161,7 +191,7 @@ public final class TierCraftFeed {
 
     /** Calculate the entire offer before writing. Simulation uses the same plan without touching the grid. */
     int distribute(ItemStack stack, int amount, IntBinaryOperator insert) {
-        if (!enabled || amount <= 0 || stack.isEmpty() || !live() || TierCraftBase.isPackedTable(stack)) return 0;
+        if (!enabled() || amount <= 0 || stack.isEmpty() || !live() || TierCraftBase.isPackedTable(stack)) return 0;
         int[] plan = new int[slots()];
         int left = amount;
         for (int i = 0; i < slots() && left > 0; i++) {

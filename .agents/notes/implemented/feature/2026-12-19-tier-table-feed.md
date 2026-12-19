@@ -8,7 +8,9 @@ Status: implemented
 
 ## Decision
 
-[进料规则](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftFeed.java)和四级台的实体同生存期。默认关闭。每格只记录物品标识和限量。记布局按实物种类过滤并禁入空位，任意名称、损伤的同种物品都能匹配，向已有堆叠补料仍须满足完整堆叠条件。批量分配先给每个可用空位放一件，再补至物品、原槽和用户上限三者中的最低值。已有超量只停补。设置不会改动真实槽或阻止[红石合成](2026-12-12-issue-455-redstone-crafting.md)返还余物。
+玩家手持无尽升级组件潜行右击任一分级台时，[组件](../../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/common/item/misc/InfinityUpgradeItem.java)交给[当前工作台的进料规则](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftFeed.java)处理。服务端按实际手、距离、建造权限、区块权限、容器锁和原实例核对。第一次成功只扣一点耐久，耗尽保留。重复请求和同刻第二名玩家都不会再次扣费。其他机器仍走各版本原来的升级和修理逻辑。
+
+`AvaritiaCraftingFeed.upgraded` 是每台单独保存的升级标记。旧档没有这个标记时保留各平台的原有接口行为。升级时不开启限制，也不记当前材料。清除只重置规则，不撤销升级。带升级的空台和带料台都按携带物品处理，正常采收只给一件，拒绝创造模式重复放置和嵌套。每格只记录物品标识和限量。记布局按实物种类过滤并禁入空位，任意名称、损伤的同种物品都能匹配，向已有堆叠补料仍须满足完整堆叠条件。批量分配先给每个可用空位放一件，再补至物品、原槽和用户上限三者中的最低值。已有超量只停补。设置不会改动真实槽或阻止[红石合成](2026-12-12-issue-455-redstone-crafting.md)返还余物。
 
 [菜单](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftPreviewMenu.java)复用原版按钮包。选格编号从 0 到实际末格，每个窗口仅能在下一次请求使用自己的选择。服务器逐次核对玩家、当前菜单、距离、权限和原台体。81 和 82 开关规则，83 记布局，84 将有效格限一件，85 清除并关闭。86 到 92 依次解除单格限制、禁入、减一、加一、减八、加八、限一件。[旁观窗口](../bug-fix/2026-12-13-tier-craft-preview.md)沿用实体同步和菜单刷新。
 

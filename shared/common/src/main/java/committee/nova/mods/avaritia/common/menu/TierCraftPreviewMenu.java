@@ -28,6 +28,7 @@ abstract class TierCraftPreviewMenu extends BaseTileMenu<TierCraftTile> {
         table = getTileEntity();
     }
 
+    public final boolean isFeedUnlocked() { return table.feed.unlocked(); }
     public final boolean isFeedEnabled() { return table.feed.enabled(); }
     public final int feedSlots() { return table.feed.slots(); }
     public final int feedLimit(int slot) { return table.feed.limit(slot); }
@@ -38,10 +39,8 @@ abstract class TierCraftPreviewMenu extends BaseTileMenu<TierCraftTile> {
         // A selection belongs to this menu and is consumed even by a rejected edit.
         int slot = selectedFeedSlot;
         selectedFeedSlot = -1;
-        if (!(level instanceof ServerLevel server) || sender != player || sender.containerMenu != this
-                || !sender.isAlive() || sender.isSpectator() || sender.level() != level
-                || !server.isLoaded(getBlockPos()) || !stillValid(sender) || getTileEntity() != table
-                || !server.mayInteract(sender, getBlockPos()) || !table.canOpen(sender)) return false;
+        if (sender != player || sender.containerMenu != this || !isFeedUnlocked()
+                || !table.feed.mayEdit(sender) || !stillValid(sender)) return false;
         if (button >= 0 && button < feedSlots()) {
             selectedFeedSlot = button;
             return true;

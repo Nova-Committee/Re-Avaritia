@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.item.misc;
 import committee.nova.mods.avaritia.common.item.resources.ResourceItem;
 import committee.nova.mods.avaritia.common.tile.NeutronCollectorTile;
 import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
+import committee.nova.mods.avaritia.common.tile.TierCraftTile;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import committee.nova.mods.avaritia.init.registry.ModRarities;
@@ -73,6 +74,13 @@ public class InfinityUpgradeItem extends ResourceItem {
         var tile = level.getBlockEntity(blockpos);
         var player = pContext.getPlayer();
         var itemInHand = pContext.getItemInHand();
+        if (tile instanceof TierCraftTile table && player != null && player.isShiftKeyDown()) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                if (!table.feed.unlock(pContext)) return InteractionResult.FAIL;
+                level.playSound(serverPlayer, blockpos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (player instanceof ServerPlayer && player.isShiftKeyDown()
                 && (tile instanceof NeutronCollectorTile || tile instanceof NeutronCompressorTile)) {
             normalizeStack(itemInHand);

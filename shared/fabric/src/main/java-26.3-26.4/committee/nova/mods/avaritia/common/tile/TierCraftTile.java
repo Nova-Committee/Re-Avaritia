@@ -71,7 +71,7 @@ public class TierCraftTile extends TierCraftAutomation {
     protected void saveAdditional(@NotNull ValueOutput output) {
         super.saveAdditional(output);
         if (redstonePowered != null) output.putBoolean("RedstonePowered", redstonePowered);
-        if (feed.configured()) output.store(TierCraftFeed.KEY, CompoundTag.CODEC, feed.save());
+        if (feed.unlocked()) output.store(TierCraftFeed.KEY, CompoundTag.CODEC, feed.save());
         if (hasPending()) ContainerHelper.saveAllItems(output.child("PendingCraft"), pending);
     }
 

@@ -12,11 +12,13 @@ final class TierCraftInputs {
     private TierCraftInputs() {}
 
     static boolean hasContents(ItemStack stack) {
-        return !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).equals(ItemContainerContents.EMPTY);
+        if (!stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).equals(ItemContainerContents.EMPTY)) return true;
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().contains(TierCraftFeed.KEY);
     }
 
     static void pack(ItemStack stack, NonNullList<ItemStack> inputs, TierCraftFeed feed) {
-        if (feed.configured()) {
+        if (feed.unlocked()) {
             CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.put(TierCraftFeed.KEY, feed.save()));
         }
         stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(inputs));
@@ -24,11 +26,8 @@ final class TierCraftInputs {
     }
 
     static void restore(TierCraftBase table, ItemContainerContents contents, CustomData data) {
-        if (data != null && data.copyTag().get(TierCraftFeed.KEY) instanceof CompoundTag settings) {
-            table.feed.load(settings);
-        }
         var inputs = NonNullList.withSize(table.tier.size * table.tier.size, ItemStack.EMPTY);
         contents.copyInto(inputs);
-        table.restoreInputs(inputs);
+        table.restoreInputs(inputs, data != null && data.copyTag().get(TierCraftFeed.KEY) instanceof CompoundTag settings ? settings : null);
     }
 }

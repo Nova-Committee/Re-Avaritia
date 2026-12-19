@@ -366,6 +366,7 @@ final class TierCraftScenario {
         }
         var f = new TierCraftScenario(helper, ModBlocks.extreme_crafting_table.get());
         f.ingredients(1);
+        f.useUpgrade(player, new ItemStack(ModItems.infinity_upgrade.get()), true, true);
         var menu = f.openFeed(player, 7);
         helper.assertTrue(menu.clickMenuButton(player, 83) && menu.clickMenuButton(player, 84), "star fuel layout");
         var original = f.grid();
@@ -427,6 +428,23 @@ final class TierCraftScenario {
         }
     }
 
+    private void useUpgrade(ServerPlayer player, ItemStack stack, boolean crouch, boolean success) {
+        var before = grid();
+        int damage = stack.getDamageValue();
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.setShiftKeyDown(crouch);
+        try {
+            var result = stack.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+            helper.assertTrue(result.consumesAction() == success, "unexpected upgrade result " + result);
+            helper.assertTrue(player.getMainHandItem() == stack && stack.getCount() == 1
+                    && stack.getDamageValue() == damage + (success ? 1 : 0), "charge exactly one point on success");
+            expectGrid(before, 0);
+        } finally {
+            player.setShiftKeyDown(false);
+        }
+    }
+
     private void feedLifecycle(ServerPlayer player, Block block) {
         reload(true);
         int last = table.tier.size * table.tier.size - 1;
@@ -434,7 +452,33 @@ final class TierCraftScenario {
         var peer = TierCraftGameTests.observer(helper);
         peer.setPos(player.getX(), player.getY(), player.getZ());
         var b = openFeed(peer, 3);
-        helper.assertTrue(!a.isFeedEnabled() && a.feedSlots() == last + 1 && a.feedLimit(last) == -1, "legacy rules");
+        helper.assertTrue(!a.isFeedUnlocked() && !a.isFeedEnabled() && a.feedSlots() == last + 1
+                && a.feedLimit(last) == -1, "legacy rules");
+        for (int i = 0; i <= 92; i++) helper.assertTrue(!a.clickMenuButton(player, i), "locked button " + i);
+        supply(new ItemStack(Items.GOLD_INGOT, 5), TierCraftGameTests.LEGACY_INPUT ? 5 : 0, true);
+        put(0, Items.IRON_INGOT, 9);
+        var kit = new ItemStack(ModItems.infinity_upgrade.get());
+        var other = kit.copy();
+        useUpgrade(player, kit, false, false);
+        kit.setDamageValue(kit.getMaxDamage());
+        useUpgrade(player, kit, true, false);
+        kit.setDamageValue(kit.getMaxDamage() - 1);
+        player.getAbilities().mayBuild = false;
+        try {
+            useUpgrade(player, kit, true, false);
+        } finally {
+            player.getAbilities().mayBuild = true;
+        }
+        player.setPos(player.getX() + 16, player.getY(), player.getZ());
+        useUpgrade(player, kit, true, false);
+        player.setPos(peer.getX(), peer.getY(), peer.getZ());
+        helper.assertTrue(!a.isFeedUnlocked(), "refused upgrade");
+        useUpgrade(player, kit, true, true);
+        useUpgrade(peer, other, true, false);
+        useUpgrade(player, other.copy(), true, false);
+        helper.assertTrue(a.isFeedUnlocked() && b.isFeedUnlocked() && !b.isFeedEnabled()
+                && b.feedFilter(0).isEmpty() && b.feedLimit(0) == -1 && slot(0).getCount() == 9,
+                "unlock must not copy, activate or truncate the grid");
         helper.assertTrue(!a.clickMenuButton(peer, 81) && !a.clickMenuButton(player, -1)
                 && !a.clickMenuButton(player, 86) && !a.clickMenuButton(player, 93), "foreign, invalid or stale edit");
         player.setPos(player.getX() + 16, player.getY(), player.getZ());
@@ -455,6 +499,7 @@ final class TierCraftScenario {
         supply(new ItemStack(Items.IRON_INGOT), 0, false);
         for (int i = 0; i <= last; i++) a.getSlot(i + 1).set(ItemStack.EMPTY);
         var carrier = mine(player, block);
+        tryCreativePlacement(player, carrier);
         helper.assertTrue(!a.clickMenuButton(player, 85), "removed table");
         place(player, carrier);
         helper.assertTrue(!a.clickMenuButton(player, 85), "replaced table");
@@ -486,6 +531,17 @@ final class TierCraftScenario {
         helper.assertTrue(slot(0).getCount() == 34 && menu.clickMenuButton(player, 85) && !menu.isFeedEnabled()
                 && menu.feedFilter(last).isEmpty() && menu.feedLimit(1) == -1 && slot(0).getCount() == 34, "manual and reset");
         for (int i = 0; i <= last; i++) menu.getSlot(i + 1).set(ItemStack.EMPTY);
+        var cleared = mine(player, block);
+        place(player, new ItemStack(block));
+        helper.assertTrue(!table.feed.unlocked(), "replacement at same position is locked");
+        useUpgrade(player, kit, true, false);
+        helper.assertTrue(!table.feed.unlocked(), "spent upgrade cannot unlock a second table");
+        mine(player, block);
+        place(player, cleared);
+        reload(false);
+        menu = openFeed(player, 6);
+        helper.assertTrue(menu.isFeedUnlocked() && !menu.isFeedEnabled() && menu.feedLimit(last) == -1,
+                "cleared, empty table still owns its upgrade");
         helper.assertTrue(menu.clickMenuButton(player, 81), "start free distribution");
         supply(new ItemStack(Items.IRON_INGOT, 3), 3, false);
         helper.assertTrue(slot(0).getCount() == 1 && slot(1).getCount() == 1 && slot(2).getCount() == 1, "spread before top-up");

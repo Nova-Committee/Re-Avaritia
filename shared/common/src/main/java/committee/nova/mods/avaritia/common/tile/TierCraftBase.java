@@ -9,6 +9,7 @@ import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
@@ -84,7 +85,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
                 && !containsPackedTable()) {
             harvesting = false;
             var grid = NonNullList.withSize(inventory.getSlots(), ItemStack.EMPTY);
-            if (feed.configured()) harvested = grid;
+            if (feed.unlocked()) harvested = grid;
             changingGrid = true;
             try {
                 for (int i = 0; i < grid.size(); i++) {
@@ -115,9 +116,11 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
         if (getLevel() instanceof ServerLevel server) Containers.dropContents(server, getBlockPos(), inputs);
     }
 
-    public final void restoreInputs(NonNullList<ItemStack> inputs) {
+    final void restoreInputs(NonNullList<ItemStack> inputs, @Nullable CompoundTag settings) {
         if (!(getLevel() instanceof ServerLevel server) || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
-        if (inputs.size() != inventory.getSlots() || inventory.getStacks().stream().anyMatch(s -> !s.isEmpty())) return;
+        if (feed.unlocked() || inputs.size() != inventory.getSlots()
+                || inventory.getStacks().stream().anyMatch(s -> !s.isEmpty())) return;
+        feed.load(settings);
         redstonePowered = server.hasNeighborSignal(worldPosition);
         changingGrid = true;
         try {

@@ -68,7 +68,7 @@ public class TierCraftTile extends TierCraftBase {
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.saveAdditional(tag, registries);
         if (redstonePowered != null) tag.putBoolean("RedstonePowered", redstonePowered);
-        if (feed.configured()) tag.put(TierCraftFeed.KEY, feed.save());
+        if (feed.unlocked()) tag.put(TierCraftFeed.KEY, feed.save());
         if (hasPending()) tag.put("PendingCraft", ContainerHelper.saveAllItems(new CompoundTag(), pending, registries));
     }
 }
