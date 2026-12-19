@@ -63,6 +63,11 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
+    public void tier_craft_actions(GameTestHelper helper) {
+        TierCraftScenario.actions(helper);
+    }
+
+    @GameTest(structure = "avaritia_armor_test:armor_empty", maxTicks = 100)
     public void tier_craft_manual(GameTestHelper helper) {
         var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
         var cookie = CommonListenerCookie.createInitial(profile, false);

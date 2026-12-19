@@ -75,6 +75,11 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_actions(GameTestHelper helper) {
+        TierCraftScenario.actions(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
     public static void tier_craft_manual(GameTestHelper helper) {
         var profile = new GameProfile(UUID.randomUUID(), "TierCraftGT");
         var player = FakePlayerFactory.get(helper.getLevel(), profile);

@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.api.common.crafting.ISpecialRecipe;
@@ -42,6 +43,7 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     public final ShapedRecipePattern pattern;
     public final ItemStackTemplate result;
     public final int tier;
+    private final TierIngredientActions actions;
     @Getter
     private final boolean compatible;
     private TriFunction<Integer, Integer, ItemStack, ItemStack> transformers;
@@ -59,9 +61,14 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     }
 
     public ShapedTableCraftingRecipe(ShapedRecipePattern pattern, ItemStackTemplate result, int tier, boolean compatible) {
+        this(pattern, result, tier, compatible, TierIngredientActions.NONE);
+    }
+
+    private ShapedTableCraftingRecipe(ShapedRecipePattern pattern, ItemStackTemplate result, int tier, boolean compatible, TierIngredientActions actions) {
+        this.actions = actions;
         this.pattern = pattern;
         this.result = result;
-        this.tier = tier;
+        this.tier = TierIngredientActions.checkedTier(tier);
         this.compatible = compatible;
     }
 
@@ -82,11 +89,11 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
         for (int i = 0; i <= size - this.pattern.width(); i++) {
             for (int j = 0; j <= size - this.pattern.height(); j++) {
                 if (this.checkMatch(inventory, i, j, true)) {
-                    return true;
+                    return actions.validReplacements();
                 }
 
                 if (this.checkMatch(inventory, i, j, false)) {
-                    return true;
+                    return actions.validReplacements();
                 }
             }
         }
@@ -134,6 +141,19 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
 
     @Override
     public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull ItemHandler inventory) {
+        if (actions.present()) {
+            var remaining = ITierCraftingRecipe.super.getRemainingItems(inventory);
+            int size = (int) Math.sqrt(inventory.getSlots());
+            for (int x = 0; x <= size - getWidth(); x++) {
+                for (int y = 0; y <= size - getHeight(); y++) {
+                    boolean mirror = !checkMatch(inventory, x, y, false);
+                    if (mirror && !checkMatch(inventory, x, y, true)) continue;
+                    actions.shaped(remaining, inventory::getStackInSlot, size, x, y, getWidth(), getHeight(), mirror);
+                    return remaining;
+                }
+            }
+            return remaining;
+        }
         if (this.transformers != null) {
             var remaining = NonNullList.withSize(inventory.getSlots(), ItemStack.EMPTY);
             int size = (int) Math.sqrt(inventory.getSlots());
@@ -237,15 +257,20 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
         this.transformers = transformers;
     }
 
+    private DataResult<ShapedTableCraftingRecipe> validateActions() {
+        return TierActionCodecs.validate(this, actions, pattern.ingredients().size(), i -> pattern.ingredients().get(i).isPresent());
+    }
+
     public static class Serializer {
-        public static final MapCodec<ShapedTableCraftingRecipe> CODEC = RecordCodecBuilder.mapCodec(builder ->
+        public static final MapCodec<ShapedTableCraftingRecipe> CODEC = RecordCodecBuilder.<ShapedTableCraftingRecipe>mapCodec(builder ->
                 builder.group(
                         ShapedRecipePatternCodecs.MAP_CODEC.forGetter(recipe -> recipe.pattern),
                         RecipeCodecs.LEGACY_ITEM_STACK_TEMPLATE.fieldOf("result").forGetter(recipe -> recipe.result),
-                        Codec.INT.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
-                        Codec.BOOL.optionalFieldOf("compatible", false).forGetter(recipe -> recipe.compatible)
+                        TierActionCodecs.TIER.optionalFieldOf("tier", 0).forGetter(recipe -> recipe.tier),
+                        Codec.BOOL.optionalFieldOf("compatible", false).forGetter(recipe -> recipe.compatible),
+                        TierActionCodecs.FIELDS.forGetter(recipe -> recipe.actions)
                         ).apply(builder, ShapedTableCraftingRecipe::new)
-        );
+        ).validate(ShapedTableCraftingRecipe::validateActions);
         public static final StreamCodec<RegistryFriendlyByteBuf, ShapedTableCraftingRecipe> STREAM_CODEC = StreamCodec.of(
                 ShapedTableCraftingRecipe.Serializer::toNetwork, ShapedTableCraftingRecipe.Serializer::fromNetwork
         );
@@ -257,14 +282,19 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
             int tier = buffer.readVarInt();
             var compatible = buffer.readBoolean();
 
-            return new ShapedTableCraftingRecipe(pattern, result, tier, compatible);
+            var actions = tier < 0 ? TierActionCodecs.STREAM.decode(buffer) : TierIngredientActions.NONE;
+            if (tier < 0) tier = ~tier;
+            return new ShapedTableCraftingRecipe(pattern, result, tier, compatible, actions).validateActions().getOrThrow();
         }
 
         private static void toNetwork(RegistryFriendlyByteBuf buffer, ShapedTableCraftingRecipe recipe) {
+            int wireTier = recipe.actions.wireTier(recipe.tier);
+            recipe.validateActions().getOrThrow();
             ShapedRecipePattern.STREAM_CODEC.encode(buffer, recipe.pattern);
             ItemStackTemplate.STREAM_CODEC.encode(buffer, recipe.result);
-            buffer.writeVarInt(recipe.tier);
+            buffer.writeVarInt(wireTier);
             buffer.writeBoolean(recipe.compatible);
+            if (recipe.actions.present()) TierActionCodecs.STREAM.encode(buffer, recipe.actions);
         }
     }
 

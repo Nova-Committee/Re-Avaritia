@@ -47,6 +47,8 @@ registerRoot('common', 'common/src/main/java', 'committee/nova/mods/avaritia/api
 registerRoot('common', 'common/src/main/resources', 'assets/avaritia/textures/block/chest/compressed_chest.png')
 registerRoot('common', 'common/src/test/java')
 registerRoot('common', 'common/src/gameTest/java')
+registerRoot('1.20.1', '1.20.1/src/gameTest/java')
+registerRoot('modern', 'compat/src/gameTest/java-modern')
 ['1.20.1', '26.3', '26.3-26.4', 'fabric', 'neoforge', 'neoforge-modern'].each { group ->
     registerRoot(group, "${group}/src/main/java".toString())
 }

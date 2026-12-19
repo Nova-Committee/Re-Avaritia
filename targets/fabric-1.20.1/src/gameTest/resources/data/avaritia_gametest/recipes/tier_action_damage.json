@@ -1,0 +1,8 @@
+{
+  "type": "avaritia:shaped_table",
+  "tier": 4,
+  "pattern": ["AB"],
+  "key": {"A": {"tag": "minecraft:pickaxes"}, "B": {"item": "minecraft:melon"}},
+  "result": {"item": "minecraft:melon_slice", "count": 9},
+  "ingredient_actions": [{"filter": {"index": 0}, "action": {"type": "damage"}}]
+}

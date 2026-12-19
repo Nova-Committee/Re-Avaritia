@@ -52,6 +52,34 @@ abstract class TierCraftPreviewMenu extends BaseTileMenu<TierCraftTile> {
         return changed;
     }
 
+    // Vanilla repeats QUICK_MOVE while the output still matches. Stop if all inputs were returned.
+    final ItemStack[] snapshotGrid(int end) {
+        ItemStack[] before = new ItemStack[end - 1];
+        for (int i = 1; i < end; i++) before[i - 1] = getSlot(i).getItem().copy();
+        return before;
+    }
+
+    final boolean unchangedGrid(ItemStack[] before) {
+        for (int i = 0; i < before.length; i++) {
+            if (!ItemStack.matches(before[i], getSlot(i + 1).getItem())) return false;
+        }
+        return true;
+    }
+
+    // A quick transfer must have room for the complete result before committing its ingredients.
+    final boolean fitsResult(ItemStack result, int start, int end) {
+        int needed = result.getCount();
+        for (int i = start; i < end; i++) {
+            var slot = getSlot(i);
+            var current = slot.getItem();
+            if (!slot.mayPlace(result)) continue;
+            if (!current.isEmpty() && !ItemStack.matches(current.copyWithCount(1), result.copyWithCount(1))) continue;
+            needed -= Math.max(0, Math.min(slot.getMaxStackSize(result), result.getMaxStackSize()) - current.getCount());
+            if (needed <= 0) return true;
+        }
+        return false;
+    }
+
     private void refreshPreview() {
         // slotsChanged calls broadcastChanges itself. Only update this menu's preview here.
         if (inputs != null && stillValid(player) && captureChanges()) {

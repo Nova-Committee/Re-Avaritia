@@ -37,6 +37,7 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     private final int width;
     private final int height;
     private final int tier;
+    private final TierIngredientActions actions;
     @Getter private final boolean compatible;
     private TriFunction<Integer, Integer, ItemStack, ItemStack> transformers;
 
@@ -47,12 +48,20 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
     public ShapedTableCraftingRecipe(ResourceLocation recipeId, int width, int height,
                                      NonNullList<Ingredient> inputs, ItemStack output,
                                      int tier, boolean compatible) {
+        this(recipeId, width, height, inputs, output, tier, compatible, TierIngredientActions.NONE);
+    }
+
+    private ShapedTableCraftingRecipe(ResourceLocation recipeId, int width, int height,
+                                     NonNullList<Ingredient> inputs, ItemStack output,
+                                     int tier, boolean compatible, TierIngredientActions actions) {
+        TierActionCodecs.validate(actions, inputs);
+        this.actions = actions;
         this.recipeId = recipeId;
         this.inputs = inputs;
         this.output = output;
         this.width = width;
         this.height = height;
-        this.tier = tier;
+        this.tier = TierIngredientActions.checkedTier(tier);
         this.compatible = compatible;
     }
 
@@ -146,6 +155,19 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
 
     @Override
     public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull ItemHandler inventory) {
+        if (actions.present()) {
+            var remaining = ITierCraftingRecipe.super.getRemainingItems(inventory);
+            int size = (int) Math.sqrt(inventory.getSlots());
+            for (int x = 0; x <= size - width; x++) {
+                for (int y = 0; y <= size - height; y++) {
+                    boolean mirror = !checkMatch(inventory, x, y, false);
+                    if (mirror && !checkMatch(inventory, x, y, true)) continue;
+                    actions.shaped(remaining, inventory::getStackInSlot, size, x, y, width, height, mirror);
+                    return remaining;
+                }
+            }
+            return remaining;
+        }
         if (this.transformers != null) {
             var remaining = NonNullList.withSize(inventory.getSlots(), ItemStack.EMPTY);
             int size = (int) Math.sqrt(inventory.getSlots());
@@ -247,13 +269,13 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
             var inputs = ShapedRecipe.dissolvePattern(pattern, map, width, height);
             var output = RecipeIngredients.resultFromJson(GsonHelper.getAsJsonObject(json, "result"));
             var compatible = GsonHelper.getAsBoolean(json, "compatible", false);
-            int tier = GsonHelper.getAsInt(json, "tier", 0);
-            int size = tier * 2 + 1;
+            int tier = TierActionCodecs.tier(json);
+            long size = tier * 2L + 1;
 
             if (tier != 0 && (width > size || height > size))
                 throw new JsonSyntaxException("The pattern size is larger than the specified tier can support");
 
-            return new ShapedTableCraftingRecipe(recipeId, width, height, inputs, output, tier, compatible);
+            return new ShapedTableCraftingRecipe(recipeId, width, height, inputs, output, tier, compatible, TierActionCodecs.parse(json));
         }
 
         @Override
@@ -267,11 +289,15 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
             var output = buffer.readItem();
             var tier = buffer.readVarInt();
             var compatible = buffer.readBoolean();
-            return new ShapedTableCraftingRecipe(recipeId, width, height, inputs, output, tier, compatible);
+            var actions = TierActionCodecs.read(buffer, tier);
+            if (tier < 0) tier = ~tier;
+            return new ShapedTableCraftingRecipe(recipeId, width, height, inputs, output, tier, compatible, actions);
         }
 
         @Override
         public void toNetwork(FriendlyByteBuf buffer, ShapedTableCraftingRecipe recipe) {
+            int wireTier = recipe.actions.wireTier(recipe.tier);
+            TierActionCodecs.validate(recipe.actions, recipe.inputs);
             buffer.writeVarInt(recipe.width);
             buffer.writeVarInt(recipe.height);
 
@@ -280,8 +306,9 @@ public class ShapedTableCraftingRecipe implements ITierCraftingRecipe {
             }
 
             buffer.writeItem(recipe.output);
-            buffer.writeVarInt(recipe.tier);
+            buffer.writeVarInt(wireTier);
             buffer.writeBoolean(recipe.compatible);
+            TierActionCodecs.write(buffer, recipe.actions);
         }
     }
 

@@ -58,6 +58,32 @@ For a minimal Eternal Singularity recipe use `{"type":"avaritia:eternal_singular
 }
 ```
 
+## Tiered table ingredient actions
+
+`avaritia:shaped_table` and `avaritia:shapeless_table` accept an optional `ingredient_actions` array with up to 81 rules. The array works without a script engine. Install a build that reads these actions on both the client and server before enabling the recipe. Older builds may consume the tool. Recipes without actions keep their original network format.
+
+This [NeoForge 1.21.1 recipe](../../../targets/neoforge-1.21.1/src/gameTest/resources/data/avaritia_gametest/recipe/tier_action_damage.json) turns a melon into nine slices on the Extreme table and takes one durability point from the pickaxe. You can substitute your pack's knife tag. Use the ingredient and output syntax for [1.20.1](../../../targets/forge-1.20.1/src/gameTest/resources/data/avaritia_gametest/recipes/tier_action_damage.json) or [newer versions](../../../targets/neoforge-26.3/src/gameTest/resources/data/avaritia_gametest/recipe/tier_action_damage.json) as appropriate.
+
+```json
+{
+  "type": "avaritia:shaped_table",
+  "tier": 4,
+  "pattern": ["AB"],
+  "key": {"A": {"tag": "minecraft:pickaxes"}, "B": {"item": "minecraft:melon"}},
+  "result": {"id": "minecraft:melon_slice", "count": 9},
+  "ingredient_actions": [{"filter": {"index": 0}, "action": {"type": "damage"}}]
+}
+```
+
+Each occupied slot uses its first matching rule. A slot with no match keeps the usual recipe remainder, including empty buckets and bottles. Omitting `filter` selects every ingredient. A nonempty `ingredient_actions` list takes precedence over KubeJS rules.
+
+- `filter.item` accepts an ingredient, including a tag. If you also set `filter.index`, both conditions must match.
+- `filter.index` counts from zero in the recipe. For a shaped recipe, count across rows before mirroring. The 1.20.1 parser keeps the full pattern. Later parsers trim outer blank rows and columns. Internal blanks take an index but cannot be selected. For a shapeless recipe, use the ingredient's position in the declared list. The table matches each entry to a distinct occupied slot. See the [shapeless example](../../../targets/neoforge-1.21.1/src/gameTest/resources/data/avaritia_gametest/recipe/tier_action_replace.json).
+- `action.type` can be `keep`, `damage`, `replace` or `consume`. `keep` restores the original unit with its data. `damage` subtracts a positive integer number of durability points from a damageable tool, defaulting to one. Set `action.damage` to change the amount. The final craft still produces its result when the tool breaks. Items that cannot take damage are retained. `consume` suppresses the usual remainder.
+- `replace` requires `action.item` in the target's output stack format. Supply a registered item and a valid stack size. Air and unknown IDs can prevent the entire pack from loading on 26.3 and 26.4. Check the server log after a reload. To consume an ingredient without a remainder, use `consume`.
+
+Previewing a recipe leaves the grid intact. Shift-click requires space for the complete result. When the grid is unchanged after a craft, that Shift-click stops after one result. Redstone applies the same rules once per successful craft.
+
 ## Singularity fields
 
 | Family | Color format and defaults | `ingredient` | Count and timing |

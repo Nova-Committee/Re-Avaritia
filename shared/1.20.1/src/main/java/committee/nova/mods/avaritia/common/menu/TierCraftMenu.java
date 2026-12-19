@@ -172,8 +172,10 @@ public class TierCraftMenu extends TierCraftPreviewMenu {
             var itemstack1 = slot.getItem();
             itemstack = itemstack1.copy();
 
+            var before = slotNumber == 0 ? snapshotGrid(in_slots) : null;
             if (slotNumber == 0) {
-                if (!this.moveItemStackTo(itemstack1, in_slots, inv_slots, true)) {
+                if (!fitsResult(itemstack1, in_slots, inv_slots)
+                        || !this.moveItemStackTo(itemstack1, in_slots, inv_slots, true)) {
                     return ItemStack.EMPTY;
                 }
 
@@ -197,6 +199,7 @@ public class TierCraftMenu extends TierCraftPreviewMenu {
             }
 
             slot.onTake(player, itemstack1);
+            if (before != null && unchangedGrid(before)) return ItemStack.EMPTY;
         }
 
         return itemstack;
