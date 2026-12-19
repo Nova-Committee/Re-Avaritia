@@ -49,7 +49,7 @@ import java.util.UUID;
 public final class NeutronArmorGameTests {
     private static final String[] TESTS = {"recipes_and_equipment", "wolf_owner_equip", "wolf_guard",
             "wolf_hax", "wolf_totem", "wolf_no_durability", "wolf_bond", "wolf_cooldown_reequip",
-            "wolf_health_remove", "nautilus_air_speed_remove", "nautilus_water_damage"};
+            "wolf_health_remove", "nautilus_air_speed_remove", "nautilus_water_damage", "horse_frost_walker"};
 
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
@@ -86,7 +86,8 @@ public final class NeutronArmorGameTests {
             case 7 -> bond(h, true);
             case 8 -> health(h);
             case 9 -> airAndSpeed(h);
-            default -> waterDamage(h);
+            case 10 -> waterDamage(h);
+            default -> NeutronHorseArmorScenario.check(h, EntityType.HORSE);
         }
     }
 
