@@ -82,6 +82,28 @@ class ExtremeCraftLayoutTest {
         }
         if (layout == ExtremeCraftLayout.FULL) {
             assertArrayEquals(texture.getRGB(0, 0, 234, 278, null, 0, 234), image.getRGB(0, 0, 234, 278, null, 0, 234));
+        } else {
+            int side = layout.inventoryX - 8;
+            // The title keeps its right cap, but the grid must have the same inset on both sides.
+            assertArrayEquals(texture.getRGB(133, 0, 40, 17, null, 0, 40),
+                    image.getRGB(side + 25, 0, 40, 17, null, 0, 40));
+            assertArrayEquals(texture.getRGB(3, 17, 1, 166, null, 0, 1),
+                    image.getRGB(side + 64, 17, 1, 166, null, 0, 1), "inventory frame");
+            // Neither end of the hotbar should pierce the bottom of the crafting panel.
+            for (int x : new int[]{31, 205}) {
+                assertArrayEquals(texture.getRGB(x, 183, 2, 6, null, 0, 2),
+                        image.getRGB(x, 183, 2, 6, null, 0, 2), "hotbar joint " + x);
+            }
+            assertArrayEquals(texture.getRGB(33, 249, 172, 29, null, 0, 172),
+                    image.getRGB(33, 183, 172, 29, null, 0, 172));
+            // The side panel ends on one continuous bevel, including the joins at x=31 and 41.
+            for (int x = 4; x < 64; x++) {
+                assertArrayEquals(texture.getRGB(50, 272, 1, 6, null, 0, 1),
+                        image.getRGB(side + x, 183, 1, 6, null, 0, 1), "lower edge " + x);
+            }
+            for (int x = 0; x < 68; x++) {
+                assertEquals(texture.getRGB(50, 277), image.getRGB(side + x, 188), "base " + x);
+            }
         }
         assertArrayEquals(texture.getRGB(0, 0, 234, 183, null, 0, 234), image.getRGB(0, 0, 234, 183, null, 0, 234));
         List<Cell> cells = new ArrayList<>();

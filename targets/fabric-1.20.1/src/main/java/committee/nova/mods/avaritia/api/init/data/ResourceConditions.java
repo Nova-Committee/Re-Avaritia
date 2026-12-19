@@ -28,6 +28,21 @@ public final class ResourceConditions {
         return not;
     }
 
+    /** Other recipe serializers own their bare conditions. Only legacy avaritia:* gates opt in. */
+    public static boolean processRecipeConditions(JsonObject recipe) {
+        if (recipe.has("avaritia:conditions")) return processConditions(recipe);
+        JsonElement conditions = recipe.get("conditions");
+        if (conditions == null || !conditions.isJsonArray()) return true;
+        for (JsonElement element : conditions.getAsJsonArray()) {
+            if (!element.isJsonObject()) continue;
+            JsonObject condition = element.getAsJsonObject();
+            JsonElement type = condition.get("type");
+            if (type != null && type.isJsonPrimitive() && type.getAsString().startsWith("avaritia:")
+                    && !test(condition)) return false;
+        }
+        return true;
+    }
+
     public static boolean processConditions(JsonObject resource) {
         return evaluateResource(resource, true) != Boolean.FALSE;
     }
