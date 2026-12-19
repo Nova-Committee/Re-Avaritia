@@ -135,7 +135,7 @@ public class AvaritiaClient {
     public static final KeyMapping CONFIG_KEY = new KeyMapping("key.avaritia.config", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, KEY_CATEGORY);
     public static final KeyMapping FILTER_KEY = new KeyMapping("key.avaritia.filter", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, KEY_CATEGORY);
     public static final KeyMapping RING_KEY = new KeyMapping("key.avaritia.neutron_ring", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, KEY_CATEGORY);
-    public static final ContextKey<Boolean> INFINITY_ARMOR_FLYING = new ContextKey<>(id("infinity_armor_flying"));
+    public static final ContextKey<Float> INFINITY_WING_ALPHA = new ContextKey<>(id("infinity_wing_alpha"));
     public static final ModelLayerLocation COMPRESSED_CHEST = new ModelLayerLocation(id("compressed_chest"), "main");
     public static final ModelLayerLocation COMPRESSED_CHEST_LEFT = new ModelLayerLocation(id("compressed_chest_left"), "main");
     public static final ModelLayerLocation COMPRESSED_CHEST_RIGHT = new ModelLayerLocation(id("compressed_chest_right"), "main");
@@ -229,7 +229,9 @@ public class AvaritiaClient {
         event.registerAvatarEntityModifier(new AvatarRenderStateModifier() {
             @Override
             public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState renderState) {
-                renderState.setRenderData(INFINITY_ARMOR_FLYING, avatar instanceof Player player && player.getAbilities().flying);
+                renderState.setRenderData(INFINITY_WING_ALPHA, avatar instanceof Player player
+                        ? InfinityWings.alpha(player, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false))
+                        : renderState.isFallFlying ? 1.0F : 0.0F);
             }
         });
     }
@@ -331,6 +333,7 @@ public class AvaritiaClient {
     @SubscribeEvent
     public static void handleClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        InfinityWings.tick(minecraft.level);
 
         while (CONFIG_KEY.consumeClick()) {
             minecraft.gui.setScreen(new AvaritiaConfigScreen(minecraft.gui.screen()));

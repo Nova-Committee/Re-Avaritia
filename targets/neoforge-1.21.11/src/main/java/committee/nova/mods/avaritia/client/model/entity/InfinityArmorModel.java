@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.client.model.entity;
 
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.client.AvaritiaClient;
+import committee.nova.mods.avaritia.client.shader.AvaritiaRenderTypeHelper;
 import committee.nova.mods.avaritia.client.shader.AvaritiaRenderTypes;
 import committee.nova.mods.avaritia.client.shader.AvaritiaShaderUniforms;
 import committee.nova.mods.avaritia.client.shader.AvaritiaShaders;
@@ -28,6 +29,7 @@ import java.util.function.Function;
 
 public class InfinityArmorModel<S extends HumanoidRenderState> extends HumanoidModel<S> {
     private static final int WHITE = ARGB.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F);
+    private static final RenderType FADING_WINGS = AvaritiaRenderTypeHelper.entityTranslucentNoCullViewOffset("fading_wings", Res.WING_TEX);
     // PlayerModel 的外层皮肤为 0.25F，无尽护腿的最小外壳为 0.40F。
     private static final float COSMIC_BODY_DEFORMATION = 0.35F;
     private static final float HELMET_EYE_DEPTH = -5.01F;
@@ -173,18 +175,21 @@ public class InfinityArmorModel<S extends HumanoidRenderState> extends HumanoidM
 
         AvaritiaShaderUniforms.set(AvaritiaShaderUniforms.Effect.COSMIC_ARMOR, time % Integer.MAX_VALUE, yaw, pitch, scale, 1.25F, AvaritiaShaders.COSMIC_UVS);
 
-        boolean flying = Boolean.TRUE.equals(state.getRenderData(AvaritiaClient.INFINITY_ARMOR_FLYING)) || state.isFallFlying;
-        if (fullInfinityArmor && flying) {
+        Float extractedAlpha = state.getRenderData(AvaritiaClient.INFINITY_WING_ALPHA);
+        float wingAlpha = extractedAlpha != null ? extractedAlpha : state.isFallFlying ? 1.0F : 0.0F;
+        if (fullInfinityArmor && wingAlpha > 0.0F) {
             poseStack.pushPose();
             ModelPart leftWing = root.getChild("left_wing");
             ModelPart rightWing = root.getChild("right_wing");
-            submitPart(poseStack, output, wingRenderType, leftWing, packedLight, packedOverlay, WHITE);
-            submitPart(poseStack, output, wingRenderType, rightWing, packedLight, packedOverlay, WHITE);
+            int wingColor = ARGB.colorFromFloat(wingAlpha, 1.0F, 1.0F, 1.0F);
+            RenderType base = wingAlpha == 1.0F ? wingRenderType : FADING_WINGS;
+            submitPart(poseStack, output, base, leftWing, packedLight, packedOverlay, wingColor);
+            submitPart(poseStack, output, base, rightWing, packedLight, packedOverlay, wingColor);
 
-            submitPart(poseStack, output, cosmicArmorRenderType, leftWing, Res.ARMOR_WING_MASK::wrap, packedLight, packedOverlay, WHITE);
-            submitPart(poseStack, output, cosmicArmorRenderType, rightWing, Res.ARMOR_WING_MASK::wrap, packedLight, packedOverlay, WHITE);
+            submitPart(poseStack, output, cosmicArmorRenderType, leftWing, Res.ARMOR_WING_MASK::wrap, packedLight, packedOverlay, wingColor);
+            submitPart(poseStack, output, cosmicArmorRenderType, rightWing, Res.ARMOR_WING_MASK::wrap, packedLight, packedOverlay, wingColor);
 
-            int wingGlow = ARGB.colorFromFloat((float) (pulseMagSqr * 0.5D), 0.84F, 1.0F, 0.95F);
+            int wingGlow = ARGB.colorFromFloat((float) (pulseMagSqr * 0.5D) * wingAlpha, 0.84F, 1.0F, 0.95F);
             submitPart(poseStack, output, AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX), leftWing, packedLight, packedOverlay, wingGlow);
             submitPart(poseStack, output, AvaritiaRenderTypes.WingGlow(Res.WING_GLOW_TEX), rightWing, packedLight, packedOverlay, wingGlow);
             poseStack.popPose();

@@ -77,6 +77,7 @@ public class AvaritiaForgeClient {
     public static void onClientTickEnd() {
 
         Minecraft mc = Minecraft.getInstance();
+        InfinityWings.tick(mc.level);
         Player player = mc.player;
         Level level = mc.level;
         if (player == null || level == null) {
