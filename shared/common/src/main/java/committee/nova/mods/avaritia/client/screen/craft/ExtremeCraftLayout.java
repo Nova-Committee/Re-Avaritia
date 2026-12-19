@@ -45,19 +45,24 @@ enum ExtremeCraftLayout {
         }
         // Keep the original input grid and arrow. Join the hotbar directly below them.
         blit.draw(0, 0, 0, 0, 234, 189);
-        blit.draw(0, 183, 0, 249, 234, 29);
+        // Cover the old inventory label without extending the hotbar walls above their joints.
+        blit.draw(33, 183, 33, 249, 172, 3);
+        blit.draw(0, 186, 0, 252, 234, 26);
 
-        // Remove six whole columns from a second grid, retaining both frame edges.
+        // Remove six whole columns from a second grid. Column 172 closes the title
+        // but starts the arrow below it, so use the opposite inset beside the slots.
         int side = inventoryX - 8;
         blit.draw(side, 0, 0, 0, 25, 183);
-        blit.draw(side + 25, 0, 133, 0, 40, 183);
+        blit.draw(side + 25, 0, 133, 0, 40, 17);
+        blit.draw(side + 25, 17, 133, 17, 39, 166);
+        blit.draw(side + 64, 17, 3, 17, 1, 166);
         blit.draw(side + 65, 0, 231, 0, 3, 183);
-        // The default texture has transparent corners below the grid. The classic
-        // pack fills those corners and has its bottom bevel at the foot of the atlas.
-        blit.draw(side, 183, 0, 183, 31, 6);
-        blit.draw(side + 41, 183, 207, 183, 27, 6);
+
+        // Both packs have a bottom bevel below the hotbar. Its ends are inset on
+        // the default texture, while the classic pack uses the outer edges.
+        blit.draw(side, 183, 31, 272, 34, 6);
+        blit.draw(side + 34, 183, 173, 272, 34, 6);
         blit.draw(side, 183, 0, 272, 31, 6);
-        blit.draw(side + 31, 183, 50, 272, 10, 6);
         blit.draw(side + 41, 183, 207, 272, 27, 6);
     }
 
