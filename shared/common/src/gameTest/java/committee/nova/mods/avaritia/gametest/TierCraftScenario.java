@@ -615,6 +615,30 @@ final class TierCraftScenario {
         place(player, loaded);
         menu = openFeed(player, 5);
         helper.assertTrue(menu.isFeedEnabled() && menu.feedLimit(last) == 1 && slot(last).getCount() == 1, "loaded carrier");
+        // A cursor stack is not a sample. Only the selected rule may change, even after permission loss.
+        var carried = new ItemStack(Items.DIAMOND, 3);
+        menu.setCarried(carried.copy());
+        helper.assertTrue(menu.clickMenuButton(player, 0), "select before permission loss");
+        player.getAbilities().mayBuild = false;
+        try {
+            helper.assertTrue(!menu.clickMenuButton(player, 86), "check permission again when editing");
+        } finally {
+            player.getAbilities().mayBuild = true;
+        }
+        helper.assertTrue(!menu.clickMenuButton(player, 86) && menu.feedFilter(0).is(Items.IRON_INGOT)
+                && menu.feedLimit(0) == 1, "refused edit consumes its own selection");
+        menu.getSlot(1).set(ItemStack.EMPTY);
+        supply(new ItemStack(Items.GOLD_INGOT, 2), 0, false);
+        helper.assertTrue(menu.clickMenuButton(player, 0) && menu.clickMenuButton(player, 86)
+                && menu.feedFilter(0).isEmpty() && menu.feedLimit(0) == -1 && menu.feedLimit(1) == 0
+                && menu.feedLimit(last) == 1 && menu.feedFilter(last).is(Items.IRON_INGOT), "free one slot only");
+        supply(new ItemStack(Items.GOLD_INGOT, 2), 2, false);
+        helper.assertTrue(slot(0).is(Items.GOLD_INGOT) && slot(0).getCount() == 2 && menu.clickMenuButton(player, 0)
+                && menu.clickMenuButton(player, 88) && menu.feedLimit(0) == 63 && menu.clickMenuButton(player, 0)
+                && menu.clickMenuButton(player, 91) && menu.feedLimit(0) == 64, "clamp to the stack limit");
+        helper.assertTrue(menu.clickMenuButton(player, 0) && menu.clickMenuButton(player, 92)
+                && slot(0).getCount() == 2 && ItemStack.matches(menu.getCarried(), carried), "preserve overfill and cursor");
+        menu.setCarried(ItemStack.EMPTY);
         menu.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 34));
         helper.assertTrue(slot(0).getCount() == 34 && menu.clickMenuButton(player, 85) && !menu.isFeedEnabled()
                 && menu.feedFilter(last).isEmpty() && menu.feedLimit(1) == -1 && slot(0).getCount() == 34, "manual and reset");
