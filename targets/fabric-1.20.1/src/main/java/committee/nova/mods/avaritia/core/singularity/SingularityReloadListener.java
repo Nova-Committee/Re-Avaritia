@@ -52,13 +52,12 @@ public class SingularityReloadListener extends SimpleJsonResourceReloadListener 
             }
 
             try {
-                if (entry.getValue().isJsonObject()
-                        && !ResourceConditions.processConditions(entry.getValue().getAsJsonObject())) {
+                var definition = SingularityConditions.normalize(GsonHelper.convertToJsonObject(entry.getValue(), "top element"));
+                if (!ResourceConditions.processConditions(definition)) {
                     Const.LOGGER.debug("Singularity: Skipping {} because its conditions were not met", resourceId);
                     continue;
                 }
-                Singularity singularity = SingularityUtils.loadFromJson(
-                        GsonHelper.convertToJsonObject(entry.getValue(), "top element"), resourceId).copy();
+                Singularity singularity = SingularityUtils.loadFromJson(definition, resourceId).copy();
                 if (!resourceId.equals(singularity.getRegistryName())) {
                     throw new JsonParseException("Singularity file id " + resourceId
                             + " does not match its name " + singularity.getRegistryName());

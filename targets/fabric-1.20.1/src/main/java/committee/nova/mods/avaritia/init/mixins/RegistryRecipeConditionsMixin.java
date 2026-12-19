@@ -18,6 +18,6 @@ public abstract class RegistryRecipeConditionsMixin {
     private void avaritia$conditions(Map<ResourceLocation, JsonElement> recipes, ResourceManager manager,
                                      ProfilerFiller profiler, CallbackInfo ci) {
         recipes.entrySet().removeIf(entry -> entry.getValue().isJsonObject()
-                && !ResourceConditions.processConditions(entry.getValue().getAsJsonObject()));
+                && !ResourceConditions.processRecipeConditions(entry.getValue().getAsJsonObject()));
     }
 }
