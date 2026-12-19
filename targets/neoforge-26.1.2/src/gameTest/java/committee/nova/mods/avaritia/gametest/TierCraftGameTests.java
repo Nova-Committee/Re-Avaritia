@@ -9,7 +9,9 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -35,6 +37,7 @@ public final class TierCraftGameTests {
             Map.entry("tier_craft_bottles", TierCraftScenario::bottles),
             Map.entry("tier_craft_actions", TierCraftScenario::actions),
             Map.entry("tier_craft_manual", h -> TierCraftScenario.manual(h, GameTestPlayers.create(h, "TierCraftGT"))),
+            Map.entry("tier_craft_feed", h -> TierCraftScenario.feed(h, GameTestPlayers.create(h, "FeedGT"))),
             Map.entry("tier_craft_carry", h -> TierCraftScenario.carry(h, GameTestPlayers.create(h, "CarryGT"))));
 
     @SubscribeEvent
@@ -53,6 +56,39 @@ public final class TierCraftGameTests {
         }
     }
 
+    static final boolean LEGACY_INPUT = false;
+
+    static java.util.function.BooleanSupplier inputConnected(ServerLevel level, TierCraftTile table) {
+        var cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+                net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, level, table.getBlockPos(), Direction.UP);
+        return () -> cache.getCapability() != null;
+    }
+
+    static int supply(ServerLevel level, TierCraftTile table, Direction side, ItemStack input, boolean simulate) {
+        var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, table.getBlockPos(), side);
+        if (!table.feed.enabled()) {
+            if (handler != null) throw new AssertionError("disabled table exposes an input");
+            return 0;
+        }
+        var resource = net.neoforged.neoforge.transfer.item.ItemResource.of(input);
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            if (simulate) {
+                try (var nested = net.neoforged.neoforge.transfer.transaction.Transaction.open(tx)) {
+                    handler.insert(resource, input.getCount(), nested);
+                }
+            }
+            int count = handler.insert(resource, input.getCount(), tx);
+            if (simulate && table.feed.enabled() && count == 3 && input.getCount() == 5) {
+                var opposite = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, table.getBlockPos(), side.getOpposite());
+                try (var nested = net.neoforged.neoforge.transfer.transaction.Transaction.open(tx)) {
+                    if (opposite.insert(resource, 1, nested) != 0) throw new AssertionError("sides must share staged changes");
+                }
+            }
+            if (!simulate) tx.commit();
+            return count;
+        }
+    }
+
     static boolean setBlockDrops(ServerLevel level, boolean enabled) {
         var rules = level.getGameRules();
         boolean previous = rules.get(GameRules.BLOCK_DROPS);
@@ -60,9 +96,10 @@ public final class TierCraftGameTests {
         return previous;
     }
 
-    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table,
+                                   java.util.function.Consumer<net.minecraft.nbt.CompoundTag> edit) {
         var tag = table.saveWithFullMetadata(level.registryAccess());
-        if (legacy) tag.remove("RedstonePowered");
+        edit.accept(tag);
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag, level.registryAccess());
     }
 

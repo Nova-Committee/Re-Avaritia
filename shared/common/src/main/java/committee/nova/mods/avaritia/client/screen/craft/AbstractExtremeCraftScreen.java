@@ -1,15 +1,14 @@
 package committee.nova.mods.avaritia.client.screen.craft;
 
-import committee.nova.mods.avaritia.api.client.screen.BaseContainerScreen;
 import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-abstract class AbstractExtremeCraftScreen extends BaseContainerScreen<TierCraftMenu> {
+abstract class AbstractExtremeCraftScreen extends AbstractTierCraftScreen {
     protected ExtremeCraftLayout layout = ExtremeCraftLayout.FULL;
 
     protected AbstractExtremeCraftScreen(TierCraftMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, null, ExtremeCraftLayout.FULL.width, ExtremeCraftLayout.FULL.height, 512, 512);
+        super(menu, inventory, title);
     }
 
     @Override

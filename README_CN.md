@@ -33,6 +33,7 @@ Re:Avaritia 是 [Avaritia（无尽贪婪）](https://www.mcmod.cn/class/505.html
 
 ## 游戏内支持
 * 可用 JEI 查看无尽工作台和中子态素压缩机配方。
+* [设置工作台自动进料](docs/auto-feed_CN.md)，让相同材料按配方分到不同格子。
 * 按游戏版本和加载器使用 [魔改 Skill](skills/re-avaritia-datapack/SKILL.md) 编写数据包和脚本。
 
 ## 开发

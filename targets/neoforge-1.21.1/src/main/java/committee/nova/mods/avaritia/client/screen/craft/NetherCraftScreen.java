@@ -1,7 +1,6 @@
 package committee.nova.mods.avaritia.client.screen.craft;
 
 import committee.nova.mods.avaritia.Res;
-import committee.nova.mods.avaritia.api.client.screen.BaseContainerScreen;
 import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
  * Date: 2022/4/2 11:40
  * Version: 1.0
  */
-public class NetherCraftScreen extends BaseContainerScreen<TierCraftMenu> {
+public class NetherCraftScreen extends AbstractTierCraftScreen {
     public NetherCraftScreen(TierCraftMenu container, Inventory inventory, Component title) {
         super(container, inventory, title, Res.NETHER_CRAFT_TEX, 176, 206);
     }

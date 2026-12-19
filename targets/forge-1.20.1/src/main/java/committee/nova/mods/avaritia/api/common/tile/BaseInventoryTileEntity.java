@@ -41,7 +41,7 @@ public abstract class BaseInventoryTileEntity extends BaseTileEntity {
     }
 
 
-    public LazyOptional<IItemHandler> capability = LazyOptional.of(this::getInventory);
+    public LazyOptional<IItemHandler> capability = LazyOptional.of(this::automationHandler);
     private LockCode lockKey = LockCode.NO_LOCK;
 
 
@@ -60,6 +60,10 @@ public abstract class BaseInventoryTileEntity extends BaseTileEntity {
     }
 
     public abstract @NotNull ItemStackWrapper getInventory();
+
+    protected IItemHandler automationHandler() {
+        return getInventory();
+    }
 
     @Override
     public void load(@NotNull CompoundTag tag) {
@@ -106,7 +110,7 @@ public abstract class BaseInventoryTileEntity extends BaseTileEntity {
     @Override
     public void reviveCaps() {
         super.reviveCaps();
-        this.capability = LazyOptional.of(this::getInventory);
+        this.capability = LazyOptional.of(this::automationHandler);
     }
 
     public boolean isUsableByPlayer(Player player) {

@@ -9,6 +9,7 @@ import committee.nova.mods.avaritia.init.registry.ModTileEntities;
 import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,7 @@ import java.util.List;
 public abstract class TierCraftBase extends BaseInventoryTileEntity {
     private final ItemStackWrapper inventory;
     public final ModCraftTier tier;
+    public final TierCraftFeed feed;
     // Only a pre-redstone save has no history. Its first observation establishes a baseline.
     protected @Nullable Boolean redstonePowered = false;
     private boolean processing;
@@ -47,8 +49,12 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
             if (!changingGrid) setChangedAndDispatch();
         }, builder -> {});
         inventory.setCanInsert((slot, stack) -> !isPackedTable(stack));
+        feed = new TierCraftFeed(this, inventory);
         pending = NonNullList.withSize(slots + 1, ItemStack.EMPTY);
     }
+
+    // Some platforms cache whether an external inventory exists and how many slots it exposes.
+    void feedModeChanged() {}
 
     public static boolean isPackedTable(ItemStack stack) {
         return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof TierCraftTableBlock
@@ -82,6 +88,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
                 && !containsPackedTable()) {
             harvesting = false;
             var grid = NonNullList.withSize(inventory.getSlots(), ItemStack.EMPTY);
+            if (feed.unlocked()) harvested = grid;
             changingGrid = true;
             try {
                 for (int i = 0; i < grid.size(); i++) {
@@ -104,7 +111,7 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
         harvested = null;
         for (var drop : drops) {
             if (drop.is(getBlockState().getBlock().asItem()) && drop.getCount() == 1 && !isPackedTable(drop)) {
-                TierCraftInputs.pack(drop, inputs);
+                TierCraftInputs.pack(drop, inputs, feed);
                 return;
             }
         }
@@ -112,9 +119,11 @@ public abstract class TierCraftBase extends BaseInventoryTileEntity {
         if (getLevel() instanceof ServerLevel server) Containers.dropContents(server, getBlockPos(), inputs);
     }
 
-    public final void restoreInputs(NonNullList<ItemStack> inputs) {
+    final void restoreInputs(NonNullList<ItemStack> inputs, @Nullable CompoundTag settings) {
         if (!(getLevel() instanceof ServerLevel server) || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
-        if (inputs.size() != inventory.getSlots() || inventory.getStacks().stream().anyMatch(s -> !s.isEmpty())) return;
+        if (feed.unlocked() || inputs.size() != inventory.getSlots()
+                || inventory.getStacks().stream().anyMatch(s -> !s.isEmpty())) return;
+        feed.load(settings);
         redstonePowered = server.hasNeighborSignal(worldPosition);
         changingGrid = true;
         try {

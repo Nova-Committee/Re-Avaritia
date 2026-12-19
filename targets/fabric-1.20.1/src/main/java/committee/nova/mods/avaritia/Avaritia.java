@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia;
 
 import committee.nova.mods.avaritia.common.entity.EndestPearlEntity;
 import committee.nova.mods.avaritia.init.compat.trinkets.TrinketsIntegration;
+import committee.nova.mods.avaritia.common.tile.TierCraftFeedStorage;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
@@ -19,6 +20,7 @@ public final class Avaritia implements ModInitializer {
     @Override
     public void onInitialize() {
         NetworkHandler.init();
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("fabric-transfer-api-v1")) TierCraftFeedStorage.register();
         TrinketsIntegration.initialize();
         DispenserBlock.registerBehavior(ModItems.endest_pearl.get(), new AbstractProjectileDispenseBehavior() {
             @Override

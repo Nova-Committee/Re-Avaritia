@@ -1,7 +1,6 @@
 package committee.nova.mods.avaritia.client.screen.craft;
 
 import committee.nova.mods.avaritia.Const;
-import committee.nova.mods.avaritia.api.client.screen.BaseContainerScreen;
 import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
  * Date: 2022/4/2 11:40
  * Version: 1.0
  */
-public class EndCraftScreen extends BaseContainerScreen<TierCraftMenu> {
+public class EndCraftScreen extends AbstractTierCraftScreen {
     private static final ResourceLocation BACKGROUND = new ResourceLocation(Const.MOD_ID, "textures/gui/craft/end_crafting_table_gui.png");
 
     public EndCraftScreen(TierCraftMenu container, Inventory inventory, Component title) {

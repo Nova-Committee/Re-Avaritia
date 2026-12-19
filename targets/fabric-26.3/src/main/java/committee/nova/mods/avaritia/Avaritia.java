@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import committee.nova.mods.avaritia.common.entity.EndestPearlEntity;
 import committee.nova.mods.avaritia.init.compat.trinkets.TrinketsIntegration;
+import committee.nova.mods.avaritia.common.tile.TierCraftFeedStorage;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -32,6 +33,7 @@ public final class Avaritia implements ModInitializer {
         ModConfig.register();
         ModRegistries.initialize();
         NetworkHandler.init();
+        TierCraftFeedStorage.register();
         TrinketsIntegration.initialize();
         ServerTickEvents.END_SERVER_TICK.register(BlockEntityUpdates::flush);
         ServerLifecycleEvents.SERVER_STOPPING.register(BlockEntityUpdates::clear);

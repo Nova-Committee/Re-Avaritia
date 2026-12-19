@@ -8,6 +8,7 @@ import committee.nova.mods.avaritia.init.registry.enums.ModCraftTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -87,6 +88,13 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_feed(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "FeedGT");
+        var player = FakePlayerFactory.get(helper.getLevel(), profile);
+        TierCraftScenario.feed(helper, player);
+    }
+
+    @GameTest(template = "portable_ui_empty")
     public static void tier_craft_carry(GameTestHelper helper) {
         var profile = new GameProfile(UUID.randomUUID(), "CarryGT");
         var player = FakePlayerFactory.get(helper.getLevel(), profile);
@@ -158,6 +166,23 @@ public final class TierCraftGameTests {
         helper.succeed();
     }
 
+    static final boolean LEGACY_INPUT = false;
+
+    static java.util.function.BooleanSupplier inputConnected(ServerLevel level, TierCraftTile table) {
+        var cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, level, table.getBlockPos(), Direction.UP);
+        return () -> cache.getCapability() != null;
+    }
+
+    static int supply(ServerLevel level, TierCraftTile table, Direction side, ItemStack input, boolean simulate) {
+        var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, table.getBlockPos(), side);
+        if (!table.feed.enabled()) {
+            if (handler != null) throw new AssertionError("disabled table exposes an input");
+            return 0;
+        }
+        return input.getCount() - net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(handler, input, simulate).getCount();
+    }
+
     static boolean setBlockDrops(ServerLevel level, boolean enabled) {
         var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
         boolean previous = rule.get();
@@ -165,9 +190,10 @@ public final class TierCraftGameTests {
         return previous;
     }
 
-    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table, boolean legacy) {
+    static TierCraftTile roundTrip(ServerLevel level, TierCraftTile table,
+                                   java.util.function.Consumer<net.minecraft.nbt.CompoundTag> edit) {
         var tag = table.saveWithFullMetadata(level.registryAccess());
-        if (legacy) tag.remove("RedstonePowered");
+        edit.accept(tag);
         return (TierCraftTile) BlockEntity.loadStatic(table.getBlockPos(), table.getBlockState(), tag, level.registryAccess());
     }
 

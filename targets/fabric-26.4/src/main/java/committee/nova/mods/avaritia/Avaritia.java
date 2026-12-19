@@ -1,6 +1,7 @@
 package committee.nova.mods.avaritia;
 
 import committee.nova.mods.avaritia.init.compat.trinkets.TrinketsIntegration;
+import committee.nova.mods.avaritia.common.tile.TierCraftFeedStorage;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.init.handler.NeutronWolfArmorHandler;
 import committee.nova.mods.avaritia.init.config.ModConfig;
@@ -20,6 +21,7 @@ public final class Avaritia implements ModInitializer {
         ModConfig.register();
         ModRegistries.initialize();
         NetworkHandler.init();
+        TierCraftFeedStorage.register();
         TrinketsIntegration.initialize();
         ServerTickEvents.END_SERVER_TICK.register(BlockEntityUpdates::flush);
         ServerLifecycleEvents.SERVER_STOPPING.register(BlockEntityUpdates::clear);

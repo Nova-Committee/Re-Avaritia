@@ -25,12 +25,17 @@ public class TierCraftTile extends TierCraftBase {
     }
 
     @Override
+    void feedModeChanged() {
+        invalidateCapabilities();
+    }
+
+    @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         var contents = input.get(DataComponents.CONTAINER);
         if (contents != null) {
             input.get(DataComponents.MAX_STACK_SIZE);
-            TierCraftInputs.restore(this, contents);
+            TierCraftInputs.restore(this, contents, input.get(DataComponents.CUSTOM_DATA));
         }
     }
 
@@ -59,6 +64,7 @@ public class TierCraftTile extends TierCraftBase {
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.loadAdditional(tag, registries);
         redstonePowered = tag.contains("RedstonePowered") ? tag.getBoolean("RedstonePowered") : null;
+        feed.load(tag.contains(TierCraftFeed.KEY) ? tag.getCompound(TierCraftFeed.KEY) : null);
         pending.clear();
         ContainerHelper.loadAllItems(tag.getCompound("PendingCraft"), pending, registries);
     }
@@ -67,6 +73,7 @@ public class TierCraftTile extends TierCraftBase {
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.saveAdditional(tag, registries);
         if (redstonePowered != null) tag.putBoolean("RedstonePowered", redstonePowered);
+        if (feed.unlocked()) tag.put(TierCraftFeed.KEY, feed.save());
         if (hasPending()) tag.put("PendingCraft", ContainerHelper.saveAllItems(new CompoundTag(), pending, registries));
     }
 }

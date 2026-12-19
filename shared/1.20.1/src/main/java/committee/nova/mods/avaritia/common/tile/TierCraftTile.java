@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TierCraftTile extends TierCraftBase {
+public class TierCraftTile extends TierCraftAutomation {
     public TierCraftTile(BlockPos pos, BlockState state) {
         super(pos, state);
     }
@@ -51,6 +51,7 @@ public class TierCraftTile extends TierCraftBase {
     public void load(@NotNull CompoundTag tag) {
         super.load(tag);
         redstonePowered = tag.contains("RedstonePowered") ? tag.getBoolean("RedstonePowered") : null;
+        feed.load(tag.contains(TierCraftFeed.KEY) ? tag.getCompound(TierCraftFeed.KEY) : null);
         pending.clear();
         ContainerHelper.loadAllItems(tag.getCompound("PendingCraft"), pending);
     }
@@ -59,6 +60,7 @@ public class TierCraftTile extends TierCraftBase {
     public void saveAdditional(@NotNull CompoundTag tag) {
         super.saveAdditional(tag);
         if (redstonePowered != null) tag.putBoolean("RedstonePowered", redstonePowered);
+        if (feed.unlocked()) tag.put(TierCraftFeed.KEY, feed.save());
         if (hasPending()) tag.put("PendingCraft", ContainerHelper.saveAllItems(new CompoundTag(), pending));
     }
 }

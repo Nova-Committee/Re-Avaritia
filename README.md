@@ -33,6 +33,7 @@ Re:Avaritia is an unofficial recreation of Avaritia, with extreme crafting, neut
 
 ## In-game support
 * Recipe viewing is supported via JEI.
+* [Set up auto-feed](docs/auto-feed.md) to distribute ingredients across a crafting table.
 * Use the [customization skill](skills/re-avaritia-datapack/SKILL.md) to write datapacks and scripts for your Minecraft version and loader.
 
 ## Development
