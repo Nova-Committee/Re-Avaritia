@@ -3,11 +3,11 @@ package committee.nova.mods.avaritia.client.screen.craft;
 import committee.nova.mods.avaritia.api.client.screen.component.PortableLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 
-/** All positions are in GUI pixels. The grid is a rule editor, not a set of menu slots. */
-record TierFeedLayout(ScreenRectangle panel, ScreenRectangle grid, int side) {
+import static committee.nova.mods.avaritia.client.screen.craft.TierFeedInput.Bar;
+
+/** All positions are in GUI pixels. Only the footer changes mode. The grid never moves beneath the pointer. */
+record TierFeedLayout(ScreenRectangle panel, ScreenRectangle grid, int side, Bar bar) {
     static final int CELL = 18;
-    static final int TOOLS = 178;
-    static final int TOOL_WIDTH = 114;
 
     static ScreenRectangle tab(int left, int top, int imageWidth) {
         // Compact 9x9 can leave just seven pixels at either edge. The first hotbar
@@ -18,13 +18,14 @@ record TierFeedLayout(ScreenRectangle panel, ScreenRectangle grid, int side) {
         return new ScreenRectangle(left - 20, Math.max(0, top), 20, 24);
     }
 
-    static TierFeedLayout centered(int width, int height, int slots) {
+    static TierFeedLayout centered(int width, int height, int slots, Bar bar) {
         int side = (int) Math.sqrt(slots);
         int edge = side * CELL;
-        int pad = (9 * CELL - edge) / 2;
-        var panel = new ScreenRectangle((width - 300) / 2, (height - 210) / 2, 300, 210);
-        var grid = new ScreenRectangle(panel.left() + 8 + pad, panel.top() + 24 + pad, edge, edge);
-        return new TierFeedLayout(panel, grid, side);
+        int w = bar == Bar.MAIN && side < 9 ? 132 + 4 * side : 192;
+        int h = edge + 60;
+        var panel = new ScreenRectangle((width - w) / 2, (height - h) / 2, w, h);
+        var grid = new ScreenRectangle((width - edge) / 2, (height - edge) / 2, edge, edge);
+        return new TierFeedLayout(panel, grid, side, bar);
     }
 
     int x(int index) {
@@ -41,12 +42,42 @@ record TierFeedLayout(ScreenRectangle panel, ScreenRectangle grid, int side) {
     }
 
     int move(int selected, int dx, int dy) {
+        if (selected < 0) return side * side / 2;
         int col = Math.max(0, Math.min(side - 1, selected % side + dx));
         int row = Math.max(0, Math.min(side - 1, selected / side + dy));
         return row * side + col;
     }
 
+    private ScreenRectangle footer(int offset, int width) {
+        return new ScreenRectangle(panel.left() + 8 + offset, grid.bottom() + 6, width, 18);
+    }
+
+    ScreenRectangle quantity() {
+        return footer(18, 22);
+    }
+
+    ScreenRectangle question() {
+        return footer(52, 102);
+    }
+
     ScreenRectangle control(TierFeedAction action) {
-        return PortableLayout.translate(action.bounds, panel.left(), panel.top());
+        return switch (action) {
+            case BACK -> new ScreenRectangle(panel.left() + 8, panel.top() + 6, 20, 18);
+            case TOGGLE -> new ScreenRectangle(panel.right() - 42, panel.top() + 6, 34, 18);
+            case APPLY -> footer(0, panel.width() - 44);
+            case MORE -> footer(panel.width() - 40, 24);
+            case MINUS_ONE -> footer(0, 18);
+            case PLUS_ONE -> footer(40, 18);
+            case ONE -> footer(62, 26);
+            case FREE -> footer(90, 30);
+            case BLOCK -> footer(122, 34);
+            case REMEMBER -> footer(0, 56);
+            case ALL_ONE -> footer(58, 54);
+            case CLEAR -> footer(114, 42);
+            case CLOSE -> footer(158, 18);
+            // All three initiating buttons end at or before offset 156, including the widest table.
+            case CANCEL -> footer(0, 48);
+            case CONFIRM -> footer(158, 18);
+        };
     }
 }

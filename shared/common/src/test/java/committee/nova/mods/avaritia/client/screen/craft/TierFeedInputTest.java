@@ -16,26 +16,128 @@ class TierFeedInputTest {
     @Test
     void sendOneSelectionPerEditIncludingConsecutiveEditsOfTheSameCell() {
         var sent = new ArrayList<Integer>();
-        FREE.send(0, false, sent::add);
-        BLOCK.send(8, true, sent::add);
-        MINUS_ONE.send(24, true, sent::add);
-        PLUS_ONE.send(48, true, sent::add);
-        MINUS_EIGHT.send(40, true, sent::add);
-        PLUS_EIGHT.send(40, true, sent::add);
-        ONE.send(80, false, sent::add);
+        FREE.send(0, false, false, sent::add);
+        BLOCK.send(8, true, true, sent::add);
+        MINUS_ONE.send(24, true, false, sent::add);
+        PLUS_ONE.send(48, true, false, sent::add);
+        MINUS_ONE.send(40, true, true, sent::add);
+        PLUS_ONE.send(40, true, true, sent::add);
+        ONE.send(80, false, false, sent::add);
+        ONE.send(-1, false, true, sent::add);
+        FREE.send(81, false, false, sent::add);
         assertEquals(List.of(0, 86, 8, 87, 24, 88, 48, 89, 40, 90, 40, 91, 80, 92), sent);
     }
 
     @Test
     void globalButtonsDoNotSelectAndBackDoesNotSend() {
         var sent = new ArrayList<Integer>();
-        TOGGLE.send(80, false, sent::add);
-        TOGGLE.send(0, true, sent::add);
-        REMEMBER.send(0, false, sent::add);
-        ALL_ONE.send(0, false, sent::add);
-        CLEAR.send(80, true, sent::add);
-        BACK.send(80, false, sent::add);
-        assertEquals(List.of(81, 82, 83, 84, 85), sent);
+        TOGGLE.send(80, false, false, sent::add);
+        TOGGLE.send(0, true, false, sent::add);
+        REMEMBER.send(0, false, true, sent::add);
+        ALL_ONE.send(0, false, false, sent::add);
+        CLEAR.send(80, true, false, sent::add);
+        APPLY.send(80, true, true, sent::add);
+        for (var local : List.of(BACK, MORE, CLOSE, CONFIRM, CANCEL)) local.send(80, false, false, sent::add);
+        assertEquals(List.of(81, 82, 83, 84, 85, 94), sent);
+    }
+
+    @Test
+    void theFirstPatternIsOneRequestAndTheLastMaterialCanDisappearBeforeDispatch() {
+        var input = new TierFeedInput();
+        var fresh = new TierFeedInput.Grid(true, false, false);
+        var empty = new TierFeedInput.Grid(false, false, false);
+        var saved = new TierFeedInput.Grid(false, true, true);
+        assertEquals(-1, input.selected());
+        assertEquals(List.of(APPLY, MORE, BACK, TOGGLE), input.bar().actions);
+        assertFalse(input.active(APPLY, empty));
+        assertNull(input.request(APPLY, saved));
+        assertNull(input.pending());
+        assertFalse(input.active(CLEAR, saved));
+        assertTrue(input.active(APPLY, fresh));
+        var sent = new ArrayList<Integer>();
+        input.request(APPLY, fresh).send(input.selected(), false, false, sent::add);
+        assertEquals(List.of(94), sent);
+        assertNull(input.pending());
+        assertNull(input.request(MORE, fresh));
+        assertTrue(input.active(REMEMBER, fresh));
+        assertFalse(input.active(REMEMBER, empty));
+        assertNull(input.request(REMEMBER, saved));
+        assertEquals(ALL_ONE, input.request(ALL_ONE, saved));
+        assertEquals(TierFeedInput.Bar.MAIN, input.bar());
+    }
+
+    @Test
+    void independentSelectionsReplaceMoreAndNeverEnableHiddenActions() {
+        var a = new TierFeedInput();
+        var b = new TierFeedInput();
+        var grid = new TierFeedInput.Grid(true, true, true);
+        assertNull(a.request(MORE, grid));
+        assertEquals(TierFeedInput.Bar.EXTRA, a.bar());
+        assertNull(a.request(ONE, grid));
+        a.select(0);
+        b.select(80);
+        assertEquals(TierFeedInput.Bar.EDIT, a.bar());
+        assertNull(a.request(MORE, grid));
+        assertNull(a.request(CLEAR, grid));
+        assertEquals(ONE, a.request(ONE, grid));
+        assertEquals(0, a.selected());
+        assertEquals(80, b.selected());
+        assertNull(a.request(CLOSE, grid));
+        assertEquals(-1, a.selected());
+        assertFalse(a.dismiss());
+        assertTrue(b.dismiss());
+        assertEquals(-1, b.selected());
+    }
+
+    @Test
+    void aSecondPressOnTheInitiatorCannotConfirmOrReplaceThePendingAction() {
+        var grid = new TierFeedInput.Grid(true, true, false);
+        for (var action : List.of(APPLY, REMEMBER, CLEAR)) {
+            var input = new TierFeedInput();
+            if (action != APPLY) input.request(MORE, grid);
+            assertNull(input.request(action, grid));
+            assertEquals(action, input.pending());
+            assertEquals(CANCEL, input.bar().actions.get(0));
+            assertNull(input.request(action, grid));
+            assertNull(input.request(TOGGLE, grid));
+            input.select(4);
+            assertEquals(-1, input.selected());
+            assertEquals(action, input.pending());
+            assertNull(input.request(CANCEL, grid));
+            assertEquals(action == APPLY ? TierFeedInput.Bar.MAIN : TierFeedInput.Bar.EXTRA, input.bar());
+            assertNull(input.request(action, grid));
+            assertNull(input.request(BACK, grid));
+            assertNull(input.pending());
+            assertNull(input.request(action, grid));
+            assertEquals(action, input.request(CONFIRM, grid));
+            assertNull(input.request(CONFIRM, grid));
+            assertEquals(TierFeedInput.Bar.MAIN, input.bar());
+        }
+    }
+
+    @Test
+    void heldActivationKeysCannotConfirmEvenIfFocusMovesToTheCheckmark() {
+        var custom = new TierFeedInput.Grid(true, true, true);
+        var empty = new TierFeedInput.Grid(false, true, true);
+        for (int key : new int[]{InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE}) {
+            assertTrue(TierFeedInput.activates(key));
+            for (var action : List.of(APPLY, REMEMBER, CLEAR)) {
+                var input = new TierFeedInput();
+                if (action != APPLY) input.request(MORE, custom);
+                assertTrue(input.keyDown(key));
+                assertNull(input.request(action, custom));
+                assertFalse(input.keyDown(key));
+                assertEquals(action, input.pending());
+                if (action != CLEAR) {
+                    assertFalse(input.active(CONFIRM, empty));
+                    assertNull(input.request(CONFIRM, empty));
+                }
+                assertTrue(input.keyUp(key));
+                assertTrue(input.keyDown(key));
+                assertEquals(action, input.request(CONFIRM, custom));
+                assertFalse(input.keyDown(key));
+            }
+        }
     }
 
     @Test

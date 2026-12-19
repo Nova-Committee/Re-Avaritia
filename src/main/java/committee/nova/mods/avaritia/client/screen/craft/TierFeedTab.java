@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.client.screen.craft;
 
-import committee.nova.mods.avaritia.Res;
+import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.client.screen.element.GuiElementAccess;
 //? if >=26.1.2 {
 /*import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,8 +13,13 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 
-/** Use the compressor's tab sprites and JEI exclusion, without its side configuration action. */
+/** The table has its own 2 x 2 sheet. Keep the same tab bounds for recipe viewer exclusion. */
 final class TierFeedTab extends Button implements GuiElementAccess {
+    //? if >=1.21.11 {
+    /*private static final net.minecraft.resources.Identifier TEXTURE = Const.rl("textures/gui/machine/tier_feed_tab.png");
+    *///?} else {
+    private static final net.minecraft.resources.ResourceLocation TEXTURE = Const.rl("textures/gui/machine/tier_feed_tab.png");
+    //?}
     private Boolean enabled;
 
     TierFeedTab(ScreenRectangle bounds, OnPress action) {
@@ -24,7 +29,7 @@ final class TierFeedTab extends Button implements GuiElementAccess {
     void update(boolean enabled) {
         if (this.enabled != null && this.enabled == enabled) return;
         this.enabled = enabled;
-        setMessage(TierFeedScreen.text(enabled ? "on" : "off"));
+        setMessage(TierFeedScreen.text(enabled ? "tab.on" : "tab.off"));
         setTooltip(Tooltip.create(getMessage()));
     }
 
@@ -50,9 +55,6 @@ final class TierFeedTab extends Button implements GuiElementAccess {
                 *///?} else if >=1.21.11 {
                 /*net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
                 *///?}
-                Res.SIDE_CONFIG_TEX, getX(), getY(), 156, v, getWidth(), getHeight(), 256, 256);
-        if (Boolean.TRUE.equals(enabled)) {
-            graphics.fill(getX() + 4, getY() + 19, getX() + 16, getY() + 21, 0xFF54F2CF);
-        }
+                TEXTURE, getX(), getY(), Boolean.TRUE.equals(enabled) ? 20 : 0, v, getWidth(), getHeight(), 40, 48);
     }
 }

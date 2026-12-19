@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 abstract class AbstractTierCraftScreen extends BaseContainerScreen<TierCraftMenu> {
     final TierFeedInput feedInput = new TierFeedInput();
     private TierFeedTab feedTab;
-    int selectedFeedCell;
 
     protected AbstractTierCraftScreen(TierCraftMenu menu, Inventory inventory, Component title,
                                       //? if >=1.21.11 {
@@ -52,8 +51,8 @@ abstract class AbstractTierCraftScreen extends BaseContainerScreen<TierCraftMenu
                 if (getFocused() == feedTab) setFocused(null);
                 removeWidget(feedTab);
                 feedTab = null;
-                selectedFeedCell = 0;
             }
+            feedInput.resetTools();
             return;
         }
         if (feedTab == null) {
