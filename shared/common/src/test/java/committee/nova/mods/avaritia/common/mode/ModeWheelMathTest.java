@@ -20,6 +20,14 @@ class ModeWheelMathTest {
     }
 
     @Test
+    void radialRingSharesInnerOuterAndGapBoundaries() {
+        assertEquals(0, ModeWheelMath.sector(0.0D, -100.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.0D));
+        assertEquals(-1, ModeWheelMath.sector(0.0D, -20.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.0D));
+        assertEquals(-1, ModeWheelMath.sector(0.0D, -200.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.0D));
+        assertEquals(-1, ModeWheelMath.sector(100.0D, 0.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.1D));
+    }
+
+    @Test
     void catalogueKeepsPickaxeGroupsIndependent() {
         ModeWheelCatalog.ItemSpec pickaxe = ModeWheelCatalog.item("infinity_pickaxe").orElseThrow();
         assertEquals(2, pickaxe.groups().size());

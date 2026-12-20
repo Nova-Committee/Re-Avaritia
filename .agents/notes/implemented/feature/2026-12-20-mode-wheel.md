@@ -20,9 +20,9 @@ NeoForge 1.21.1 的旧版 `ISwitchable.switchToMode` 复用 `setMode(stack, mode
 
 ## Implementation
 
-实现落在八目标共享源码和加载器入口。客户端使用 HUD 状态、G 键和鼠标生命周期，服务端通过现有 NBT 通道复用物品模式设置逻辑。三套服务端处理器都校验 `avaritia` 命名空间、注册表 path、真实手槽、模式组和模式键。现代 Fabric 的 26.3 和 26.4 HUD 签名通过反射兼容，鼠标 Mixin 注入 `MouseHandler.onButton`。
+实现落在八目标共享源码和加载器入口。客户端使用 HUD 状态、G 键和鼠标生命周期，服务端通过现有 NBT 通道复用物品模式设置逻辑。三套服务端处理器都校验 `avaritia` 命名空间、注册表 path、真实手槽、模式组和模式键。模式绘制与鼠标命中共同调用 `ModeWheelMath` 的内外半径、扇区间隙和中心角计算，轮盘由半透明圆盘、环形扇区、中心圆形取消区、实际物品图标、模式名称、当前模式青色高亮和悬停紫色高亮组成。读取当前状态使用物品数据组件或旧版标签的只读扫描，不调用会写入首个模式的读取方法。现代 Fabric 的 26.3 和 26.4 HUD 签名通过反射兼容，NeoForge 目标按版本保留 `GuiGraphics`/`DeltaTracker` 入口适配，鼠标 Mixin 注入 `MouseHandler.onButton`。
 
-补充了 `ModeWheelMathTest`，覆盖四方向扇区、中心取消、空轮盘和无尽镐两组独立目录。八目标构建全部成功。四版真实双客户端场景覆盖 HUD 打开、中心取消、滚轮换手、非默认模式写入和服务端回读。NeoForge 1.21.11 另完成重连保持。NeoForge 1.21.1 修正版完成旧版写入、中心取消和副手模式回归。
+补充了 `ModeWheelMathTest`，覆盖四方向扇区、中心取消、空轮盘、内外半径、扇区间隙和无尽镐两组独立目录。八目标 `compileJava` 构建全部成功，七个有测试类的目标通过几何单测，NeoForge 26.1.2 明确记录为没有生成该测试类。四版真实双客户端场景覆盖 HUD 打开、中心取消、滚轮换手、非默认模式写入和服务端回读。NeoForge 1.21.11 另完成重连保持。NeoForge 1.21.1 修正版完成旧版写入、中心取消和副手模式回归。
 
 ## Alternatives considered
 
