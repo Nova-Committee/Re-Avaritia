@@ -19,9 +19,12 @@ public final class NbtDataPack {
         context.get().enqueueWork(() -> {
             var player = context.get().getSender();
             if (player == null) ClientPacketProxy.handle(this);
-            else if (player.containerMenu.stillValid(player) && player.containerMenu instanceof IDataReceiver receiver) {
-                receiver.receive(tag);
-                player.containerMenu.broadcastChanges();
+            else {
+                ModeWheelServer.handle(tag, player);
+                if (player.containerMenu.stillValid(player) && player.containerMenu instanceof IDataReceiver receiver) {
+                    receiver.receive(tag);
+                    player.containerMenu.broadcastChanges();
+                }
             }
         });
         context.get().setPacketHandled(true);

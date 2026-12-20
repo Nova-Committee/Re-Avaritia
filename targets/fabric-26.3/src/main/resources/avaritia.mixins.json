@@ -65,6 +65,7 @@
     "GameplayItemTooltipMixin",
     "GameplayLocalPlayerMixin",
     "ClientMinecraftMixin",
+    "ClientMouseMixin",
     "ClientLayerDefinitionsMixin",
     "ClientTextureAtlasMixin",
     "ClientAtlasManagerMixin",

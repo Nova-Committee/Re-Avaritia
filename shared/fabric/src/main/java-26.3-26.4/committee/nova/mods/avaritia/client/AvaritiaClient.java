@@ -39,7 +39,10 @@ public final class AvaritiaClient {
         KeyMappingHelper.registerKeyMapping(CONFIG_KEY);
         KeyMappingHelper.registerKeyMapping(FILTER_KEY);
         KeyMappingHelper.registerKeyMapping(RING_KEY);
+        KeyMappingHelper.registerKeyMapping(ModeWheelClient.KEY);
+        ModeWheelClient.registerHud();
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+            ModeWheelClient.tick(minecraft);
             InfinityWings.tick(minecraft.level);
             while (CONFIG_KEY.consumeClick()) {
                 minecraft.gui.setScreen(new AvaritiaConfigScreen(minecraft.gui.screen()));

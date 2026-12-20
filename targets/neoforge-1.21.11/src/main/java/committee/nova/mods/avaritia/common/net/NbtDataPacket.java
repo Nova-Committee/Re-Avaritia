@@ -37,10 +37,12 @@ public record NbtDataPacket(CompoundTag tag) implements CustomPacketPayload {
         public void handle(@NotNull NbtDataPacket packet, @NotNull IPayloadContext context) {
             if (context.flow() == PacketFlow.SERVERBOUND) {
                 context.enqueueWork(() -> {
-                    if (context.player() instanceof ServerPlayer player
-                            && player.containerMenu instanceof IDataReceiver receiver
-                            && player.containerMenu.stillValid(player)) {
-                        receiver.receive(packet.tag());
+                    if (context.player() instanceof ServerPlayer player) {
+                        ModeWheelServer.handle(packet.tag(), player);
+                        if (player.containerMenu instanceof IDataReceiver receiver
+                                && player.containerMenu.stillValid(player)) {
+                            receiver.receive(packet.tag());
+                        }
                     }
                 });
             } else if (context.flow() == PacketFlow.CLIENTBOUND) {
