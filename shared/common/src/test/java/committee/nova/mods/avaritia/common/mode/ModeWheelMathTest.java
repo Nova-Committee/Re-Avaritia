@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.mode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModeWheelMathTest {
     @Test
@@ -25,6 +26,33 @@ class ModeWheelMathTest {
         assertEquals(-1, ModeWheelMath.sector(0.0D, -20.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.0D));
         assertEquals(-1, ModeWheelMath.sector(0.0D, -200.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.0D));
         assertEquals(-1, ModeWheelMath.sector(100.0D, 0.0D, 0.0D, 0.0D, 4, 50.0D, 150.0D, 0.1D));
+    }
+
+    @Test
+    void layoutFollowsLogicalHudSizeAndCrowding() {
+        ModeWheelMath.Layout normal = ModeWheelMath.layout(854, 480, 4);
+        ModeWheelMath.Layout scaled = ModeWheelMath.layout(427, 240, 4);
+        ModeWheelMath.Layout crowded = ModeWheelMath.layout(854, 480, 12);
+
+        assertTrue(scaled.outerRadius() < normal.outerRadius());
+        assertTrue(scaled.innerRadius() < normal.innerRadius());
+        assertTrue(crowded.outerRadius() < normal.outerRadius());
+        assertEquals(normal.outerRadius() * 0.36D, normal.innerRadius(), 0.0001D);
+        assertEquals(normal.outerRadius() + Math.max(5.0D, normal.outerRadius() * 0.045D), normal.backdropRadius(), 0.0001D);
+    }
+
+    @Test
+    void layoutKeepsHitGeometryInsideRenderedRingAcrossCounts() {
+        for (int count : new int[]{2, 3, 4, 6, 12}) {
+            ModeWheelMath.Layout layout = ModeWheelMath.layout(854, 480, count);
+            for (int index = 0; index < count; index++) {
+                double angle = ModeWheelMath.sectorCenterAngle(index, count);
+                double x = layout.centerX() + Math.cos(angle) * layout.nodeRadius();
+                double y = layout.centerY() + Math.sin(angle) * layout.nodeRadius();
+                assertEquals(index, ModeWheelMath.sector(x, y, layout.centerX(), layout.centerY(), count,
+                        layout.innerRadius(), layout.outerRadius(), layout.gapRadians()));
+            }
+        }
     }
 
     @Test

@@ -5,7 +5,42 @@ public final class ModeWheelMath {
     public static final double START_ANGLE = -Math.PI / 2.0D;
     public static final double TWO_PI = Math.PI * 2.0D;
 
+    /** Shared logical-space geometry for both HUD drawing and mouse hit testing. */
+    public record Layout(double centerX, double centerY, double innerRadius, double outerRadius,
+                         double nodeRadius, double gapRadians, double iconScale, double textScale,
+                         double backdropRadius, double hubRadius, double hubInnerRadius, int cellSize) {
+    }
+
     private ModeWheelMath() {
+    }
+
+    /**
+     * Computes a compact wheel from the current logical HUD dimensions. The crowding factor keeps
+     * larger mode lists readable while preserving the same geometry for rendering and hit testing.
+     */
+    public static Layout layout(int width, int height, int count) {
+        double centerX = Math.max(0, width) / 2;
+        double centerY = Math.max(0, height) / 2;
+        double shortestSide = Math.max(1.0D, Math.min(width, height));
+        double crowding = count <= 8 ? 1.0D : Math.max(0.70D, Math.sqrt(8.0D / count));
+        double outerRadius = shortestSide * 0.27D * crowding;
+        double innerRadius = outerRadius * 0.36D;
+        double nodeRadius = (innerRadius + outerRadius) * 0.5D;
+        double step = count > 0 ? TWO_PI / count : TWO_PI;
+        double gapRadians = count > 0 ? Math.min(0.040D, step * 0.035D) : 0.0D;
+        double scale = outerRadius / 130.0D;
+        double iconScale = clamp(scale, 0.55D, 1.15D);
+        double textScale = clamp(scale, 0.65D, 1.0D);
+        double hubRadius = innerRadius * 0.93D;
+        double hubInnerRadius = hubRadius * 0.82D;
+        double backdropRadius = outerRadius + Math.max(5.0D, outerRadius * 0.045D);
+        int cellSize = outerRadius < 96.0D ? 1 : 2;
+        return new Layout(centerX, centerY, innerRadius, outerRadius, nodeRadius, gapRadians,
+                iconScale, textScale, backdropRadius, hubRadius, hubInnerRadius, cellSize);
+    }
+
+    private static double clamp(double value, double minimum, double maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 
     public static int sector(double mouseX, double mouseY, double centerX, double centerY, int count, double deadZone) {
