@@ -40,6 +40,11 @@ class ModeWheelResourceTest {
                 translated(language, locale, "item.avaritia." + item.itemId());
                 assertNotNull(getClass().getResource(ROOT + (modern ? "items/" : "models/item/") + item.itemId() + ".json"));
                 var labels = new java.util.HashSet<String>();
+                var root = new ModeWheelMenu(item);
+                for (int i = 0; i < root.size(); i++) {
+                    var entry = root.entry(i);
+                    if (entry.submenu()) translated(language, locale, "gui.avaritia.mode_wheel.group." + entry.group());
+                }
                 for (var group : item.groups()) {
                     for (String mode : group.modes()) {
                         modes++;

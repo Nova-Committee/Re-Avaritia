@@ -28,13 +28,18 @@ final class ModeWheelTranslations {
         label(language, index, "crystal_spear_sevenfold", "Sevenfold", "七进七出", "七進七出", "七進七退", "Сім атак");
         label(language, index, "fire_ball", "Fireball", "火球", "火球", "火球", "Вогнекуля");
         label(language, index, "fortune", "Fortune", "时运", "時運", "幸運", "Удача");
+        label(language, index, "group.collection", "Drops", "采集", "採集", "採取", "Збір");
+        label(language, index, "group.mining", "Mining", "挖掘", "挖掘", "採掘", "Копання");
+        label(language, index, "group.speed", "Rate", "倍率", "倍率", "倍率", "Множник");
         label(language, index, "infinity_axe_range", "Fell", "范围砍伐", "範圍砍伐", "範囲伐採", "Зруб");
         label(language, index, "infinity_bow_tracer", "Homing", "追踪射击", "追蹤射擊", "追尾射撃", "Самонавід");
         label(language, index, "infinity_clock_normal", "Time", "时序", "時序", "時刻", "Час");
         label(language, index, "infinity_clock_up", "Boost", "超频", "超頻", "加速", "Розгін");
         label(language, index, "infinity_crossbow_multi", "Volley", "多重射击", "多重射擊", "連射", "Залп");
         label(language, index, "infinity_hoe_sow", "Farming", "范围耕作", "範圍耕作", "範囲農耕", "Обробка");
+        label(language, index, "infinity_pickaxe_fortune", "Fortune X", "时运 X", "時運 X", "幸運 X", "Удача X");
         label(language, index, "infinity_pickaxe_hammer", "Hammer", "范围挖掘", "範圍挖掘", "範囲掘削", "Молот");
+        label(language, index, "infinity_pickaxe_normal", "Single", "单格", "單格", "単体", "Один");
         label(language, index, "infinity_shield_defending", "Defend", "防御", "防禦", "防御", "Захист");
         label(language, index, "infinity_shield_definite_defending", "Ultimate", "终极防御", "終極防禦", "究極防御", "Абсолют");
         label(language, index, "infinity_shovel_destroyer", "Destroy", "范围破坏", "範圍破壞", "範囲破壊", "Знищення");

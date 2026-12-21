@@ -52,7 +52,7 @@ public final class ModeWheelInteraction {
     private boolean waitForRelease;
     private boolean restoreMouse;
 
-    public enum KeyAction { NONE, OPEN, CONFIRM }
+    public enum KeyAction { NONE, OPEN, REARM, CONFIRM }
 
     public void loseFocus(boolean down) {
         waitForRelease |= keyHeld || down;
@@ -84,6 +84,7 @@ public final class ModeWheelInteraction {
             return KeyAction.NONE;
         }
         if (down && !previous && !isVisible()) return KeyAction.OPEN;
+        if (down && !previous && isInteractive()) return KeyAction.REARM;
         if (!down && previous && isInteractive()) return KeyAction.CONFIRM;
         return KeyAction.NONE;
     }

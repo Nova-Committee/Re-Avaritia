@@ -1,6 +1,5 @@
 package committee.nova.mods.avaritia.client;
 
-import committee.nova.mods.avaritia.common.mode.ModeWheelCatalog;
 import committee.nova.mods.avaritia.common.mode.ModeWheelMath;
 import committee.nova.mods.avaritia.common.mode.ModeWheelInteraction;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
@@ -10,32 +9,19 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** HUD-only radial mode wheel shared by Forge and Fabric 1.20.1 clients. */
 public final class ModeWheelClient {
-    private record Entry(String group, String mode) {
-    }
-
     private static final int OVERLAY_COLOR = 0x5202050C;
     private static final ModeWheelSurface SURFACE = new ModeWheelSurface();
-    private static final int LABEL_COLOR = 0xFFE8DFF4;
-    private static final int HOVER_LABEL_COLOR = 0xFFFFF3FF;
-    private static final int CURRENT_TEXT_COLOR = 0xFF86E0DE;
-    private static final int HOVER_TEXT_COLOR = 0xFFE5B4FF;
-    private static final int MUTED_TEXT_COLOR = 0xFFC6B8D0;
-
     public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYSYM, InputConstants.KEY_G, "key.avaritia.categories");
 
     private static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
     private static long lastFrameNanos;
     private static ModeWheelTarget target;
-    private static List<Entry> entries = List.of();
+    private static ModeWheelMenu menu;
     private static int selected = -1;
 
     private ModeWheelClient() {
@@ -47,7 +33,8 @@ public final class ModeWheelClient {
         ModeWheelInteraction.KeyAction action = ModeWheelFocus.sample(minecraft, INTERACTION, KEY, valid);
         if (INTERACTION.isFinished() || (!inGame && INTERACTION.isVisible())) finishClose(minecraft);
         if (action == ModeWheelInteraction.KeyAction.OPEN) open(minecraft, false);
-        else if (action == ModeWheelInteraction.KeyAction.CONFIRM) confirm(minecraft);
+        else if (action == ModeWheelInteraction.KeyAction.CONFIRM) confirm(minecraft, false);
+        else if (action == ModeWheelInteraction.KeyAction.REARM) menu.newKeyPress();
         else if (INTERACTION.isInteractive()) updateSelection(minecraft);
     }
 
@@ -88,50 +75,25 @@ public final class ModeWheelClient {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!INTERACTION.isVisible() || entries.isEmpty() || minecraft.player == null) return;
+        if (!INTERACTION.isVisible() || menu == null || minecraft.player == null) return;
         advanceAnimation();
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
-        int count = entries.size();
+        int count = menu.size();
         ModeWheelMath.Layout layout = ModeWheelMath.layout(width, height, count);
         int cx = (int) Math.round(layout.centerX());
         int cy = (int) Math.round(layout.centerY());
         if (!sameTarget(minecraft)) return;
         ItemStack stack = minecraft.player.getItemInHand(target.hand());
-        var item = target.item();
-        boolean[] active = ModeWheelSavedState.read(item, stack);
+        boolean[] saved = ModeWheelSavedState.read(target.item(), stack);
+        boolean[] active = menu.active(saved);
+        var hud = new ModeWheelHud(graphics, minecraft, INTERACTION, layout);
         graphics.fill(0, 0, width, height, animatedColor(OVERLAY_COLOR));
         applyWheelTransform(graphics, cx, cy, INTERACTION.wheelScale());
         drawSurface(graphics, cx, cy, minecraft.getWindow().getGuiScale(), layout, active);
-
-        for (int i = 0; i < count; i++) {
-            double angle = ModeWheelMath.sectorCenterAngle(i, count);
-            int x = cx + (int) Math.round(Math.cos(angle) * layout.nodeRadius());
-            int y = cy + (int) Math.round(Math.sin(angle) * layout.nodeRadius());
-            int iconCenterY = y - Math.max(6, (int) Math.round(15.0D * layout.iconScale()));
-            Entry entry = entries.get(i);
-            ItemStack modeIcon = ModeWheelPreview.icon(stack, item, entry.group(), entry.mode());
-            renderItemScaled(graphics, modeIcon, x, iconCenterY, layout.iconScale() * (i == selected ? INTERACTION.hoverScale() : 1.0D));
-            Component modeLabel = ModeWheelLabels.label(entry.mode());
-            double labelScale = fitTextScale(minecraft, modeLabel, layout.textScale(), ModeWheelMath.labelWidth(layout, count));
-            drawCenteredScaled(graphics, minecraft, modeLabel, x, y + (int) Math.round(2.0D * layout.textScale()),
-                    animatedColor(i == selected ? HOVER_LABEL_COLOR : LABEL_COLOR), labelScale);
-            if (active[i]) drawCheck(graphics, minecraft, x + (int) Math.round(14.0D * layout.iconScale()),
-                    iconCenterY - Math.max(1, (int) Math.round(2.0D * layout.iconScale())), layout);
-        }
-
-        drawCenteredScaled(graphics, minecraft, Component.literal("×"), cx, cy - (int) Math.round(6 * layout.textScale()),
-                animatedColor(MUTED_TEXT_COLOR), Math.max(0.85D, layout.textScale() * 1.55D),
-                layout.hubRadius() * 1.05D);
-        // Some legacy model predicates initialize missing tags. Never give them the real hand stack.
-        drawHandBadge(graphics, minecraft, stack.copy(), layout, cx, cy);
+        hud.page(menu, target, stack, saved, active);
         popWheelTransform(graphics);
-        if (INTERACTION.hasNoAvailableModeNotice()) {
-            Component notice = Component.translatable("gui.avaritia.mode_wheel.no_available_mode");
-            int noticeY = Math.min(height - 12, cy + (int) Math.round(layout.backdropRadius()) + 16);
-            drawCenteredScaled(graphics, minecraft, notice, cx, noticeY,
-                    HOVER_TEXT_COLOR, fitTextScale(minecraft, notice, layout.textScale(), Math.min(width - 20.0D, layout.backdropRadius() * 2.8D)));
-        }
+        hud.notice();
     }
 
     public static boolean onScroll(double amount) {
@@ -168,7 +130,8 @@ public final class ModeWheelClient {
                 INTERACTION.showNoAvailableModeNotice();
             }
         }
-        if (event.confirm()) confirm(minecraft);
+        if (button == ModeWheelInteraction.MOUSE_LEFT && action == ModeWheelInteraction.MOUSE_PRESS) menu.press();
+        if (event.confirm()) confirm(minecraft, true);
         return event.consumed();
     }
 
@@ -185,10 +148,8 @@ public final class ModeWheelClient {
     private static boolean selectHand(Minecraft minecraft, InteractionHand candidate) {
         ModeWheelTarget next = ModeWheelTarget.read(minecraft, candidate);
         if (next == null) return false;
-        List<Entry> candidateEntries = flatten(next.item());
-        if (candidateEntries.isEmpty()) return false;
         target = next;
-        entries = candidateEntries;
+        menu = new ModeWheelMenu(next.item());
         selected = -1;
         INTERACTION.selectionChanged();
         return true;
@@ -197,23 +158,26 @@ public final class ModeWheelClient {
     private static void updateSelection(Minecraft minecraft) {
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
-        ModeWheelMath.Layout layout = ModeWheelMath.layout(width, height, entries.size());
+        ModeWheelMath.Layout layout = ModeWheelMath.layout(width, height, menu.size());
         double x = minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getWidth();
         double y = minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getHeight();
-        int nextSelected = ModeWheelMath.sector(x, y, layout.centerX(), layout.centerY(), entries.size(),
-                layout.innerRadius(), layout.outerRadius(), layout.gapRadians());
+        int nextSelected = menu.point(x, y, layout);
         if (nextSelected != selected) INTERACTION.selectionChanged();
         selected = nextSelected;
     }
 
-    private static void confirm(Minecraft minecraft) {
+    private static void confirm(Minecraft minecraft, boolean click) {
         if (!canInteract(minecraft)) return;
         updateSelection(minecraft);
-        if (selected < 0 || selected >= entries.size()) {
+        var action = menu.activate(click);
+        if (action == ModeWheelMenu.Action.PAGE) {
+            selected = -1;
+            INTERACTION.selectionChanged();
+        } else if (action == ModeWheelMenu.Action.CANCEL) {
             INTERACTION.beginCancel();
-            return;
         }
-        Entry entry = entries.get(selected);
+        if (action != ModeWheelMenu.Action.SELECT) return;
+        var entry = menu.entry(menu.selected());
         CompoundTag tag = new CompoundTag();
         tag.putString("type", "mode_wheel_select");
         tag.putInt("hand", target.hand() == InteractionHand.MAIN_HAND ? 0 : 1);
@@ -227,7 +191,7 @@ public final class ModeWheelClient {
     private static void finishClose(Minecraft minecraft) {
         INTERACTION.finishClose();
         selected = -1;
-        entries = List.of();
+        menu = null;
         target = null;
         lastFrameNanos = 0L;
         if (inGame(minecraft) && !minecraft.mouseHandler.isMouseGrabbed()) minecraft.mouseHandler.grabMouse();
@@ -242,53 +206,6 @@ public final class ModeWheelClient {
 
     private static void popWheelTransform(GuiGraphics graphics) {
         graphics.pose().popPose();
-    }
-
-    private static void drawHandBadge(GuiGraphics graphics, Minecraft minecraft, ItemStack stack,
-                                      ModeWheelMath.Layout layout, int cx, int cy) {
-        Component handName = Component.translatable(target.hand() == InteractionHand.MAIN_HAND
-                ? "gui.avaritia.mode_wheel.main_hand" : "gui.avaritia.mode_wheel.off_hand");
-        Component itemName = stack.getHoverName();
-        int width = minecraft.getWindow().getGuiScaledWidth();
-        int badgeY = cy - (int) Math.round(layout.backdropRadius()) - 16;
-        double offset = INTERACTION.handTransitionOffset();
-        double alpha = INTERACTION.handTransitionOpacity();
-        if (badgeY < 18) badgeY = cy + (int) Math.round(layout.backdropRadius()) + 16;
-
-        double iconScale = Math.max(0.55D, layout.iconScale() * 0.72D);
-        int iconSize = Math.max(8, (int) Math.round(16.0D * iconScale));
-        double handScale = Math.max(0.65D, layout.textScale() * 0.80D);
-        double handWidth = Math.max(1.0D, minecraft.font.width(handName)) * handScale;
-        double maxItemWidth = Math.max(28.0D, Math.min(layout.backdropRadius() * 1.8D, width - 28.0D));
-        double itemScale = fitTextScale(minecraft, itemName, layout.textScale(), maxItemWidth);
-        double itemWidth = Math.max(1.0D, minecraft.font.width(itemName)) * itemScale;
-        int gap = Math.max(5, (int) Math.round(6.0D * layout.textScale()));
-        double maxTotalWidth = Math.max(iconSize + handWidth + 56.0D,
-                Math.min(layout.backdropRadius() * 2.65D, width - 20.0D));
-        if (iconSize + gap + itemWidth + gap + handWidth > maxTotalWidth) {
-            itemScale = fitTextScale(minecraft, itemName, layout.textScale(),
-                    Math.max(28.0D, maxTotalWidth - iconSize - gap * 2.0D - handWidth));
-            itemWidth = Math.max(1.0D, minecraft.font.width(itemName)) * itemScale;
-        }
-
-        double totalWidth = iconSize + gap + itemWidth + gap + handWidth;
-        int left = (int) Math.round(cx - totalWidth * 0.5D + offset);
-        int iconX = left + iconSize / 2;
-        int itemX = (int) Math.round(left + iconSize + gap + itemWidth * 0.5D);
-        int handX = (int) Math.round(left + iconSize + gap + itemWidth + gap + handWidth * 0.5D);
-        int panelLeft = Math.max(4, left - 5);
-        int panelRight = Math.min(width - 4, left + (int) Math.ceil(totalWidth) + 5);
-        int panelHalfHeight = Math.max(10, (int) Math.ceil(iconSize * 0.55D));
-        int panelTop = badgeY - panelHalfHeight;
-        int panelBottom = badgeY + panelHalfHeight + 1;
-        graphics.fill(panelLeft, panelTop, panelRight, panelBottom, withAlpha(0xC4080614, alpha));
-        graphics.fill(panelLeft, panelTop, panelRight, panelTop + 1, withAlpha(0xA6452471, alpha));
-        graphics.fill(panelLeft, panelBottom - 1, panelRight, panelBottom, withAlpha(0x8F231342, alpha));
-        renderItemScaled(graphics, stack, iconX, badgeY, iconScale);
-        drawCenteredScaled(graphics, minecraft, itemName, itemX, badgeY - (int) Math.round(4 * itemScale),
-                withAlpha(LABEL_COLOR, alpha), itemScale, maxItemWidth);
-        drawCenteredScaled(graphics, minecraft, handName, handX, badgeY - (int) Math.round(4 * handScale),
-                withAlpha(CURRENT_TEXT_COLOR, alpha), handScale, handWidth + 2.0D);
     }
 
     private static void advanceAnimation() {
@@ -310,7 +227,7 @@ public final class ModeWheelClient {
 
     private static boolean hasUsableHand(Minecraft minecraft, InteractionHand candidate) {
         ModeWheelTarget next = ModeWheelTarget.read(minecraft, candidate);
-        return next != null && !flatten(next.item()).isEmpty();
+        return next != null;
     }
 
     private static void drawSurface(GuiGraphics graphics, int cx, int cy, double guiScale,
@@ -323,54 +240,10 @@ public final class ModeWheelClient {
         popWheelTransform(graphics);
     }
 
-    private static void drawCheck(GuiGraphics graphics, Minecraft minecraft, int x, int y, ModeWheelMath.Layout layout) {
-        int radius = Math.max(4, (int) Math.round(7.0D * layout.iconScale()));
-        for (int row = -radius; row < radius; row++) {
-            int half = (int) Math.round(Math.sqrt(radius * radius - (row + 0.5D) * (row + 0.5D)));
-            graphics.fill(x - half, y + row, x + half, y + row + 1, animatedColor(0xFF080510));
-        }
-        drawCenteredScaled(graphics, minecraft, Component.literal("✓"), x, y - Math.max(3, radius), animatedColor(CURRENT_TEXT_COLOR),
-                layout.textScale(), radius * 1.8D);
-    }
-
-    private static void renderItemScaled(GuiGraphics graphics, ItemStack stack, int x, int y, double scale) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0D);
-        graphics.pose().scale((float) scale, (float) scale, 1.0F);
-        graphics.renderItem(stack, -8, -8);
-        graphics.pose().popPose();
-    }
-
-    private static void drawCenteredScaled(GuiGraphics graphics, Minecraft minecraft, Component text, int x, int y,
-                                           int color, double scale) {
-        drawCenteredScaled(graphics, minecraft, text, x, y, color, scale, Double.POSITIVE_INFINITY);
-    }
-
-    private static void drawCenteredScaled(GuiGraphics graphics, Minecraft minecraft, Component text, int x, int y,
-                                           int color, double scale, double maxWidth) {
-        double renderScale = fitTextScale(minecraft, text, scale, maxWidth);
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0D);
-        graphics.pose().scale((float) renderScale, (float) renderScale, 1.0F);
-        graphics.drawCenteredString(minecraft.font, text, 0, 0, color);
-        graphics.pose().popPose();
-    }
-
-    private static double fitTextScale(Minecraft minecraft, Component text, double scale, double maxWidth) {
-        return ModeWheelMath.fitTextScale(minecraft.font.width(text), scale, maxWidth);
-    }
-
     private static boolean isShiftDown(Minecraft minecraft) {
         long window = minecraft.getWindow().getWindow();
         return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
                 || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
     }
 
-    private static List<Entry> flatten(ModeWheelCatalog.ItemSpec spec) {
-        List<Entry> result = new ArrayList<>();
-        for (ModeWheelCatalog.ModeGroup group : spec.groups()) {
-            for (String mode : group.modes()) result.add(new Entry(group.id(), mode));
-        }
-        return List.copyOf(result);
-    }
 }

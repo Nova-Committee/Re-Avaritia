@@ -10,6 +10,10 @@ final class ModeWheelLabels {
 
     private ModeWheelLabels() { }
 
+    static Component group(String group) {
+        return Component.translatable(WHEEL + "group." + group);
+    }
+
     static Component label(String mode) {
         if (mode.startsWith(CLOCK) && mode.endsWith("x")) {
             return Component.literal(mode.substring(CLOCK.length(), mode.length() - 1) + "×");
@@ -19,7 +23,8 @@ final class ModeWheelLabels {
 
     static String key(String mode) {
         return switch (mode) {
-            case "infinity_pickaxe_fortune", "crystal_pickaxe_fortune" -> WHEEL + "fortune";
+            case "infinity_pickaxe_normal", "infinity_pickaxe_fortune" -> WHEEL + mode;
+            case "crystal_pickaxe_fortune" -> WHEEL + "fortune";
             case "infinity_pickaxe_silk_touch", "crystal_pickaxe_silk_touch" -> WHEEL + "silk_touch";
             case "blade_slash", "blaze_bow_burning", "blaze_shovel_trans", "crystal_shatter",
                     "crystal_spear_sevenfold", "fire_ball", "infinity_axe_range", "infinity_bow_tracer",
