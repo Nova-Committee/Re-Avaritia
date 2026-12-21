@@ -13,7 +13,9 @@
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`、`runServerData` |
 | Fabric 26.3 | [`fabric-26.3`](../targets/fabric-26.3/) | 25 | `jar` | [保留资源导出](#fabric-数据导出) |
 | Fabric 26.4 | [`fabric-26.4`](../targets/fabric-26.4/) | 25 | `jar` | [保留资源导出](#fabric-数据导出) |
-| NeoForge 26.3 | [`neoforge-26.3`](../targets/neoforge-26.3/) | 25 | `jar` | `runClientData`、`runServerData` |
+| NeoForge 26.4 | [`neoforge-26.4`](../targets/neoforge-26.4/) | 25 | `jar` | `runClientData`、`runServerData` |
+
+NeoForge 26.4 目标使用 Minecraft 26.4、NeoForge `26.4.0.34-beta` 和 JDK 25。升级前备份 26.3 世界，用副本验证保存和重开。JEI、Jade 和 Curios 的版本见[依赖表](../targets/neoforge-26.4/gradle/libs.versions.toml)。KubeJS、Rhino 和 Equivox 沿用旧版编译依赖，尚未验证 26.4 运行组合。
 
 ## 常用命令
 
@@ -28,6 +30,7 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
 ./gradlew -Ptarget=fabric-26.4 :fabric-26.4:runClient
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
+./gradlew -Ptarget=neoforge-26.4 :neoforge-26.4:build :neoforge-26.4:runGameTestServer
 ```
 
 每个目标在 `targets/<目标>/build/libs/` 生成 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>.jar`。八端共用根 `gradle.properties` 中的 `mod_version`。部分目标提供辅助产物，文件名在 `.jar` 前保留 `-sources`、`-javadoc` 或 `-api`。Fabric 26.3 和 26.4 使用无混淆的 Minecraft，主 JAR 由 `jar` 生成。Fabric 1.20.1 使用 `remapJar`。
@@ -38,20 +41,20 @@ export JAVA_HOME=/path/to/jdk-25
 
 ## 源码归属
 
-Stonecutter 0.9.5 按[目标清单](../gradle/targets.tsv)第二列的 Minecraft 版本，为每个目标预处理[根 Java 源码](../src/main/java/)。保持 `stonecutter active null`。八端都用、仅有小段版本差异的类放在这里。例如 [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 用 `//? if 26.4 {` 选择额外的槽位分区参数。[`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) 仅在 26.3 切换 `VertexFormat` 的包名，从 26.1.2 起切换 `BakedQuad` 的包名。目标名前缀决定 `fabric`、`neoforge`、`forge` 中哪一个为真。两个 26.3 目标的 `Vector3` 包名不同，因此 [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) 用 `//? if neoforge {` 区分加载器。
+Stonecutter 0.9.5 按[目标清单](../gradle/targets.tsv)第二列的 Minecraft 版本，为每个目标预处理[根 Java 源码](../src/main/java/)。保持 `stonecutter active null`。八端都用、仅有小段版本差异的类放在这里。例如 [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 用 `//? if 26.4 {` 选择额外的槽位分区参数。[`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) 仅在 26.3 切换 `VertexFormat` 的包名，从 26.1.2 起切换 `BakedQuad` 的包名。目标名前缀决定 `fabric`、`neoforge`、`forge` 中哪一个为真。两个 26.4 目标的 `Vector3` 包名不同，因此 [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) 用 `//? if neoforge {` 区分加载器。
 
 运行 `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:stonecutterGenerate` 后，在 `targets/fabric-26.4/build/generated/stonecutter/main/java/` 查看结果。编译与源码包使用生成后的 Java，未启用的分支可能保留在注释中。修改时只编辑根源码。`shared` 和 `targets` 下的 Java 根直接编译，请勿在其中写条件指令。迁入根目录时一并移除同路径副本。
 
 - `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
 - 八个目标都编译[全局共享 Java](../shared/common/src/main/java/)。[目标清单](../gradle/targets.tsv)第五列选择其余共享组。[共享源码脚本](../gradle/shared-sources.gradle)按组登记完整的主源、资源、单测与游戏测试根。IDE 请用 Gradle 重新导入所选目标，不要将 `shared` 整体标为源码根。
 - [兼容目录](../shared/compat/src/)下各根独立选取。`modern` 为两个 1.20.1 以外的目标加入物品组件实现和进度单测。`toml-config` 供 Forge 和 NeoForge 共用。`legacy-chest` 为 1.20.1 和 NeoForge 1.21.1 加入旧渲染及资源。`ae2` 仅为 Forge 1.20.1 与 NeoForge 1.21.1 加入主源和游戏测试。Fabric 26.x 通过 `-ParmorTests` 将公共游戏测试接入 `armorTest`。
-- Fabric 26.3、NeoForge 26.3 和 Fabric 26.4 共用 [26.3-26.4](../shared/26.3-26.4/src/main/java/)。两个 26.3 目标另用 [26.3](../shared/26.3/src/main/java/)，仅 Fabric 26.4 使用的实现放在[该目标内](../targets/fabric-26.4/src/main/java/)。不同共享组中，同一源集、同一相对路径且字节相同的文件只保留一份。
+- Fabric 26.3、Fabric 26.4 和 NeoForge 26.4 共用 [26.3-26.4](../shared/26.3-26.4/src/main/java/)。两个 26.4 目标另用 [26.4](../shared/26.4/src/main/java/)，仅 Fabric 26.3 使用的实现放在[该目标内](../targets/fabric-26.3/src/main/java/)。旧版 NeoForge 的菜单、音效和数据生成接口由 [neoforge](../shared/neoforge/src/main/java-pre264/) 与 [neoforge-modern](../shared/neoforge-modern/src/main/java-pre264/) 下的 `java-pre264` 根提供，具体分配见目标清单。不同共享组中，同一源集、同一相对路径且字节相同的文件只保留一份。
 - [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
 - Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。三个 Fabric 目标共用 [Fabric 主源和单测](../shared/fabric/src/)中的标准 `java` 根。仅 Fabric 26.3 和 26.4 额外编译 `main/java-26.3-26.4` 和 `test/java-26.3-26.4`，共用 [`Identifier` 工具类](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
 
 ## 数据生成
 
-Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 和 26.3 在客户端数据任务中注册生成器，由 `runClientData` 写出文件。`runServerData` 可验证服务端数据入口。Forge 与 NeoForge 数据任务默认写入所选目标的 `src/generated/resources/`，提交前先检查生成差异。
+Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 和 26.4 使用 `runClientData` 生成完整资源，写入所选目标的 `src/generated/resources/`。提交前先检查生成差异。NeoForge 26.4 的 `runServerData` 单独生成 `data/`，输出到该目标的 `build/server-data/`，以免服务端生成器清理客户端资源。
 
 ```bash
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runData

@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-NeoForge [1.21.11](../../../../targets/neoforge-1.21.11/src/gameTest/java/committee/nova/mods/avaritia/gametest/DeathLootGameTests.java)、[26.1.2](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/DeathLootGameTests.java) 和 [26.3](../../../../targets/neoforge-26.3/src/gameTest/java/committee/nova/mods/avaritia/gametest/DeathLootGameTests.java) 把牛放在一格模板以外的 `(4, 2, 4)`。模板靠近区块边缘时，服务端可以接收牛及掉落物，查询却尚未跟踪到它们。三版冷场都在死亡和掉落回调各一次后查到零颗钻石，停服档仍有原 UUID 的物品。
+NeoForge [1.21.11](../../../../targets/neoforge-1.21.11/src/gameTest/java/committee/nova/mods/avaritia/gametest/DeathLootGameTests.java)、[26.1.2](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/DeathLootGameTests.java) 和 [26.3（现迁到 26.4）](../../../../targets/neoforge-26.4/src/gameTest/java/committee/nova/mods/avaritia/gametest/DeathLootGameTests.java) 把牛放在一格模板以外的 `(4, 2, 4)`。模板靠近区块边缘时，服务端可以接收牛及掉落物，查询却尚未跟踪到它们。三版冷场都在死亡和掉落回调各一次后查到零颗钻石，停服档仍有原 UUID 的物品。
 
 ## Decision
 

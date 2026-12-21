@@ -27,7 +27,7 @@ public final class ServerChannelManager {
 
     private ServerChannelManager(MinecraftServer server) {
         this.server = server;
-        this.savedData = server.overworld().getDataStorage().computeIfAbsent(TesseractSavedData.TYPE);
+        this.savedData = TesseractSavedData.load(server.overworld());
         if (!savedData.isUnavailable()) {
             savedData.legacyImport.run(server.getWorldPath(LevelResource.ROOT).resolve("data/avaritia/tesseract"), savedData);
         }

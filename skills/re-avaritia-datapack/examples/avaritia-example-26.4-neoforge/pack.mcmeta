@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Re:Avaritia examples for 26.4-neoforge",
+    "min_format": [
+      129,
+      0
+    ],
+    "max_format": [
+      129,
+      0
+    ]
+  }
+}

@@ -30,6 +30,10 @@ public final class InfinityChestSavedData extends GuardedSavedData {
     public static final SavedDataType<InfinityChestSavedData> TYPE = new SavedDataType<>(
             Const.rl(NAME), InfinityChestSavedData::new, level -> CODEC);
 
+    public static InfinityChestSavedData load(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(TYPE);
+    }
+
     private final Map<UUID, Map<UUID, ServerChestHandler>> channels = new HashMap<>();
     // Rebuilt on each load from the preserved independent files, never encoded as inventory.
     final PendingChestImports pendingImports = new PendingChestImports();

@@ -97,6 +97,7 @@ class BaseBlockTest {
     }
 
     private static String compact(String value) {
-        return value.replaceAll("\\s+", "");
+        // 26.4 names the same sound keys through BlockSoundSets. Keep the key, strength and resistance exact.
+        return value.replace("BlockSoundSets.", "SoundType.").replaceAll("\\s+", "");
     }
 }

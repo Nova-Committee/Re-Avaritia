@@ -29,7 +29,7 @@ public final class ServerChestManager {
 
     private ServerChestManager(MinecraftServer server) {
         this.server = server;
-        this.savedData = server.overworld().getDataStorage().computeIfAbsent(InfinityChestSavedData.TYPE);
+        this.savedData = InfinityChestSavedData.load(server.overworld());
         if (!savedData.isUnavailable()) importLegacyFiles();
     }
 

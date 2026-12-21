@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-NeoForge [1.21.11](../../../../targets/neoforge-1.21.11/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinityBucketGameTests.java)、[26.1.2](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinityBucketGameTests.java) 和 [26.3](../../../../targets/neoforge-26.3/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinityBucketGameTests.java) 使用 `minecraft:empty`，内部只有一格。原水格相对模板为 `(8, 2, 4)`，可能落入尚未跟踪实体的区块。冷场中桶只放出一条鱼，服务端接受了它，原查询在同一刻仍返回零。停服后能按同一个 UUID 找到这条鱼。仅靠能读到水方块无法判断实体是否可查。
+NeoForge [1.21.11](../../../../targets/neoforge-1.21.11/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinityBucketGameTests.java)、[26.1.2](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinityBucketGameTests.java) 和 [26.3（现迁到 26.4）](../../../../targets/neoforge-26.4/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinityBucketGameTests.java) 使用 `minecraft:empty`，内部只有一格。原水格相对模板为 `(8, 2, 4)`，可能落入尚未跟踪实体的区块。冷场中桶只放出一条鱼，服务端接受了它，原查询在同一刻仍返回零。停服后能按同一个 UUID 找到这条鱼。仅靠能读到水方块无法判断实体是否可查。
 
 ## Decision
 
