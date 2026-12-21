@@ -247,23 +247,25 @@ public final class ModeWheelClient {
 
         double iconScale = Math.max(0.55D, layout.iconScale() * 0.72D);
         int iconSize = Math.max(8, (int) Math.round(16.0D * iconScale));
-        Component itemInfo = Component.literal(handName.getString() + " · ").append(itemName);
-        double maxTextWidth = Math.max(28.0D, Math.min(layout.backdropRadius() * 1.55D, width - 28.0D));
-        double textScale = fitTextScale(minecraft, itemInfo, layout.textScale(), maxTextWidth);
-        double textWidth = Math.max(1.0D, minecraft.font.width(itemInfo)) * textScale;
-        int gap = Math.max(4, (int) Math.round(4.0D * layout.textScale()));
-        double maxTotalWidth = Math.max(iconSize + gap + 28.0D,
+        double handScale = Math.max(0.55D, layout.textScale() * 0.70D);
+        double handWidth = Math.max(1.0D, minecraft.font.width(handName)) * handScale;
+        double maxItemWidth = Math.max(28.0D, Math.min(layout.backdropRadius() * 1.35D, width - 28.0D));
+        double itemScale = fitTextScale(minecraft, itemName, layout.textScale(), maxItemWidth);
+        double itemWidth = Math.max(1.0D, minecraft.font.width(itemName)) * itemScale;
+        int gap = Math.max(5, (int) Math.round(6.0D * layout.textScale()));
+        double maxTotalWidth = Math.max(iconSize + handWidth + 56.0D,
                 Math.min(layout.backdropRadius() * 1.95D, width - 20.0D));
-        if (iconSize + gap + textWidth > maxTotalWidth) {
-            textScale = fitTextScale(minecraft, itemInfo, layout.textScale(),
-                    Math.max(28.0D, maxTotalWidth - iconSize - gap));
-            textWidth = Math.max(1.0D, minecraft.font.width(itemInfo)) * textScale;
+        if (iconSize + gap + itemWidth + gap + handWidth > maxTotalWidth) {
+            itemScale = fitTextScale(minecraft, itemName, layout.textScale(),
+                    Math.max(28.0D, maxTotalWidth - iconSize - gap * 2.0D - handWidth));
+            itemWidth = Math.max(1.0D, minecraft.font.width(itemName)) * itemScale;
         }
 
-        double totalWidth = iconSize + gap + textWidth;
+        double totalWidth = iconSize + gap + itemWidth + gap + handWidth;
         int left = (int) Math.round(cx - totalWidth * 0.5D + offset);
         int iconX = left + iconSize / 2;
-        int textX = (int) Math.round(left + iconSize + gap + textWidth * 0.5D);
+        int itemX = (int) Math.round(left + iconSize + gap + itemWidth * 0.5D);
+        int handX = (int) Math.round(left + iconSize + gap + itemWidth + gap + handWidth * 0.5D);
         int panelLeft = Math.max(4, left - 5);
         int panelRight = Math.min(width - 4, left + (int) Math.ceil(totalWidth) + 5);
         int panelHalfHeight = Math.max(10, (int) Math.ceil(iconSize * 0.55D));
@@ -273,8 +275,10 @@ public final class ModeWheelClient {
         graphics.fill(panelLeft, panelTop, panelRight, panelTop + 1, withAlpha(0xA6452471, alpha));
         graphics.fill(panelLeft, panelBottom - 1, panelRight, panelBottom, withAlpha(0x8F231342, alpha));
         renderItemScaled(graphics, stack, iconX, badgeY, iconScale);
-        drawCenteredScaled(graphics, minecraft, itemInfo, textX, badgeY,
-                withAlpha(LABEL_COLOR, alpha), textScale, maxTextWidth);
+        drawCenteredScaled(graphics, minecraft, itemName, itemX, badgeY,
+                withAlpha(LABEL_COLOR, alpha), itemScale, maxItemWidth);
+        drawCenteredScaled(graphics, minecraft, handName, handX, badgeY,
+                withAlpha(CURRENT_TEXT_COLOR, alpha), handScale, handWidth + 2.0D);
     }
 
     private static void advanceAnimation() {
