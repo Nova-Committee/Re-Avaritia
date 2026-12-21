@@ -33,6 +33,10 @@ final class ModeWheelFocus {
         if (wheel.takeMouseRestore() && valid && !wheel.isVisible() && !client.mouseHandler.isMouseGrabbed()) {
             client.mouseHandler.grabMouse();
         }
+        //? if >=26.3 {
+        // A brief focus bounce can reset SDL before auto-repeat starts. No second KEY_UP then follows.
+        if (!client.options.keyUse.isDown()) resumeUse(wheel, client.options.keyUse);
+        //?}
         if (!binding.isDown()) resume(wheel, binding);
         return wheel.sampleKey(binding.isDown(), valid);
     }

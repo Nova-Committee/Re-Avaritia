@@ -107,6 +107,26 @@ class ModeWheelInteractionTest {
     }
 
     @Test
+    void focusResetMayReleaseUseBeforeTheWindowLossCallback() {
+        var wheel = new ModeWheelInteraction();
+        String key = "key.keyboard.f8";
+        wheel.beginOpen(true);
+        wheel.onUseKey(key, false, true);
+        // SDL can dispatch its reset while the game still considers the window active.
+        wheel.onUseKey(key, true, false);
+        wheel.loseFocus(true);
+        wheel.finishClose();
+        wheel.resumeKey(true);
+        assertTrue(wheel.blocksUse(key));
+        assertTrue(wheel.onUseKey(key, false, true));
+        wheel.resumeKey(false);
+        assertTrue(wheel.blocksUse(key));
+        wheel.onUseKey(key, true, true);
+        assertFalse(wheel.onUseKey(key, false, true));
+        assertFalse(wheel.blocksUse(key));
+    }
+
+    @Test
     void heldRightButtonDoesNotRepeatAndMissingHandShowsNotice() {
         ModeWheelInteraction wheel = new ModeWheelInteraction();
         assertTrue(wheel.beginOpen(true));
