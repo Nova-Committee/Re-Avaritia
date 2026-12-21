@@ -17,8 +17,11 @@ class ModeWheelTranslationsTest {
             Path file = Path.of("src/generated/resources/assets/avaritia/lang", locale + ".json");
             var shipped = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             var generated = AvaritiaLanguageProvider.buildLanguage(locale);
-            for (String key : List.of("gui.avaritia.mode_wheel.normal", "gui.avaritia.mode_wheel.main_hand",
-                    "gui.avaritia.mode_wheel.off_hand", "gui.avaritia.mode_wheel.no_available_mode", "key.avaritia.mode_wheel")) {
+            var keys = new java.util.HashSet<>(shipped.keySet());
+            keys.addAll(generated.keySet());
+            for (String key : keys) {
+                if (!key.startsWith("gui.avaritia.mode_wheel.") && !key.equals("key.avaritia.mode_wheel")
+                        && !key.equals("key.category.avaritia.categories")) continue;
                 assertTrue(generated.has(key), key);
                 assertEquals(generated.get(key), shipped.get(key), locale + " " + key);
             }

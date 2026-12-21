@@ -8,7 +8,7 @@ public final class ModeWheelMath {
     /** Shared logical-space geometry for both HUD drawing and mouse hit testing. */
     public record Layout(double centerX, double centerY, double innerRadius, double outerRadius,
                          double nodeRadius, double gapRadians, double iconScale, double textScale,
-                         double backdropRadius, double hubRadius, double hubInnerRadius, int cellSize) {
+                         double backdropRadius, double hubRadius) {
     }
 
     private ModeWheelMath() {
@@ -30,15 +30,16 @@ public final class ModeWheelMath {
         double gapRadians = count > 0 ? Math.min(0.040D, step * 0.035D) : 0.0D;
         double scale = outerRadius / 130.0D;
         double iconScale = clamp(scale, 0.55D, 1.15D);
-        double textScale = clamp(scale, 0.65D, 1.0D);
+        double textScale = clamp(scale, 0.75D, 1.0D);
         double hubRadius = innerRadius * 0.93D;
-        double hubInnerRadius = hubRadius * 0.82D;
         double backdropRadius = outerRadius + Math.max(5.0D, outerRadius * 0.045D);
-        // Keep the radial perimeter at logical-pixel resolution on normal HUD sizes. The one-pixel
-        // sampling removes the visible stair-step without changing hit geometry or the sector gap.
-        int cellSize = outerRadius < 180.0D ? 1 : 2;
         return new Layout(centerX, centerY, innerRadius, outerRadius, nodeRadius, gapRadians,
-                iconScale, textScale, backdropRadius, hubRadius, hubInnerRadius, cellSize);
+                iconScale, textScale, backdropRadius, hubRadius);
+    }
+
+    /** Leave space for the center on two-way wheels and for adjacent values on the clock. */
+    public static double labelWidth(Layout layout, int count) {
+        return layout.nodeRadius() * (count >= 8 ? 0.66D : count == 2 ? 0.83D : 0.96D);
     }
 
     /** A minimum font scale must never force a label outside its available width. */

@@ -9,13 +9,11 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,20 +24,14 @@ public final class ModeWheelClient {
     }
 
     private static final int OVERLAY_COLOR = 0x5202050C;
-    private static final int BACKDROP_COLOR = 0xB30A0618;
-    private static final int NORMAL_COLOR = 0xC0180D2C;
-    private static final int ACTIVE_COLOR = 0xD02E8E94;
-    private static final int HOVER_COLOR = 0xE06A2ED0;
-    private static final int HUB_COLOR = 0xE00C071A;
-    private static final int HUB_INNER_COLOR = 0xF0190D2E;
-    private static final int EDGE_COLOR = 0xA72B124C;
+    private static final ModeWheelSurface SURFACE = new ModeWheelSurface();
     private static final int LABEL_COLOR = 0xFFE8DFF4;
     private static final int HOVER_LABEL_COLOR = 0xFFFFF3FF;
     private static final int CURRENT_TEXT_COLOR = 0xFF86E0DE;
     private static final int HOVER_TEXT_COLOR = 0xFFE5B4FF;
     private static final int MUTED_TEXT_COLOR = 0xFFC6B8D0;
 
-    public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYSYM, InputConstants.KEY_G, "key.categories.avaritia");
+    public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYSYM, InputConstants.KEY_G, "key.avaritia.categories");
 
     private static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
     private static long lastFrameNanos;
@@ -86,15 +78,11 @@ public final class ModeWheelClient {
         int cy = (int) Math.round(layout.centerY());
         ItemStack stack = minecraft.player.getItemInHand(hand);
         if (!itemId.equals(itemId(stack))) return;
-        boolean[] active = ModeWheelSavedState.read(ModeWheelCatalog.item(itemId).orElseThrow(), stack);
+        var item = ModeWheelCatalog.item(itemId).orElseThrow();
+        boolean[] active = ModeWheelSavedState.read(item, stack);
         graphics.fill(0, 0, width, height, animatedColor(OVERLAY_COLOR));
         applyWheelTransform(graphics, cx, cy, INTERACTION.wheelScale());
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.backdropRadius()), animatedColor(BACKDROP_COLOR), 1);
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.outerRadius() + 1.0D), animatedColor(EDGE_COLOR), 1);
-        drawRing(graphics, layout, active);
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.innerRadius() + 4.0D * layout.iconScale()), animatedColor(0xD0060310), 1);
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.hubRadius()), animatedColor(HUB_COLOR), 1);
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.hubInnerRadius()), animatedColor(HUB_INNER_COLOR), 1);
+        drawSurface(graphics, cx, cy, minecraft.getWindow().getGuiScale(), layout, active);
 
         for (int i = 0; i < count; i++) {
             double angle = ModeWheelMath.sectorCenterAngle(i, count);
@@ -102,17 +90,17 @@ public final class ModeWheelClient {
             int y = cy + (int) Math.round(Math.sin(angle) * layout.nodeRadius());
             int iconCenterY = y - Math.max(6, (int) Math.round(15.0D * layout.iconScale()));
             Entry entry = entries.get(i);
-            ItemStack modeIcon = modeIcon(stack, entry);
+            ItemStack modeIcon = ModeWheelPreview.icon(stack, item, entry.group(), entry.mode());
             renderItemScaled(graphics, modeIcon, x, iconCenterY, layout.iconScale() * (i == selected ? INTERACTION.hoverScale() : 1.0D));
             Component modeLabel = ModeWheelLabels.label(entry.mode());
-            double labelScale = fitTextScale(minecraft, modeLabel, layout.textScale(), layout.nodeRadius() * 0.76D);
+            double labelScale = fitTextScale(minecraft, modeLabel, layout.textScale(), ModeWheelMath.labelWidth(layout, count));
             drawCenteredScaled(graphics, minecraft, modeLabel, x, y + (int) Math.round(2.0D * layout.textScale()),
                     animatedColor(i == selected ? HOVER_LABEL_COLOR : LABEL_COLOR), labelScale);
             if (active[i]) drawCheck(graphics, minecraft, x + (int) Math.round(14.0D * layout.iconScale()),
                     iconCenterY - Math.max(1, (int) Math.round(2.0D * layout.iconScale())), layout);
         }
 
-        drawCenteredScaled(graphics, minecraft, Component.literal("×"), cx, cy,
+        drawCenteredScaled(graphics, minecraft, Component.literal("×"), cx, cy - (int) Math.round(6 * layout.textScale()),
                 animatedColor(MUTED_TEXT_COLOR), Math.max(0.85D, layout.textScale() * 1.55D),
                 layout.hubRadius() * 1.05D);
         // Some legacy model predicates initialize missing tags. Never give them the real hand stack.
@@ -122,7 +110,7 @@ public final class ModeWheelClient {
             Component notice = Component.translatable("gui.avaritia.mode_wheel.no_available_mode");
             int noticeY = Math.min(height - 12, cy + (int) Math.round(layout.backdropRadius()) + 16);
             drawCenteredScaled(graphics, minecraft, notice, cx, noticeY,
-                    HOVER_TEXT_COLOR, fitTextScale(minecraft, notice, layout.textScale(), layout.backdropRadius() * 1.8D));
+                    HOVER_TEXT_COLOR, fitTextScale(minecraft, notice, layout.textScale(), Math.min(width - 20.0D, layout.backdropRadius() * 2.8D)));
         }
     }
 
@@ -254,14 +242,14 @@ public final class ModeWheelClient {
 
         double iconScale = Math.max(0.55D, layout.iconScale() * 0.72D);
         int iconSize = Math.max(8, (int) Math.round(16.0D * iconScale));
-        double handScale = Math.max(0.55D, layout.textScale() * 0.70D);
+        double handScale = Math.max(0.65D, layout.textScale() * 0.80D);
         double handWidth = Math.max(1.0D, minecraft.font.width(handName)) * handScale;
-        double maxItemWidth = Math.max(28.0D, Math.min(layout.backdropRadius() * 1.35D, width - 28.0D));
+        double maxItemWidth = Math.max(28.0D, Math.min(layout.backdropRadius() * 1.8D, width - 28.0D));
         double itemScale = fitTextScale(minecraft, itemName, layout.textScale(), maxItemWidth);
         double itemWidth = Math.max(1.0D, minecraft.font.width(itemName)) * itemScale;
         int gap = Math.max(5, (int) Math.round(6.0D * layout.textScale()));
         double maxTotalWidth = Math.max(iconSize + handWidth + 56.0D,
-                Math.min(layout.backdropRadius() * 1.95D, width - 20.0D));
+                Math.min(layout.backdropRadius() * 2.65D, width - 20.0D));
         if (iconSize + gap + itemWidth + gap + handWidth > maxTotalWidth) {
             itemScale = fitTextScale(minecraft, itemName, layout.textScale(),
                     Math.max(28.0D, maxTotalWidth - iconSize - gap * 2.0D - handWidth));
@@ -282,9 +270,9 @@ public final class ModeWheelClient {
         graphics.fill(panelLeft, panelTop, panelRight, panelTop + 1, withAlpha(0xA6452471, alpha));
         graphics.fill(panelLeft, panelBottom - 1, panelRight, panelBottom, withAlpha(0x8F231342, alpha));
         renderItemScaled(graphics, stack, iconX, badgeY, iconScale);
-        drawCenteredScaled(graphics, minecraft, itemName, itemX, badgeY,
+        drawCenteredScaled(graphics, minecraft, itemName, itemX, badgeY - (int) Math.round(4 * itemScale),
                 withAlpha(LABEL_COLOR, alpha), itemScale, maxItemWidth);
-        drawCenteredScaled(graphics, minecraft, handName, handX, badgeY,
+        drawCenteredScaled(graphics, minecraft, handName, handX, badgeY - (int) Math.round(4 * handScale),
                 withAlpha(CURRENT_TEXT_COLOR, alpha), handScale, handWidth + 2.0D);
     }
 
@@ -312,67 +300,24 @@ public final class ModeWheelClient {
         return !stack.isEmpty() && spec != null && !flatten(spec).isEmpty();
     }
 
-    private static void drawRing(GuiGraphics graphics, ModeWheelMath.Layout layout, boolean[] active) {
-        int cx = (int) Math.round(layout.centerX());
-        int cy = (int) Math.round(layout.centerY());
-        int outer = (int) Math.ceil(layout.outerRadius());
-        int cellSize = layout.cellSize();
-        int count = entries.size();
-        for (int row = -outer; row < outer; row += cellSize) {
-            int runStart = 0;
-            int runColor = 0;
-            for (int column = -outer; column < outer; column += cellSize) {
-                double x = cx + column + cellSize * 0.5D;
-                double y = cy + row + cellSize * 0.5D;
-                int sector = ModeWheelMath.sector(x, y, layout.centerX(), layout.centerY(), count,
-                        layout.innerRadius(), layout.outerRadius(), layout.gapRadians());
-                int color = sector < 0 ? 0 : sectorColor(sector, active);
-                if (color != runColor) {
-                    if (runColor != 0) graphics.fill(cx + runStart, cy + row, cx + column, cy + row + cellSize, runColor);
-                    runStart = column;
-                    runColor = color;
-                }
-            }
-            if (runColor != 0) graphics.fill(cx + runStart, cy + row, cx + outer, cy + row + cellSize, runColor);
-        }
-    }
-
-    private static int sectorColor(int sector, boolean[] active) {
-        if (sector == selected) return animatedColor(HOVER_COLOR);
-        return animatedColor(active[sector] ? ACTIVE_COLOR : NORMAL_COLOR);
-    }
-
-    private static void drawDisk(GuiGraphics graphics, int cx, int cy, int radius, int color, int cellSize) {
-        for (int row = -radius; row < radius; row += cellSize) {
-            int half = (int) Math.sqrt(Math.max(0.0D, radius * (double) radius - (row + cellSize * 0.5D) * (row + cellSize * 0.5D)));
-            graphics.fill(cx - half, cy + row, cx + half + 1, cy + row + cellSize, color);
-        }
+    private static void drawSurface(GuiGraphics graphics, int cx, int cy, double guiScale,
+                                    ModeWheelMath.Layout layout, boolean[] active) {
+        float pixel = (float) (1.0D / guiScale);
+        graphics.pose().pushPose();
+        graphics.pose().translate(cx, cy, 0.0D);
+        graphics.pose().scale(pixel, pixel, 1.0F);
+        SURFACE.draw(graphics::fill, layout, guiScale, active, selected, INTERACTION.overlayOpacity());
+        popWheelTransform(graphics);
     }
 
     private static void drawCheck(GuiGraphics graphics, Minecraft minecraft, int x, int y, ModeWheelMath.Layout layout) {
         int radius = Math.max(4, (int) Math.round(7.0D * layout.iconScale()));
-        drawDisk(graphics, x, y, radius, animatedColor(0xFF080510), layout.cellSize());
+        for (int row = -radius; row < radius; row++) {
+            int half = (int) Math.round(Math.sqrt(radius * radius - (row + 0.5D) * (row + 0.5D)));
+            graphics.fill(x - half, y + row, x + half, y + row + 1, animatedColor(0xFF080510));
+        }
         drawCenteredScaled(graphics, minecraft, Component.literal("✓"), x, y - Math.max(3, radius), animatedColor(CURRENT_TEXT_COLOR),
                 layout.textScale(), radius * 1.8D);
-    }
-
-    private static ItemStack modeIcon(ItemStack source, Entry entry) {
-        ModeWheelCatalog.IconSpec spec = ModeWheelCatalog.icon(itemId, entry.mode());
-        if (!spec.itemState()) return fallbackIcon(source, spec.fallbackItemId());
-        ItemStack icon = source.copy();
-        CompoundTag root = icon.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        CompoundTag mode = root.contains("mode") ? root.getCompound("mode") : new CompoundTag();
-        for (String modeId : ModeWheelCatalog.item(itemId).orElseThrow().modes()) mode.putBoolean(modeId, false);
-        mode.putBoolean(entry.mode(), true);
-        root.put("mode", mode);
-        icon.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-        return icon;
-    }
-
-    private static ItemStack fallbackIcon(ItemStack source, String fallbackItemId) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(fallbackItemId);
-        net.minecraft.world.item.Item item = id == null ? null : BuiltInRegistries.ITEM.get(id);
-        return item == null ? source.copy() : new ItemStack(item);
     }
 
     private static void renderItemScaled(GuiGraphics graphics, ItemStack stack, int x, int y, double scale) {

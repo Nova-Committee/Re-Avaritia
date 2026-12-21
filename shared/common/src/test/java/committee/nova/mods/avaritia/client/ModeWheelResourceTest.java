@@ -24,30 +24,62 @@ class ModeWheelResourceTest {
     }
 
     @Test
-    void allAvailableSectorsHaveLabelsAndClockValuesAreNumeric() throws IOException {
-        for (String locale : List.of("en_us", "zh_cn")) {
+    void eachShippedLocaleCoversControlsNamesAndAllItsSectors() throws IOException {
+        boolean modern = getClass().getResource(ROOT + "items/infinity_bow.json") != null;
+        String category = modern ? "key.category.avaritia.categories" : "key.avaritia.categories";
+        for (String locale : List.of("en_us", "zh_cn", "zh_tw", "ja_jp", "uk_ua")) {
+            if (locale.equals("uk_ua") && getClass().getResource(ROOT + "lang/uk_ua.json") == null) continue;
             var language = asset("lang/" + locale);
-            for (String key : List.of("key.avaritia.mode_wheel", "gui.avaritia.mode_wheel.main_hand",
+            for (String key : List.of(category, "key.avaritia.mode_wheel", "gui.avaritia.mode_wheel.main_hand",
                     "gui.avaritia.mode_wheel.off_hand", "gui.avaritia.mode_wheel.no_available_mode")) {
-                assertTrue(language.has(key) && !language.get(key).getAsString().isBlank(), locale + " " + key);
+                translated(language, locale, key);
             }
+            int modes = 0;
             for (var item : ModeWheelCatalog.items().values()) {
-                if (item.itemId().endsWith("_spear") && !language.has("item.avaritia.infinity_spear")) continue;
+                if (!modern && item.itemId().endsWith("_spear")) continue;
+                translated(language, locale, "item.avaritia." + item.itemId());
+                assertNotNull(getClass().getResource(ROOT + (modern ? "items/" : "models/item/") + item.itemId() + ".json"));
+                var labels = new java.util.HashSet<String>();
                 for (var group : item.groups()) {
                     for (String mode : group.modes()) {
+                        modes++;
+                        String name;
                         if (group.id().equals("speed")) {
-                            assertTrue(ModeWheelLabels.label(mode).getString().matches("(1|4|16|64|256|512)×"), mode);
-                            continue;
-                        }
-                        String key = ModeWheelLabels.key(mode);
-                        if (key.startsWith("enchantment.minecraft.")) {
-                            assertTrue(key.equals("enchantment.minecraft.fortune") || key.equals("enchantment.minecraft.silk_touch"));
+                            name = ModeWheelLabels.label(mode).getString();
+                            assertEquals(mode.substring("infinity_clock_".length(), mode.length() - 1) + "×", name);
                         } else {
-                            assertTrue(language.has(key) && !language.get(key).getAsString().isBlank(), locale + " " + key);
+                            name = translated(language, locale, ModeWheelLabels.key(mode));
+                            if (locale.equals("en_us")) assertTrue(name.length() <= 10, name);
+                            if (locale.equals("zh_cn")) assertTrue(name.length() <= 4, name);
                         }
+                        assertTrue(labels.add(name), locale + " duplicate sector name " + mode);
                     }
                 }
             }
+            assertEquals(modern ? 60 : 52, modes);
+        }
+    }
+
+    private static String translated(JsonObject language, String locale, String key) {
+        assertTrue(language.has(key), locale + " " + key);
+        String name = language.get(key).getAsString();
+        assertFalse(name.isBlank() || name.equals(key) || name.contains("%s"), locale + " " + key);
+        boolean chinese = name.chars().anyMatch(c -> c >= 0x4e00 && c <= 0x9fff);
+        if (locale.equals("zh_cn") || locale.equals("zh_tw")) assertTrue(chinese, name);
+        if (locale.equals("en_us")) assertFalse(chinese, name);
+        return name;
+    }
+
+    @Test
+    void compactNamesDescribeTheClockSwitchAndAvoidLongTooltipSentences() throws IOException {
+        var zh = asset("lang/zh_cn");
+        assertEquals("时序", zh.get(ModeWheelLabels.key("infinity_clock_normal")).getAsString());
+        assertEquals("超频", zh.get(ModeWheelLabels.key("infinity_clock_up")).getAsString());
+        assertEquals("范围破坏", zh.get(ModeWheelLabels.key("infinity_shovel_destroyer")).getAsString());
+        var en = asset("lang/en_us");
+        assertEquals("Ultimate", en.get(ModeWheelLabels.key("infinity_shield_definite_defending")).getAsString());
+        if (en.has("item.avaritia.infinity_spear")) {
+            assertEquals("Long Jab", en.get(ModeWheelLabels.key("infinity_spear_long_range")).getAsString());
         }
     }
 
