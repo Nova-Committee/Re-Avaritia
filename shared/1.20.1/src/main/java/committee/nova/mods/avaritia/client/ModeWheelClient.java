@@ -30,6 +30,7 @@ public final class ModeWheelClient {
     private static final int HOVER_COLOR = 0xE06A2ED0;
     private static final int HUB_COLOR = 0xE00C071A;
     private static final int HUB_INNER_COLOR = 0xF0190D2E;
+    private static final int EDGE_COLOR = 0xA72B124C;
     private static final int LABEL_COLOR = 0xFFE8DFF4;
     private static final int HOVER_LABEL_COLOR = 0xFFFFF3FF;
     private static final int CURRENT_TEXT_COLOR = 0xFF86E0DE;
@@ -84,11 +85,12 @@ public final class ModeWheelClient {
         boolean[] active = activeModes(stack);
         graphics.fill(0, 0, width, height, animatedColor(OVERLAY_COLOR));
         applyWheelTransform(graphics, cx, cy, INTERACTION.wheelScale());
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.backdropRadius()), animatedColor(BACKDROP_COLOR), layout.cellSize());
+        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.backdropRadius()), animatedColor(BACKDROP_COLOR), 1);
+        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.outerRadius() + 1.0D), animatedColor(EDGE_COLOR), 1);
         drawRing(graphics, layout, active);
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.innerRadius() + 4.0D * layout.iconScale()), animatedColor(0xD0060310), layout.cellSize());
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.hubRadius()), animatedColor(HUB_COLOR), layout.cellSize());
-        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.hubInnerRadius()), animatedColor(HUB_INNER_COLOR), layout.cellSize());
+        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.innerRadius() + 4.0D * layout.iconScale()), animatedColor(0xD0060310), 1);
+        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.hubRadius()), animatedColor(HUB_COLOR), 1);
+        drawDisk(graphics, cx, cy, (int) Math.ceil(layout.hubInnerRadius()), animatedColor(HUB_INNER_COLOR), 1);
 
         for (int i = 0; i < count; i++) {
             double angle = ModeWheelMath.sectorCenterAngle(i, count);
@@ -104,19 +106,9 @@ public final class ModeWheelClient {
                     iconCenterY - Math.max(1, (int) Math.round(2.0D * layout.iconScale())), layout);
         }
 
-        Component handName = Component.literal(hand == InteractionHand.MAIN_HAND ? "主手" : "副手");
-        drawCenteredScaled(graphics, minecraft, handName, cx, cy - (int) Math.round(layout.hubRadius() * 0.60D),
-                animatedColor(CURRENT_TEXT_COLOR), layout.textScale());
-        drawCenteredScaled(graphics, minecraft, stack.getHoverName(), cx, cy - (int) Math.round(layout.hubRadius() * 0.30D),
-                animatedColor(LABEL_COLOR), fitTextScale(minecraft, stack.getHoverName(), layout.textScale(), layout.hubRadius() * 1.65D));
-        int statusIndex = selected >= 0 ? selected : firstActive(active);
-        Component status = statusIndex >= 0 ? label(entries.get(statusIndex).mode()) : Component.literal("未设置");
-        drawCenteredScaled(graphics, minecraft, status, cx, cy + (int) Math.round(layout.hubRadius() * 0.02D),
-                animatedColor(selected >= 0 ? HOVER_TEXT_COLOR : CURRENT_TEXT_COLOR),
-                fitTextScale(minecraft, status, layout.textScale(), layout.hubRadius() * 1.65D));
-        Component cancel = Component.literal("中心取消");
-        drawCenteredScaled(graphics, minecraft, cancel, cx, cy + (int) Math.round(layout.hubRadius() * 0.48D),
-                animatedColor(MUTED_TEXT_COLOR), fitTextScale(minecraft, cancel, layout.textScale(), layout.hubRadius() * 1.65D));
+        drawCenteredScaled(graphics, minecraft, Component.literal("×"), cx, cy,
+                animatedColor(MUTED_TEXT_COLOR), Math.max(0.85D, layout.textScale() * 1.55D),
+                layout.hubRadius() * 1.05D);
         drawHandBadge(graphics, minecraft, stack, layout, cx, cy);
         popWheelTransform(graphics);
         if (INTERACTION.hasNoAvailableModeNotice()) {
@@ -244,15 +236,42 @@ public final class ModeWheelClient {
                                       ModeWheelMath.Layout layout, int cx, int cy) {
         Component handName = Component.literal(hand == InteractionHand.MAIN_HAND ? "主手" : "副手");
         Component itemName = stack.getHoverName();
+        int width = minecraft.getWindow().getGuiScaledWidth();
         int badgeY = cy - (int) Math.round(layout.backdropRadius()) - 16;
         double offset = INTERACTION.handTransitionOffset();
         double alpha = INTERACTION.handTransitionOpacity();
         if (badgeY < 18) badgeY = cy + (int) Math.round(layout.backdropRadius()) + 16;
-        renderItemScaled(graphics, stack, cx - 42 + (int) Math.round(offset), badgeY, Math.max(0.55D, layout.iconScale() * 0.72D));
-        drawCenteredScaled(graphics, minecraft, handName, cx + (int) Math.round(offset), badgeY - 6,
-                withAlpha(CURRENT_TEXT_COLOR, alpha), layout.textScale());
-        drawCenteredScaled(graphics, minecraft, itemName, cx + (int) Math.round(offset), badgeY + 6,
-                withAlpha(LABEL_COLOR, alpha), fitTextScale(minecraft, itemName, layout.textScale(), layout.backdropRadius() * 1.5D));
+
+        double iconScale = Math.max(0.55D, layout.iconScale() * 0.72D);
+        int iconSize = Math.max(8, (int) Math.round(16.0D * iconScale));
+        Component itemInfo = Component.literal(handName.getString() + " · ").append(itemName);
+        double maxTextWidth = Math.max(28.0D, Math.min(layout.backdropRadius() * 1.55D, width - 28.0D));
+        double textScale = fitTextScale(minecraft, itemInfo, layout.textScale(), maxTextWidth);
+        double textWidth = Math.max(1.0D, minecraft.font.width(itemInfo)) * textScale;
+        int gap = Math.max(4, (int) Math.round(4.0D * layout.textScale()));
+        double maxTotalWidth = Math.max(iconSize + gap + 28.0D,
+                Math.min(layout.backdropRadius() * 1.95D, width - 20.0D));
+        if (iconSize + gap + textWidth > maxTotalWidth) {
+            textScale = fitTextScale(minecraft, itemInfo, layout.textScale(),
+                    Math.max(28.0D, maxTotalWidth - iconSize - gap));
+            textWidth = Math.max(1.0D, minecraft.font.width(itemInfo)) * textScale;
+        }
+
+        double totalWidth = iconSize + gap + textWidth;
+        int left = (int) Math.round(cx - totalWidth * 0.5D + offset);
+        int iconX = left + iconSize / 2;
+        int textX = (int) Math.round(left + iconSize + gap + textWidth * 0.5D);
+        int panelLeft = Math.max(4, left - 5);
+        int panelRight = Math.min(width - 4, left + (int) Math.ceil(totalWidth) + 5);
+        int panelHalfHeight = Math.max(10, (int) Math.ceil(iconSize * 0.55D));
+        int panelTop = badgeY - panelHalfHeight;
+        int panelBottom = badgeY + panelHalfHeight + 1;
+        graphics.fill(panelLeft, panelTop, panelRight, panelBottom, withAlpha(0xC4080614, alpha));
+        graphics.fill(panelLeft, panelTop, panelRight, panelTop + 1, withAlpha(0xA6452471, alpha));
+        graphics.fill(panelLeft, panelBottom - 1, panelRight, panelBottom, withAlpha(0x8F231342, alpha));
+        renderItemScaled(graphics, stack, iconX, badgeY, iconScale);
+        drawCenteredScaled(graphics, minecraft, itemInfo, textX, badgeY,
+                withAlpha(LABEL_COLOR, alpha), textScale, maxTextWidth);
     }
 
     private static void advanceAnimation() {

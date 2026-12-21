@@ -34,7 +34,9 @@ public final class ModeWheelMath {
         double hubRadius = innerRadius * 0.93D;
         double hubInnerRadius = hubRadius * 0.82D;
         double backdropRadius = outerRadius + Math.max(5.0D, outerRadius * 0.045D);
-        int cellSize = outerRadius < 96.0D ? 1 : 2;
+        // Keep the radial perimeter at logical-pixel resolution on normal HUD sizes. The one-pixel
+        // sampling removes the visible stair-step without changing hit geometry or the sector gap.
+        int cellSize = outerRadius < 180.0D ? 1 : 2;
         return new Layout(centerX, centerY, innerRadius, outerRadius, nodeRadius, gapRadians,
                 iconScale, textScale, backdropRadius, hubRadius, hubInnerRadius, cellSize);
     }
