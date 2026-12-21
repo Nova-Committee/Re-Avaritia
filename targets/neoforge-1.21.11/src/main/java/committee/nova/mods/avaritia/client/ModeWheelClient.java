@@ -85,7 +85,8 @@ public final class ModeWheelClient {
         int cx = (int) Math.round(layout.centerX());
         int cy = (int) Math.round(layout.centerY());
         ItemStack stack = minecraft.player.getItemInHand(hand);
-        boolean[] active = activeModes(stack);
+        if (!itemId.equals(itemId(stack))) return;
+        boolean[] active = ModeWheelSavedState.read(ModeWheelCatalog.item(itemId).orElseThrow(), stack);
         graphics.fill(0, 0, width, height, animatedColor(OVERLAY_COLOR));
         applyWheelTransform(graphics, cx, cy, INTERACTION.wheelScale());
         drawDisk(graphics, cx, cy, (int) Math.ceil(layout.backdropRadius()), animatedColor(BACKDROP_COLOR), 1);
@@ -114,7 +115,8 @@ public final class ModeWheelClient {
         drawCenteredScaled(graphics, minecraft, Component.literal("×"), cx, cy,
                 animatedColor(MUTED_TEXT_COLOR), Math.max(0.85D, layout.textScale() * 1.55D),
                 layout.hubRadius() * 1.05D);
-        drawHandBadge(graphics, minecraft, stack, layout, cx, cy);
+        // Some legacy model predicates initialize missing tags. Never give them the real hand stack.
+        drawHandBadge(graphics, minecraft, stack.copy(), layout, cx, cy);
         popWheelTransform(graphics);
         if (INTERACTION.hasNoAvailableModeNotice()) {
             Component notice = Component.translatable("gui.avaritia.mode_wheel.no_available_mode");
@@ -400,22 +402,6 @@ public final class ModeWheelClient {
 
     private static double fitTextScale(Minecraft minecraft, Component text, double scale, double maxWidth) {
         return ModeWheelMath.fitTextScale(minecraft.font.width(text), scale, maxWidth);
-    }
-
-
-    private static boolean[] activeModes(ItemStack stack) {
-        boolean[] result = new boolean[entries.size()];
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) return result;
-        CompoundTag root = data.copyTag();
-        CompoundTag mode = root.getCompound("mode").orElse(new CompoundTag());
-        for (int i = 0; i < entries.size(); i++) result[i] = mode.getBoolean(entries.get(i).mode()).orElse(false);
-        return result;
-    }
-
-    private static int firstActive(boolean[] active) {
-        for (int i = 0; i < active.length; i++) if (active[i]) return i;
-        return -1;
     }
 
     private static boolean isShiftDown(Minecraft minecraft) {
