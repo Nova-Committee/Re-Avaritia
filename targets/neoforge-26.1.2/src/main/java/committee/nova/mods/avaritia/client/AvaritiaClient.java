@@ -278,6 +278,7 @@ public class AvaritiaClient {
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.EXPERIENCE_LEVEL, id("endest_pearl_darkness"), AvaritiaClient::renderDarknessOverlay);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, id("mode_wheel"), ModeWheelClient::render);
     }
 
     @SubscribeEvent
@@ -332,6 +333,7 @@ public class AvaritiaClient {
         event.register(CONFIG_KEY);
         event.register(FILTER_KEY);
         event.register(RING_KEY);
+        event.register(ModeWheelClient.KEY);
         event.register(HARNESS_SUMMON_KEY);
         event.register(HARNESS_SHIELD_KEY);
     }
@@ -339,6 +341,7 @@ public class AvaritiaClient {
     @SubscribeEvent
     public static void handleClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        ModeWheelClient.tick(minecraft);
         InfinityWings.tick(minecraft.level);
 
         while (CONFIG_KEY.consumeClick()) {

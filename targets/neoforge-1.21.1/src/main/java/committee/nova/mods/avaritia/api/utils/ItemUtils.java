@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nonnull;
@@ -338,20 +339,19 @@ public class ItemUtils {
 
     @SafeVarargs
     public static void clearEnchants(ItemStack stack, Holder<Enchantment>... enchantments) {
+        // Menu snapshots share the old component with the live stack until a new component is installed.
+        ItemEnchantments current = stack.getTagEnchantments();
+        if (current.isEmpty()) return;
+        ItemEnchantments.Mutable updated = new ItemEnchantments.Mutable(current);
         if (enchantments.length == 0) {
-            stack.getTagEnchantments().enchantments.clear();
+            updated.removeIf(enchantment -> true);
         } else {
-            Map<Holder<Enchantment>, Integer> currentEnchants = stack.getTagEnchantments().enchantments;
-            boolean modified = false;
-
             for (Holder<Enchantment> enchantment : enchantments) {
-                if (currentEnchants.remove(enchantment) != null) {
-                    modified = true;
-                }
+                updated.set(enchantment, 0);
             }
-
-            if (modified) {
-            }
+        }
+        if (updated.keySet().size() != current.keySet().size()) {
+            stack.set(DataComponents.ENCHANTMENTS, updated.toImmutable());
         }
     }
 

@@ -56,6 +56,10 @@
     "ApplyExhaustionMixin"
   ],
   "client": [
+    "ModeWheelKeyboardMixin",
+    "ModeWheelFocusMixin",
+    "ModeWheelSwapMixin",
+    "ModeWheelUseMixin",
     "InfinityChestClickSnapshotMixin",
     "LocalPlayerMixin",
     "DimensionClientGameModeMixin",
@@ -65,6 +69,7 @@
     "GameplayItemTooltipMixin",
     "GameplayLocalPlayerMixin",
     "ClientMinecraftMixin",
+    "ClientMouseMixin",
     "ClientLayerDefinitionsMixin",
     "ClientTextureAtlasMixin",
     "ClientAtlasManagerMixin",

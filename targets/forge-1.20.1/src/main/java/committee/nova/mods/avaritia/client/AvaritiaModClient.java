@@ -72,6 +72,7 @@ public class AvaritiaModClient {
         event.register(FILTER_KEY);
         event.register(RING_KEY);
         event.register(CONFIG_KEY);
+        event.register(ModeWheelClient.KEY);
     }
 
 
@@ -161,6 +162,8 @@ public class AvaritiaModClient {
     @SubscribeEvent
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.EXPERIENCE_BAR.id(), "endest_pearl_darkness", AvaritiaForgeClient.DARKNESS_OVERLAY);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "mode_wheel", (gui, graphics, partialTick, width, height) ->
+                ModeWheelClient.render(Minecraft.getInstance(), graphics));
     }
 
     @SubscribeEvent

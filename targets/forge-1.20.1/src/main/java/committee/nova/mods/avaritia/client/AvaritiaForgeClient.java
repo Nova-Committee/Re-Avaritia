@@ -94,6 +94,7 @@ public class AvaritiaForgeClient {
         if (event.phase != TickEvent.Phase.END) return;
 
         Minecraft mc = Minecraft.getInstance();
+        ModeWheelClient.tick(mc);
         InfinityWings.tick(mc.level);
         Player player = mc.player;
         Level level = mc.level;
@@ -201,6 +202,16 @@ public class AvaritiaForgeClient {
     // endregion
 
     //无尽套免疫视觉效果
+    @SubscribeEvent
+    public static void onMouseScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (ModeWheelClient.onScroll(event.getScrollDelta())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onMouseButton(net.minecraftforge.client.event.InputEvent.MouseButton.Pre event) {
+        if (ModeWheelClient.onMouseButton(event.getButton(), event.getAction())) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onRenderOverlay(RenderBlockScreenEffectEvent event) {
         var player = Minecraft.getInstance().player;

@@ -81,6 +81,7 @@ public class AvaritiaModClient {
         event.register(FILTER_KEY);
         event.register(RING_KEY);
         event.register(CONFIG_KEY);
+        event.register(ModeWheelClient.KEY);
     }
 
     @SubscribeEvent
@@ -201,6 +202,7 @@ public class AvaritiaModClient {
     @SubscribeEvent
     public static void registerOverlays(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.EXPERIENCE_BAR, Const.rl("endest_pearl_darkness"), AvaritiaForgeClient.DARKNESS_OVERLAY);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, Const.rl("mode_wheel"), ModeWheelClient::render);
     }
 
     @SubscribeEvent

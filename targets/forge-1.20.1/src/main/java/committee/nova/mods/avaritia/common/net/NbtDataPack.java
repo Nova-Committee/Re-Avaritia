@@ -34,9 +34,12 @@ public class NbtDataPack {
         if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_SERVER) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer sender = ctx.get().getSender();
-                if (sender != null && sender.containerMenu instanceof IDataReceiver dataReceiver
-                        && sender.containerMenu.stillValid(sender)) {
-                    dataReceiver.receive(tag);
+                if (sender != null) {
+                    ModeWheelServer.handle(tag, sender);
+                    if (sender.containerMenu instanceof IDataReceiver dataReceiver
+                            && sender.containerMenu.stillValid(sender)) {
+                        dataReceiver.receive(tag);
+                    }
                 }
             });
         } else if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {

@@ -124,15 +124,7 @@ public interface ISwitchable {
         if (!modeList.contains(modeName)) return;
 
         ItemStack stack = player.getItemInHand(hand);
-        CompoundTag modeTag = ItemUtils.getOrCreateChildTag(stack, "mode");
-
-        // 关闭所有模式
-        for (String mode : modeList) {
-            modeTag.putBoolean(mode, false);
-        }
-
-        // 激活指定模式
-        modeTag.putBoolean(modeName, true);
+        setMode(stack, modeList, modeList.indexOf(modeName));
 
         if (!world.isClientSide && player instanceof ServerPlayer serverPlayer) {
             Component modeTooltip = Component.translatable("tooltip.avaritia.tool." + modeName);
