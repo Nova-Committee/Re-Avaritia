@@ -181,12 +181,14 @@ public final class ModeWheelClient {
         String id = itemId(stack);
         ModeWheelCatalog.ItemSpec spec = ModeWheelCatalog.item(id).orElse(null);
         if (stack.isEmpty() || spec == null) return false;
+        List<Entry> candidateEntries = flatten(spec);
+        if (candidateEntries.isEmpty()) return false;
         hand = candidate;
         itemId = id;
-        entries = flatten(spec);
+        entries = candidateEntries;
         selected = -1;
         INTERACTION.selectionChanged();
-        return !entries.isEmpty();
+        return true;
     }
 
     private static void updateSelection(Minecraft minecraft) {
