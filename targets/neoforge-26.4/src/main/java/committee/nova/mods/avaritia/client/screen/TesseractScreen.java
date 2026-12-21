@@ -5,6 +5,7 @@ import committee.nova.mods.avaritia.api.client.screen.component.UiInspector;
 import committee.nova.mods.avaritia.common.container.DummyChannelContainer;
 import committee.nova.mods.avaritia.common.container.InfinityChestContainer;
 import committee.nova.mods.avaritia.common.menu.TesseractMenu;
+import committee.nova.mods.avaritia.common.net.channel.C2SChannelClickPack;
 import committee.nova.mods.avaritia.common.net.channel.C2SChannelFilterPack;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
@@ -23,6 +24,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -61,7 +63,11 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
         search.setBordered(false);
         search.setMaxLength(64);
         search.setValue(menu.filter());
-        search.setResponder(value -> menu.setFilterFromClient(value.toLowerCase(Locale.ROOT)));
+        search.setResponder(value -> {
+            if (value.equals(menu.filter())) return;
+            menu.setFilterFromClient(value);
+            NetworkHandler.sendToServer(new C2SChannelFilterPack(menu.containerId, menu.filter()));
+        });
         addRenderableWidget(UiInspector.name(search, "tesseract.search"));
 
         UiInspector.name(addLegacyButton(CONTROL_X, CRAFTING_TOGGLE_Y, CONTROL_SIZE, CONTROL_SIZE,
@@ -218,9 +224,18 @@ public final class TesseractScreen extends BaseContainerScreen<TesseractMenu> {
     }
 
     @Override
-    public void onClose() {
-        NetworkHandler.sendToServer(new C2SChannelFilterPack(menu.containerId, search.getValue()));
-        super.onClose();
+    protected void slotClicked(SlotWidget widget, int slotId, int button, ContainerInput input) {
+        if (slotId < TesseractMenu.CHANNEL_START) {
+            super.slotClicked(widget, slotId, button, input);
+            return;
+        }
+        if (!(widget instanceof ChannelWidget channel) || !channel.slot().isActive()) return;
+        var selected = channel.entry();
+        if (selected.kind() == DummyChannelContainer.Kind.EMPTY && menu.getCarried().isEmpty()) return;
+        channel.clickSlot(input);
+        if (input == ContainerInput.QUICK_MOVE) updateLastQuickMoved(channel.slot());
+        NetworkHandler.sendToServer(new C2SChannelClickPack(menu.containerId,
+                channel.slot().index - TesseractMenu.CHANNEL_START, button, input, selected));
     }
 
     private static String formatAmount(long value) {

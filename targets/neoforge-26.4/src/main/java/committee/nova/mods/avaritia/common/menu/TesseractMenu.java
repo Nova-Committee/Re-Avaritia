@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.common.menu;
 
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.container.DummyChannelContainer;
+import committee.nova.mods.avaritia.common.net.channel.C2SChannelClickPack;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
 import committee.nova.mods.avaritia.core.channel.Channel;
 import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
@@ -182,9 +183,9 @@ public class TesseractMenu extends AbstractContainerMenu {
 
     public void setFilterFromClient(String next) {
         filter = limit(next);
-        if (tile != null) tile.setFilter(filter);
+        if (player instanceof ServerPlayer && tile != null) tile.setFilter(filter);
         refresh(currentData());
-        broadcastChanges();
+        if (player instanceof ServerPlayer) broadcastChanges();
     }
 
     public void setViewFromClient(byte sort, byte view) {
@@ -260,32 +261,45 @@ public class TesseractMenu extends AbstractContainerMenu {
     }
 
     private void applySlotClick(int slotId, int button, ContainerInput clickType, Player player) {
-        int visibleSlot = slotId - CHANNEL_START;
-        if (visibleSlot >= 0 && visibleSlot < CHANNEL_SLOTS) {
-            if (player instanceof ServerPlayer serverPlayer && validVirtualClick(visibleSlot, player)) {
-                DummyChannelContainer.Entry entry = projected.entry(visibleSlot);
-                switch (entry.kind()) {
-                    case ITEM -> clickItem(entry.item(), button, clickType, serverPlayer);
-                    case FLUID -> {
-                        if (supportsContainerTransfer(clickType)) clickFluid(entry.fluid(), button, serverPlayer);
-                    }
-                    case ENERGY -> {
-                        if (supportsContainerTransfer(clickType)) clickEnergy(button, serverPlayer);
-                    }
-                    case EMPTY -> {
-                        ItemStack carried = getCarried();
-                        if (!carried.isEmpty()) {
-                            clickItem(ItemResource.of(carried), button, clickType, serverPlayer);
-                        }
-                    }
-                }
-                refresh(channel().data());
-                broadcastChanges();
-            }
-            return;
-        }
+        // Vanilla clicks have no resource identity and cannot address a filtered projection.
+        if (slotId >= CHANNEL_START) return;
         if (player instanceof ServerPlayer && (!stillValid(player) || !canPlayerModify(player))) return;
         super.clicked(slotId, button, clickType, player);
+    }
+
+    public void clickResource(C2SChannelClickPack click) {
+        if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.containerMenu != this
+                || click.containerId() != containerId || !validVirtualClick(click.visibleSlot(), player)) return;
+        ContainerInput clickType = click.input();
+        int button = click.button();
+        if (click.kind() == DummyChannelContainer.Kind.EMPTY && clickType != ContainerInput.PICKUP
+                && clickType != ContainerInput.PICKUP_ALL && clickType != ContainerInput.QUICK_CRAFT) return;
+        // A peer may have reordered this grid and translated names may differ across the connection.
+        // Never fall back to the current occupant of the same index.
+        try (var update = manualStorageUpdate()) {
+            switch (click.kind()) {
+                case ITEM -> {
+                    if (viewType == 2 || channel().itemAmount(click.item()) <= 0) return;
+                    clickItem(click.item(), button, clickType, serverPlayer);
+                }
+                case FLUID -> {
+                    if (viewType == 1 || !supportsContainerTransfer(clickType) || channel().fluidAmount(click.fluid()) <= 0) return;
+                    clickFluid(click.fluid(), button, serverPlayer);
+                }
+                case ENERGY -> {
+                    if (viewType == 1 || !supportsContainerTransfer(clickType) || channel().energyAmount() <= 0) return;
+                    clickEnergy(button, serverPlayer);
+                }
+                case EMPTY -> {
+                    ItemStack carried = getCarried();
+                    if (!carried.isEmpty()) {
+                        clickItem(ItemResource.of(carried), button, clickType, serverPlayer);
+                    }
+                }
+            }
+            refresh(channel().data());
+            broadcastChanges();
+        }
     }
 
     private boolean validVirtualClick(int visibleSlot, Player player) {
@@ -538,14 +552,16 @@ public class TesseractMenu extends AbstractContainerMenu {
         if (channel == observedChannel) refresh(channel.data());
     }
 
-    private Channel.Data currentData() { return tile == null ? ClientChannelManager.getInstance().channel().data() : channel().data(); }
+    private Channel.Data currentData() {
+        return player instanceof ServerPlayer ? channel().data() : ClientChannelManager.getInstance().channel().data();
+    }
     private void refresh(Channel.Data data) { projected.refresh(data, filter, sortType, viewType); }
 
     private void saveSettings() {
         if (tile == null) return;
         tile.setLocked(locked);
         tile.setCraftingMode(craftingMode);
-        tile.setFilter(filter);
+        // Filtering is saved by the editor. Another viewer's sort must not restore an older query.
         tile.setSortType(sortType);
         tile.setViewType(viewType);
     }

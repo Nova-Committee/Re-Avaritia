@@ -3,6 +3,9 @@ package committee.nova.mods.avaritia.gametest;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.container.InfinityChestContainer;
 import committee.nova.mods.avaritia.common.menu.InfinityChestMenu;
+import committee.nova.mods.avaritia.common.menu.TesseractMenu;
+import committee.nova.mods.avaritia.common.net.channel.C2SChannelClickPack;
+import committee.nova.mods.avaritia.core.channel.ClientChannelManager;
 import committee.nova.mods.avaritia.common.tile.TesseractTile;
 import committee.nova.mods.avaritia.core.channel.ChannelInfo;
 import committee.nova.mods.avaritia.core.channel.ServerChannelManager;
@@ -27,6 +30,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.GameType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -57,6 +63,7 @@ public final class InfinityChestGameTests {
     private static final Identifier AMOUNTS = Const.rl("infinity_chest_identity_amounts");
 
     private static final Identifier ORDER = Const.rl("infinity_chest_transaction_slot_order");
+    private static final Identifier CHANNEL_FILTER = Const.rl("tesseract_filtered_click");
     private static final Identifier CHANNEL_REUSE = Const.rl("tesseract_dry_channel_generation");
     private static final Identifier CHANNEL_UPGRADE = Const.rl("tesseract_legacy_channel_generation");
     private static final UUID LEGACY_OWNER = UUID.fromString("a9264511-c4ac-42e1-8797-21af451f0001");
@@ -74,6 +81,7 @@ public final class InfinityChestGameTests {
         event.register(Registries.TEST_FUNCTION, PROJECTION, () -> InfinityChestGameTests::pagedSyncRefreshesScrolledProjection);
         event.register(Registries.TEST_FUNCTION, AMOUNTS, () -> InfinityChestGameTests::transactionsConserveImmutableIdentity);
         event.register(Registries.TEST_FUNCTION, ORDER, () -> InfinityChestGameTests::saveReorderedSlots);
+        event.register(Registries.TEST_FUNCTION, CHANNEL_FILTER, () -> InfinityChestGameTests::filteredChannelClick);
         event.register(Registries.TEST_FUNCTION, CHANNEL_REUSE, () -> InfinityChestGameTests::rejectReusedChannelId);
         event.register(Registries.TEST_FUNCTION, CHANNEL_UPGRADE, () -> InfinityChestGameTests::upgradeLegacyChannel);
     }
@@ -85,6 +93,7 @@ public final class InfinityChestGameTests {
         register(event, PROJECTION, environment);
         register(event, AMOUNTS, environment);
         register(event, ORDER, environment);
+        register(event, CHANNEL_FILTER, environment);
         register(event, CHANNEL_REUSE, environment);
         register(event, CHANNEL_UPGRADE, environment);
     }
@@ -337,6 +346,102 @@ public final class InfinityChestGameTests {
         var tile = (TesseractTile) level.getBlockEntity(helper.absolutePos(relative));
         tile.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         return tile;
+    }
+
+    private static void filteredChannelClick(GameTestHelper helper) {
+        var player = GameTestPlayers.create(helper, "ChannelFilterGT");
+        var manager = ServerChannelManager.getInstance();
+        var reference = manager.create(player, "filtered", false);
+        var pos = new BlockPos(1, 2, 2);
+        helper.setBlock(pos, ModBlocks.tesseract.get());
+        var block = helper.absolutePos(pos);
+        var tile = (TesseractTile) helper.getLevel().getBlockEntity(block);
+        tile.setOwner(player.getUUID());
+        tile.setChannel(reference);
+        tile.setSortType((byte) 4);
+        player.setPos(block.getX() + 0.5, block.getY(), block.getZ() + 0.5);
+        var channel = tile.getChannel();
+        var gold = ItemResource.of(new ItemStack(Items.GOLD_INGOT));
+        var iron = ItemResource.of(new ItemStack(Items.IRON_INGOT));
+        channel.insert(gold.toStack(23));
+        channel.insert(iron.toStack(13));
+        var server = new TesseractMenu(1, player.getInventory(), tile);
+        player.containerMenu = server;
+        // A non-server player exercises the local projection with a loaded block entity.
+        var mirror = ClientChannelManager.getInstance().channel();
+        var local = helper.makeMockPlayer(GameType.SURVIVAL);
+        var client = new TesseractMenu(1, local.getInventory(), tile);
+        try {
+            mirror.replace(channel.data());
+            helper.assertTrue(client.projected().entry(0).item().equals(gold), "fixture starts with gold");
+            client.setFilterFromClient("iron");
+            helper.assertTrue(client.projected().entry(0).item().equals(iron) && client.projected().amount(0) == 13,
+                    "filter must immediately use the client mirror despite a loaded tile");
+            helper.assertTrue(tile.getFilter().isEmpty(), "local filtering must not write the terminal");
+            server.clicked(TesseractMenu.CHANNEL_START, 0, ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(channel.itemAmount(gold) == 23, "a bare slot number must not extract gold");
+            var selected = new C2SChannelClickPack(1, 0, 0, ContainerInput.QUICK_MOVE, client.projected().entry(0));
+            var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+            try {
+                C2SChannelClickPack.STREAM_CODEC.encode(buffer, selected);
+                var decoded = C2SChannelClickPack.STREAM_CODEC.decode(buffer);
+                helper.assertTrue(decoded.equals(selected) && !buffer.isReadable(), "resource click round trip");
+                // The server still sees gold at index zero. Only the selected iron may move.
+                server.clickResource(decoded);
+            } finally {
+                buffer.release();
+            }
+            helper.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 13
+                            && channel.itemAmount(iron) == 0 && channel.itemAmount(gold) == 23,
+                    "selection survives different client and server filters");
+            server.clickResource(selected);
+            mirror.replace(channel.data());
+            helper.assertTrue(client.projected().isEmpty(), "delta removes the last matching item");
+            server.setFilterFromClient("iron");
+            helper.assertTrue(server.projected().isEmpty() && tile.getFilter().equals("iron"), "server applies its filter");
+            client.setFilterFromClient("no-match");
+            server.clickResource(new C2SChannelClickPack(1, 0, 0, ContainerInput.QUICK_MOVE, client.projected().entry(0)));
+            helper.assertTrue(channel.itemAmount(gold) == 23 && player.getInventory().countItem(Items.GOLD_INGOT) == 0,
+                    "a stale click or a filtered blank never takes the replacement item");
+            var blank = client.projected().entry(0);
+            var named = gold.toStack(2);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("distinct"));
+            var variant = ItemResource.of(named);
+            server.setCarried(named);
+            server.clickResource(new C2SChannelClickPack(1, 0, 0, ContainerInput.PICKUP, blank));
+            helper.assertTrue(server.getCarried().isEmpty() && channel.itemAmount(variant) == 2,
+                    "deposit into a blank slot uses the actual cursor including components");
+            mirror.replace(channel.data());
+            client.setFilterFromClient("distinct");
+            var match = client.projected().entry(0);
+            server.clickResource(new C2SChannelClickPack(2, 0, 0, ContainerInput.PICKUP, match));
+            server.clickResource(new C2SChannelClickPack(1, -1, 0, ContainerInput.PICKUP, match));
+            tile.setLocked(true);
+            tile.setOwner(UUID.randomUUID());
+            server.clickResource(new C2SChannelClickPack(1, 0, 0, ContainerInput.PICKUP, match));
+            helper.assertTrue(channel.itemAmount(variant) == 2 && server.getCarried().isEmpty(),
+                    "wrong menu, invalid grid index and lost permission reject the click");
+            tile.setOwner(player.getUUID());
+            server.clickResource(new C2SChannelClickPack(1, 0, 0, ContainerInput.PICKUP, match));
+            helper.assertTrue(channel.itemAmount(variant) == 0 && channel.itemAmount(gold) == 23
+                    && ItemResource.of(server.getCarried()).equals(variant) && server.getCarried().getCount() == 2,
+                    "only the selected variant returns to the cursor");
+            server.setCarried(ItemStack.EMPTY);
+            mirror.replace(channel.data());
+            client.setFilterFromClient("");
+            server.setFilterFromClient("");
+            helper.assertTrue(client.projected().entry(0).item().equals(gold) && server.projected().amount(0) == 23
+                    && tile.getFilter().isEmpty(), "clearing search restores the remaining gold");
+        } finally {
+            mirror.clearListener();
+            mirror.replace(null);
+            server.removed(player);
+            player.containerMenu = player.inventoryMenu;
+            channel.extract(gold, 23);
+            channel.extract(iron, 13);
+            manager.remove(player, reference);
+        }
+        helper.succeed();
     }
 
     private static void rejectReusedChannelId(GameTestHelper helper) {

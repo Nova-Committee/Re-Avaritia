@@ -113,6 +113,7 @@ public final class NetworkHandler {
                 new C2SChannelFilterPack.Handler());
         registrar.playToServer(C2SChannelViewPack.TYPE, C2SChannelViewPack.STREAM_CODEC,
                 new C2SChannelViewPack.Handler());
+        registrar.playToServer(C2SChannelClickPack.TYPE, C2SChannelClickPack.STREAM_CODEC, C2SChannelClickPack::handle);
         registrar.playToServer(C2SChannelActionPack.TYPE, C2SChannelActionPack.STREAM_CODEC,
                 new C2SChannelActionPack.Handler());
         registrar.playToServer(C2SInfinityChestActionPacket.TYPE, C2SInfinityChestActionPacket.STREAM_CODEC,
