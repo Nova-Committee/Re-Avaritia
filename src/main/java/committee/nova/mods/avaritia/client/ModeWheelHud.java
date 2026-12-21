@@ -40,7 +40,6 @@ final class ModeWheelHud {
     void page(ModeWheelMenu menu, ModeWheelTarget target, ItemStack stack, boolean[] saved, boolean[] active) {
         int cx = (int) layout.centerX();
         int cy = (int) layout.centerY();
-        double scale = layout.textScale();
         var surface = menu.surface();
         surface.advance(menu.selected(), System.nanoTime());
         drawSurface(surface, active, cx, cy);
@@ -57,10 +56,10 @@ final class ModeWheelHud {
             ItemStack icon = group ? stack.copy() : ModeWheelPreview.icon(stack, target.item(), entry.group(), entry.mode());
             item(icon, node.iconX(), node.iconY(), layout.iconScale() * (hover ? interaction.hoverScale() : 1.0));
             Component name = group ? ModeWheelLabels.group(entry.group()) : ModeWheelLabels.label(entry.mode());
-            text(name, node.labelX(), node.labelY(), animated(hover ? HOVER : LABEL), scale, node.labelWidth());
+            label(name, node, group, node.labelY(), animated(hover ? HOVER : LABEL));
             if (group) {
                 Component value = current == null ? Component.literal("—") : ModeWheelLabels.label(current);
-                text(value, node.labelX(), node.valueY(), animated(CURRENT), scale, node.labelWidth());
+                label(value, node, true, node.valueY(), animated(CURRENT));
             }
             if (checked) {
                 ModeWheelMarks.check(graphics::fill, node.checkX(), node.iconY(), node.checkRadius(),
@@ -174,14 +173,18 @@ final class ModeWheelHud {
     }
 
     private void push(double x, double y, float scale) {
+        push(x, y, scale, scale);
+    }
+
+    private void push(double x, double y, float scaleX, float scaleY) {
         //? if >=1.21.11 {
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) x, (float) y);
-        graphics.pose().scale(scale, scale);
+        graphics.pose().scale(scaleX, scaleY);
         //?} else {
         /*graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0.0D);
-        graphics.pose().scale(scale, scale, 1.0F);
+        graphics.pose().scale(scaleX, scaleY, 1.0F);
         *///?}
     }
 
@@ -203,15 +206,28 @@ final class ModeWheelHud {
         pop();
     }
 
+    private void label(Component text, ModeWheelMath.Node node, boolean group, int y, int color) {
+        if ((color >>> 24) < 4) return;
+        int length = minecraft.font.width(text);
+        var line = ModeWheelMath.label(layout, node, group, y, length);
+        push(line.anchorX(), y, (float) line.scaleX(), (float) line.scaleY());
+        drawCentered(text, length, color);
+        pop();
+    }
+
     private void text(Component text, int x, int y, int color, double scale, double width) {
         if ((color >>> 24) < 4) return;
         int length = minecraft.font.width(text);
         push(x, y, (float) ModeWheelMath.fitTextScale(length, scale, width));
+        drawCentered(text, length, color);
+        pop();
+    }
+
+    private void drawCentered(Component text, int length, int color) {
         //? if >=26.1.2 {
         graphics.text(minecraft.font, text, -length / 2, 0, color, false);
         //?} else {
         /*graphics.drawString(minecraft.font, text, -length / 2, 0, color, false);
         *///?}
-        pop();
     }
 }

@@ -99,6 +99,55 @@ class ModeWheelMathTest {
     }
 
     @Test
+    void shortLabelsStayPutAndAnOddAdvanceCanMoveWithoutShrinking() {
+        for (int gui : new int[]{1, 2}) {
+            var layout = ModeWheelMath.layout(854 / gui, 480 / gui, 2);
+            var node = ModeWheelMath.node(layout, 2, 0, false, true);
+            var shortLine = ModeWheelMath.label(layout, node, false, node.labelY(), 29);
+            assertEquals(node.labelX(), shortLine.anchorX());
+            assertEquals(layout.textScale(), shortLine.scaleX());
+            assertEquals(layout.textScale(), shortLine.scaleY());
+            // Integer -33 / 2 leaves 17 units on the right. Repositioning alone is enough.
+            var oddLine = ModeWheelMath.label(layout, node, false, node.labelY(), 33);
+            assertTrue(oddLine.anchorX() < node.labelX());
+            assertEquals(layout.textScale(), oddLine.scaleX());
+            assertEquals(layout.textScale(), oddLine.scaleY());
+        }
+    }
+
+    @Test
+    void longLabelsClearThePaintedArcAndHighlightAfterPixelRounding() {
+        for (int gui : new int[]{1, 2}) {
+            var layout = ModeWheelMath.layout(854 / gui, 480 / gui, 2);
+            for (int index = 0; index < 2; index++) {
+                for (boolean group : new boolean[]{false, true}) {
+                    var node = ModeWheelMath.node(layout, 2, index, group, true);
+                    var unchecked = ModeWheelMath.node(layout, 2, index, group, false);
+                    for (int y : group ? new int[]{node.labelY(), node.valueY()} : new int[]{node.labelY()}) {
+                        for (int length : new int[]{29, 33, 36, 49, 50, 51, 80}) {
+                            var line = ModeWheelMath.label(layout, node, group, y, length);
+                            assertEquals(line, ModeWheelMath.label(layout, unchecked, group, y, length));
+                            assertEquals(ModeWheelMath.fitTextScale(length, layout.textScale(), node.labelWidth()), line.scaleY());
+                            assertTrue(line.scaleX() <= line.scaleY() && line.scaleX() >= .88 * line.scaleY());
+                            double start = line.anchorX() - (length / 2) * line.scaleX();
+                            double left = Math.round(start * gui) - layout.centerX() * gui;
+                            double right = Math.round((start + length * line.scaleX()) * gui) - layout.centerX() * gui;
+                            double top = Math.round((y - line.scaleY() - layout.centerY()) * gui);
+                            double bottom = Math.round((y + 9 * line.scaleY() - layout.centerY()) * gui);
+                            double minY = Math.max(0, Math.max(top, -bottom));
+                            double maxY = Math.max(Math.abs(top), Math.abs(bottom));
+                            double inner = layout.outerRadius() * gui * (group ? .367 : .388);
+                            double outer = layout.outerRadius() * gui * .963;
+                            assertTrue(Math.hypot(Math.min(Math.abs(left), Math.abs(right)), minY) >= inner + 1.5);
+                            assertTrue(Math.hypot(Math.max(Math.abs(left), Math.abs(right)), maxY) <= outer - 1.5);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void entryContentsStayInTheHitSectorAndClearTheHubEvenAtFullHover() {
         for (int height : new int[]{240, 241, 270, 320, 360, 479, 480, 540, 720, 1080}) {
             for (int count : new int[]{2, 3, 4, 6}) {

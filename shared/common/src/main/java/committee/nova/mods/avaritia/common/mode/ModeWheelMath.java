@@ -79,6 +79,31 @@ public final class ModeWheelMath {
                 labelY, valueY, Math.max(1, 2 * half - 1));
     }
 
+    public record Label(double anchorX, double scaleX, double scaleY) { }
+
+    /** Fit this line's measured advance inside the painted face, independently of the hit radii. */
+    public static Label label(Layout layout, Node node, boolean group, int y, int length) {
+        double scale = fitTextScale(length, layout.textScale(), node.labelWidth());
+        double top = y - layout.centerY() - scale;
+        double bottom = y - layout.centerY() + 9 * scale;
+        // ModeWheelAtlas.metal and arc: reserve the saved arc even on unselected choices so a
+        // change of selection never moves the text. Group headings and values have no arc.
+        double radius = layout.outerRadius();
+        double padding = 1.25 * layout.textScale(); // Filtered edges and rounding to screen pixels.
+        double inner = chord(radius * (group ? .367 : .388) + padding, Math.max(0, Math.max(top, -bottom)));
+        double outer = chord(radius * .963 - padding, Math.max(Math.abs(top), Math.abs(bottom)));
+        double cx = layout.centerX();
+        double left = cx + (node.labelX() > cx ? inner : -outer);
+        double right = cx + (node.labelX() < cx ? -inner : outer);
+
+        // The font draws at integer -length / 2, so odd advances have unequal halves.
+        // Move the anchor only as far as needed. Keep the original height on overlong lines.
+        double widthScale = fitTextScale(length, scale, Math.max(1, right - left));
+        int before = length / 2;
+        double anchor = clamp(node.labelX(), left + before * widthScale, right - (length - before) * widthScale);
+        return new Label(anchor, widthScale, scale);
+    }
+
     private static double chord(double radius, double distance) {
         return Math.sqrt(Math.max(0, radius * radius - distance * distance));
     }
