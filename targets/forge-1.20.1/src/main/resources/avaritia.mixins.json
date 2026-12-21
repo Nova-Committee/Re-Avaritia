@@ -26,6 +26,7 @@
   ],
   "client": [
     "ModeWheelKeyboardMixin",
+    "ModeWheelSwapMixin",
     "InfinityChestClickSnapshotMixin",
     "ClientHorseArmorAccessor",
     "ClientHorseArmorValueMixin",

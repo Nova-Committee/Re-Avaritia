@@ -9,7 +9,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -34,8 +33,7 @@ public final class ModeWheelClient {
     public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, AvaritiaClient.KEY_CATEGORY);
     private static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
     private static long lastFrameNanos;
-    private static InteractionHand hand = InteractionHand.MAIN_HAND;
-    private static String itemId = "";
+    private static ModeWheelTarget target;
     private static List<Entry> entries = List.of();
     private static int selected = -1;
 
@@ -44,7 +42,7 @@ public final class ModeWheelClient {
 
     public static void tick(Minecraft minecraft) {
         boolean inGame = inGame(minecraft);
-        boolean valid = inGame && (!INTERACTION.isInteractive() || sameItem(minecraft));
+        boolean valid = inGame && (!INTERACTION.isInteractive() || sameTarget(minecraft));
         ModeWheelInteraction.KeyAction action = INTERACTION.sampleKey(KEY.isDown(), valid);
         if (INTERACTION.isFinished() || (!inGame && INTERACTION.isVisible())) finishClose(minecraft);
         if (action == ModeWheelInteraction.KeyAction.OPEN) open(minecraft, false);
@@ -61,8 +59,21 @@ public final class ModeWheelClient {
         return minecraft.player != null && minecraft.level != null && minecraft.gui.screen() == null && minecraft.isWindowActive();
     }
 
-    private static boolean sameItem(Minecraft minecraft) {
-        return itemId.equals(itemId(minecraft.player.getItemInHand(hand)));
+    public static void onExternalSwap() {
+        if (!INTERACTION.isInteractive()) return;
+        target = null;
+        INTERACTION.beginCancel();
+    }
+
+    private static boolean sameTarget(Minecraft minecraft) {
+        return target != null && target.equals(ModeWheelTarget.read(minecraft, target.hand()));
+    }
+
+    private static boolean canInteract(Minecraft minecraft) {
+        if (!INTERACTION.isInteractive()) return false;
+        if (inGame(minecraft) && sameTarget(minecraft)) return true;
+        INTERACTION.beginCancel();
+        return false;
     }
 
     public static void extract(Minecraft minecraft, GuiGraphicsExtractor graphics) {
@@ -74,9 +85,9 @@ public final class ModeWheelClient {
         ModeWheelMath.Layout layout = ModeWheelMath.layout(width, height, count);
         int cx = (int) Math.round(layout.centerX());
         int cy = (int) Math.round(layout.centerY());
-        ItemStack stack = minecraft.player.getItemInHand(hand);
-        if (!itemId.equals(itemId(stack))) return;
-        var item = ModeWheelCatalog.item(itemId).orElseThrow();
+        if (!sameTarget(minecraft)) return;
+        ItemStack stack = minecraft.player.getItemInHand(target.hand());
+        var item = target.item();
         boolean[] active = ModeWheelSavedState.read(item, stack);
         graphics.fill(0, 0, width, height, animatedColor(OVERLAY_COLOR));
         applyWheelTransform(graphics, cx, cy, INTERACTION.wheelScale());
@@ -144,9 +155,9 @@ public final class ModeWheelClient {
 
     public static boolean onScroll(double amount) {
         if (!INTERACTION.isVisible() || amount == 0.0D) return false;
-        if (!INTERACTION.isInteractive()) return true;
         Minecraft minecraft = Minecraft.getInstance();
-        InteractionHand opposite = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (!canInteract(minecraft)) return true;
+        InteractionHand opposite = target.opposite();
         if (selectHand(minecraft, opposite)) {
             selected = -1;
             INTERACTION.beginHandSwitch();
@@ -165,7 +176,8 @@ public final class ModeWheelClient {
             }
             return false;
         }
-        InteractionHand opposite = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (!canInteract(minecraft)) return true;
+        InteractionHand opposite = target.opposite();
         ModeWheelInteraction.Event event = INTERACTION.onMouseButton(button, action, hasUsableHand(minecraft, opposite));
         if (event.switchHand()) {
             if (selectHand(minecraft, opposite)) {
@@ -190,14 +202,11 @@ public final class ModeWheelClient {
     }
 
     private static boolean selectHand(Minecraft minecraft, InteractionHand candidate) {
-        ItemStack stack = minecraft.player.getItemInHand(candidate);
-        String id = itemId(stack);
-        ModeWheelCatalog.ItemSpec spec = ModeWheelCatalog.item(id).orElse(null);
-        if (stack.isEmpty() || spec == null) return false;
-        List<Entry> candidateEntries = flatten(spec);
+        ModeWheelTarget next = ModeWheelTarget.read(minecraft, candidate);
+        if (next == null) return false;
+        List<Entry> candidateEntries = flatten(next.item());
         if (candidateEntries.isEmpty()) return false;
-        hand = candidate;
-        itemId = id;
+        target = next;
         entries = candidateEntries;
         selected = -1;
         INTERACTION.selectionChanged();
@@ -217,10 +226,7 @@ public final class ModeWheelClient {
     }
 
     private static void confirm(Minecraft minecraft) {
-        if (!INTERACTION.isInteractive() || !inGame(minecraft) || !sameItem(minecraft)) {
-            INTERACTION.beginCancel();
-            return;
-        }
+        if (!canInteract(minecraft)) return;
         updateSelection(minecraft);
         if (selected < 0 || selected >= entries.size()) {
             INTERACTION.beginCancel();
@@ -229,8 +235,8 @@ public final class ModeWheelClient {
         Entry entry = entries.get(selected);
         CompoundTag tag = new CompoundTag();
         tag.putString("type", "mode_wheel_select");
-        tag.putInt("hand", hand == InteractionHand.MAIN_HAND ? 0 : 1);
-        tag.putString("item", itemId);
+        tag.putInt("hand", target.hand() == InteractionHand.MAIN_HAND ? 0 : 1);
+        tag.putString("item", target.item().itemId());
         tag.putString("group", entry.group());
         tag.putString("mode", entry.mode());
         NetworkHandler.sendNbtDataToServer(tag);
@@ -241,7 +247,7 @@ public final class ModeWheelClient {
         INTERACTION.finishClose();
         selected = -1;
         entries = List.of();
-        itemId = "";
+        target = null;
         lastFrameNanos = 0L;
         if (inGame(minecraft) && !minecraft.mouseHandler.isMouseGrabbed()) minecraft.mouseHandler.grabMouse();
     }
@@ -259,7 +265,7 @@ public final class ModeWheelClient {
 
     private static void drawHandBadge(GuiGraphicsExtractor graphics, Minecraft minecraft, ItemStack stack,
                                       ModeWheelMath.Layout layout, int cx, int cy) {
-        Component handName = Component.translatable(hand == InteractionHand.MAIN_HAND
+        Component handName = Component.translatable(target.hand() == InteractionHand.MAIN_HAND
                 ? "gui.avaritia.mode_wheel.main_hand" : "gui.avaritia.mode_wheel.off_hand");
         Component itemName = stack.getHoverName();
         int width = minecraft.getWindow().getGuiScaledWidth();
@@ -322,10 +328,8 @@ public final class ModeWheelClient {
     }
 
     private static boolean hasUsableHand(Minecraft minecraft, InteractionHand candidate) {
-        if (minecraft.player == null) return false;
-        ItemStack stack = minecraft.player.getItemInHand(candidate);
-        ModeWheelCatalog.ItemSpec spec = ModeWheelCatalog.item(itemId(stack)).orElse(null);
-        return !stack.isEmpty() && spec != null && !flatten(spec).isEmpty();
+        ModeWheelTarget next = ModeWheelTarget.read(minecraft, candidate);
+        return next != null && !flatten(next.item()).isEmpty();
     }
 
     private static void drawSurface(GuiGraphicsExtractor graphics, int cx, int cy, double guiScale,
@@ -386,9 +390,5 @@ public final class ModeWheelClient {
             for (String mode : group.modes()) result.add(new Entry(group.id(), mode));
         }
         return List.copyOf(result);
-    }
-
-    private static String itemId(ItemStack stack) {
-        return stack.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
     }
 }

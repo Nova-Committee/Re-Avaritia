@@ -57,6 +57,7 @@
   ],
   "client": [
     "ModeWheelKeyboardMixin",
+    "ModeWheelSwapMixin",
     "InfinityChestClickSnapshotMixin",
     "LocalPlayerMixin",
     "DimensionClientGameModeMixin",
