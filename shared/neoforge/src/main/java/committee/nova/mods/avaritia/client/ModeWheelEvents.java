@@ -14,11 +14,11 @@ public final class ModeWheelEvents {
 
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
-        ModeWheelClient.onScroll(event.getScrollDeltaY());
+        if (ModeWheelClient.onScroll(event.getScrollDeltaY())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-        ModeWheelClient.onMouseButton(event.getButton(), event.getAction());
+        if (ModeWheelClient.onMouseButton(event.getButton(), event.getAction())) event.setCanceled(true);
     }
 }

@@ -440,6 +440,7 @@
 
   "key.avaritia.categories": "無盡貪婪的按鍵綁定",
   "key.avaritia.config": "打開設定介面",
+  "gui.avaritia.mode_wheel.no_available_mode": "另一隻手沒有可用模式",
   "key.avaritia.filter": "打開過濾介面",
   "gui.avaritia.tool_filter.title": "無盡工具過濾器",
   "gui.avaritia.tool_filter.add": "新增",

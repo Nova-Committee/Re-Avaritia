@@ -410,6 +410,7 @@
     "jei.tooltip.shapeless.recipe":  "Безформний рецепт",
     "key.avaritia.categories":  "Прив\u0027язки клавіш Avaritia",
     "key.avaritia.config":  "Відкрити конфігурацію Avaritia",
+    "gui.avaritia.mode_wheel.no_available_mode": "В іншій руці немає доступних режимів",
     "key.avaritia.filter":  "Відкрити екран фільтра",
     "gui.avaritia.tool_filter.title": "Фільтр інструментів нескінченності",
     "gui.avaritia.tool_filter.add": "Додати",

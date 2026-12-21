@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MouseHandler.class)
 public abstract class ClientMouseMixin {
-    @Inject(method = "onScroll", at = @At("HEAD"))
+    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void avaritia$modeWheelScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
-        if (vertical != 0.0D) ModeWheelClient.onScroll(vertical);
+        if (vertical != 0.0D && ModeWheelClient.onScroll(vertical)) ci.cancel();
     }
 
-    @Inject(method = "onPress", at = @At("HEAD"))
+    @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
     private void avaritia$modeWheelButton(long window, int button, int action, int modifiers, CallbackInfo ci) {
-        ModeWheelClient.onMouseButton(button, action);
+        if (ModeWheelClient.onMouseButton(button, action)) ci.cancel();
     }
 }

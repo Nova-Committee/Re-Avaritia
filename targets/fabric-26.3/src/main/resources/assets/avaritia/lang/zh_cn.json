@@ -640,6 +640,7 @@
     "jei.tooltip.avaritia.refined_coal":  "使用焚林斧砍伐原木获取",
     "jei.tooltip.shapeless.recipe":  "无序配方",
     "key.avaritia.config":  "打开设置界面",
+    "gui.avaritia.mode_wheel.no_available_mode": "另一只手没有可用模式",
     "key.avaritia.filter":  "打开过滤界面",
     "gui.avaritia.tool_filter.title": "无尽工具过滤器",
     "gui.avaritia.tool_filter.add": "添加",

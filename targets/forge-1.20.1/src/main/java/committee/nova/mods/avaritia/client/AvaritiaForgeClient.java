@@ -204,12 +204,12 @@ public class AvaritiaForgeClient {
     //无尽套免疫视觉效果
     @SubscribeEvent
     public static void onMouseScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
-        ModeWheelClient.onScroll(event.getScrollDelta());
+        if (ModeWheelClient.onScroll(event.getScrollDelta())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onMouseButton(net.minecraftforge.client.event.InputEvent.MouseButton.Pre event) {
-        ModeWheelClient.onMouseButton(event.getButton(), event.getAction());
+        if (ModeWheelClient.onMouseButton(event.getButton(), event.getAction())) event.setCanceled(true);
     }
 
     @SubscribeEvent

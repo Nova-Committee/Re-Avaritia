@@ -466,6 +466,7 @@
     "jei.tooltip.shapeless.recipe":  "Shapeless Recipe",
     "key.avaritia.categories":  "Avaritia KeyBindings",
     "key.avaritia.config":  "Open Avaritia Config",
+    "gui.avaritia.mode_wheel.no_available_mode": "The other hand has no available mode",
     "key.avaritia.filter":  "Open filter screen",
     "gui.avaritia.tool_filter.title": "Infinity Tool Filter",
     "gui.avaritia.tool_filter.add": "Add",

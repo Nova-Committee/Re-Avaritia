@@ -1,0 +1,205 @@
+package committee.nova.mods.avaritia.common.mode;
+
+/**
+ * Pure mode-wheel lifecycle and animation state shared by every client target.
+ * Mouse actions use GLFW semantics: press is 1 and release is 0.
+ */
+public final class ModeWheelInteraction {
+    public enum Phase {
+        CLOSED,
+        OPENING,
+        OPEN,
+        HAND_SWITCH,
+        CONFIRMING,
+        CANCELLING
+    }
+
+    public record Event(boolean consumed, boolean opened, boolean confirm, boolean cancel,
+                        boolean switchHand, boolean noAvailableMode) {
+        private static final Event IDLE = new Event(false, false, false, false, false, false);
+
+        public static Event idle() {
+            return IDLE;
+        }
+    }
+
+    public static final int MOUSE_PRESS = 1;
+    public static final int MOUSE_RELEASE = 0;
+    public static final int MOUSE_LEFT = 0;
+    public static final int MOUSE_RIGHT = 1;
+
+    private static final double OPEN_DURATION_MS = 100.0D;
+    private static final double HAND_SWITCH_DURATION_MS = 120.0D;
+    private static final double CONFIRM_DURATION_MS = 110.0D;
+    private static final double CANCEL_DURATION_MS = 90.0D;
+    private static final double HOVER_DURATION_MS = 70.0D;
+    private static final double NOTICE_DURATION_MS = 1200.0D;
+
+    private Phase phase = Phase.CLOSED;
+    private double phaseElapsedMs;
+    private double hoverElapsedMs;
+    private double noticeRemainingMs;
+    private boolean rightHeld;
+
+    public Phase phase() {
+        return phase;
+    }
+
+    public boolean isVisible() {
+        return phase != Phase.CLOSED;
+    }
+
+    public boolean isInteractive() {
+        return phase == Phase.OPENING || phase == Phase.OPEN || phase == Phase.HAND_SWITCH;
+    }
+
+    public boolean isClosing() {
+        return phase == Phase.CONFIRMING || phase == Phase.CANCELLING;
+    }
+
+    public boolean isFinished() {
+        return isClosing() && phaseElapsedMs >= phaseDurationMs();
+    }
+
+    public boolean hasNoAvailableModeNotice() {
+        return noticeRemainingMs > 0.0D;
+    }
+
+    public boolean beginOpen(boolean available, boolean shiftRightStartup) {
+        if (!available || isVisible()) return false;
+        phase = Phase.OPENING;
+        phaseElapsedMs = 0.0D;
+        hoverElapsedMs = 0.0D;
+        noticeRemainingMs = 0.0D;
+        rightHeld = shiftRightStartup;
+        return true;
+    }
+
+    public Event onMouseButton(int button, int action, boolean oppositeAvailable) {
+        if (!isVisible()) return Event.idle();
+        if (button == MOUSE_RIGHT) {
+            if (action == MOUSE_PRESS) {
+                if (rightHeld) return new Event(true, false, false, false, false, false);
+                rightHeld = true;
+                if (!isInteractive()) return new Event(true, false, false, false, false, false);
+                if (oppositeAvailable) {
+                    phase = Phase.HAND_SWITCH;
+                    phaseElapsedMs = 0.0D;
+                    hoverElapsedMs = 0.0D;
+                    return new Event(true, false, false, false, true, false);
+                }
+                noticeRemainingMs = NOTICE_DURATION_MS;
+                return new Event(true, false, false, false, false, true);
+            }
+            if (action == MOUSE_RELEASE) {
+                rightHeld = false;
+                return new Event(true, false, false, false, false, false);
+            }
+            return new Event(true, false, false, false, false, false);
+        }
+        if (button == MOUSE_LEFT && action == MOUSE_RELEASE && isInteractive()) {
+            phase = Phase.CONFIRMING;
+            phaseElapsedMs = 0.0D;
+            return new Event(true, false, true, false, false, false);
+        }
+        return new Event(true, false, false, false, false, false);
+    }
+
+    public void beginConfirm() {
+        if (!isInteractive()) return;
+        phase = Phase.CONFIRMING;
+        phaseElapsedMs = 0.0D;
+    }
+
+    public void beginCancel() {
+        if (!isVisible() || isClosing()) return;
+        phase = Phase.CANCELLING;
+        phaseElapsedMs = 0.0D;
+    }
+
+    public void selectionChanged() {
+        hoverElapsedMs = 0.0D;
+    }
+
+    public void beginHandSwitch() {
+        if (!isInteractive()) return;
+        phase = Phase.HAND_SWITCH;
+        phaseElapsedMs = 0.0D;
+        hoverElapsedMs = 0.0D;
+    }
+
+    public void showNoAvailableModeNotice() {
+        if (isVisible()) noticeRemainingMs = NOTICE_DURATION_MS;
+    }
+
+    public void advance(double deltaMs) {
+        if (!isVisible()) return;
+        double delta = Math.max(0.0D, Math.min(250.0D, deltaMs));
+        if (noticeRemainingMs > 0.0D) noticeRemainingMs = Math.max(0.0D, noticeRemainingMs - delta);
+        hoverElapsedMs = Math.min(HOVER_DURATION_MS, hoverElapsedMs + delta);
+        phaseElapsedMs += delta;
+        if (phase == Phase.OPENING && phaseElapsedMs >= OPEN_DURATION_MS) {
+            phase = Phase.OPEN;
+            phaseElapsedMs = 0.0D;
+        } else if (phase == Phase.HAND_SWITCH && phaseElapsedMs >= HAND_SWITCH_DURATION_MS) {
+            phase = Phase.OPEN;
+            phaseElapsedMs = 0.0D;
+        }
+    }
+
+    public double wheelScale() {
+        if (phase == Phase.OPENING) return 0.94D + 0.06D * easeOut(progress(OPEN_DURATION_MS));
+        if (phase == Phase.CANCELLING) return 1.0D - 0.03D * easeOut(progress(CANCEL_DURATION_MS));
+        if (phase == Phase.CONFIRMING) return 1.0D + 0.025D * pulse(progress(CONFIRM_DURATION_MS));
+        return 1.0D;
+    }
+
+    public double overlayOpacity() {
+        if (phase == Phase.OPENING) return easeOut(progress(OPEN_DURATION_MS));
+        if (phase == Phase.CONFIRMING) return 1.0D - progress(CONFIRM_DURATION_MS);
+        if (phase == Phase.CANCELLING) return 1.0D - progress(CANCEL_DURATION_MS);
+        return 1.0D;
+    }
+
+    public double hoverScale() {
+        return 1.0D + 0.03D * easeOut(hoverElapsedMs / HOVER_DURATION_MS);
+    }
+
+    public double handTransitionOpacity() {
+        return phase == Phase.HAND_SWITCH ? easeOut(progress(HAND_SWITCH_DURATION_MS)) : 1.0D;
+    }
+
+    public double handTransitionOffset() {
+        return phase == Phase.HAND_SWITCH ? 4.0D * (1.0D - easeOut(progress(HAND_SWITCH_DURATION_MS))) : 0.0D;
+    }
+
+    public double confirmPulse() {
+        return phase == Phase.CONFIRMING ? pulse(progress(CONFIRM_DURATION_MS)) : 0.0D;
+    }
+
+    public void finishClose() {
+        phase = Phase.CLOSED;
+        phaseElapsedMs = 0.0D;
+        hoverElapsedMs = 0.0D;
+        noticeRemainingMs = 0.0D;
+        rightHeld = false;
+    }
+
+    private double phaseDurationMs() {
+        return phase == Phase.CONFIRMING ? CONFIRM_DURATION_MS : CANCEL_DURATION_MS;
+    }
+
+    private double progress(double durationMs) {
+        return Math.max(0.0D, Math.min(1.0D, phaseElapsedMs / durationMs));
+    }
+
+    private static double easeOut(double value) {
+        double clamped = Math.max(0.0D, Math.min(1.0D, value));
+        return 1.0D - (1.0D - clamped) * (1.0D - clamped);
+    }
+
+    private static double pulse(double value) {
+        double clamped = Math.max(0.0D, Math.min(1.0D, value));
+        return Math.sin(clamped * Math.PI);
+    }
+}
