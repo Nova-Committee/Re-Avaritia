@@ -75,6 +75,27 @@ class ModeWheelMenuTest {
     }
 
     @Test
+    void jumpingStraightFrom64xToTheWindowCenterCannotCommitTheOldHover() {
+        for (int scale : new int[]{1, 2}) {
+            for (boolean byClick : new boolean[]{true, false}) {
+                var menu = open("infinity_clock");
+                assertEquals(PAGE, click(menu, 2));
+                var layout = ModeWheelMath.layout(854 / scale, 480 / scale, menu.size());
+                assertEquals(3, menu.point(381.0 / scale, 320.0 / scale, layout));
+                assertEquals("infinity_clock_64x", menu.entry(menu.selected()).mode());
+                if (byClick) menu.press();
+                assertEquals(-1, menu.point(427.0 / scale, 240.0 / scale, layout));
+                assertEquals(byClick ? PAGE : CANCEL, menu.activate(byClick));
+                if (byClick) {
+                    assertFalse(menu.nested());
+                    point(menu, 1);
+                    assertEquals(NONE, menu.activate(false));
+                }
+            }
+        }
+    }
+
+    @Test
     void noOldHoverOrKeyReleaseCanCommitAfterNavigation() {
         var menu = open("infinity_pickaxe");
         assertEquals(PAGE, click(menu, 1));

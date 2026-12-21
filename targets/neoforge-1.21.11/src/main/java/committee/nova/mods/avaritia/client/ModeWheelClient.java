@@ -148,12 +148,7 @@ public final class ModeWheelClient {
     }
 
     private static void updateSelection(Minecraft minecraft) {
-        int width = minecraft.getWindow().getGuiScaledWidth();
-        int height = minecraft.getWindow().getGuiScaledHeight();
-        ModeWheelMath.Layout layout = ModeWheelMath.layout(width, height, menu.size());
-        double x = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
-        double y = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
-        int nextSelected = menu.point(x, y, layout);
+        int nextSelected = ModeWheelCursor.point(menu, minecraft.getWindow());
         if (nextSelected != selected) INTERACTION.selectionChanged();
         selected = nextSelected;
     }
