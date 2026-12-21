@@ -442,6 +442,11 @@
 
   "key.avaritia.categories": "Avaritia キーバインド",
   "key.avaritia.config": "Avaritia 設定を開く",
+  "gui.avaritia.mode_wheel.main_hand": "メインハンド",
+  "gui.avaritia.mode_wheel.normal": "通常",
+  "gui.avaritia.mode_wheel.off_hand": "オフハンド",
+  "key.avaritia.mode_wheel": "モードホイール",
+  "gui.avaritia.mode_wheel.no_available_mode": "反対の手に使用可能なモードがありません",
   "key.avaritia.filter": "フィルタースクリーンを開く",
   "gui.avaritia.tool_filter.title": "インフィニティツールフィルター",
   "gui.avaritia.tool_filter.add": "追加",

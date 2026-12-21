@@ -62,6 +62,7 @@
     "GameplayEnchantmentTableBlockMixin"
   ],
   "client": [
+    "ModeWheelKeyboardMixin",
     "InfinityChestClickSnapshotMixin",
     "ItemRendererMixin",
     "LocalPlayerMixin",

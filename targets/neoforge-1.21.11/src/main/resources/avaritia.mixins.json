@@ -21,6 +21,7 @@
     "ApplyExhaustionMixin"
   ],
   "client": [
+    "client.ModeWheelKeyboardMixin",
     "client.InfinityChestClickSnapshotMixin",
     "compat.JeiModIdHelperMixin",
     "client.RenderPassMixin",

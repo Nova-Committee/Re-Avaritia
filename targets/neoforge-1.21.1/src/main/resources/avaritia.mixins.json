@@ -23,6 +23,7 @@
     "accessor.MappedRegistryAccessor"
   ],
   "client": [
+    "ModeWheelKeyboardMixin",
     "InfinityChestClickSnapshotMixin",
     "ItemRendererMixin",
     "LocalPlayerMixin",

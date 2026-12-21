@@ -50,6 +50,7 @@ public class AvaritiaLanguageProvider implements DataProvider {
         addInfinityBucketTranslations(language, locale);
         addPortableUiTranslations(language, locale);
         TierFeedTranslations.addTo(language, locale);
+        ModeWheelTranslations.addTo(language, locale);
         return language;
     }
 

@@ -25,6 +25,7 @@
     "ServerPlayerGameModeAccessor"
   ],
   "client": [
+    "ModeWheelKeyboardMixin",
     "InfinityChestClickSnapshotMixin",
     "ClientHorseArmorAccessor",
     "ClientHorseArmorValueMixin",

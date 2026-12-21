@@ -1,4 +1,9 @@
 {
+  "gui.avaritia.mode_wheel.normal": "通常",
+  "gui.avaritia.mode_wheel.off_hand": "オフハンド",
+  "key.avaritia.mode_wheel": "モードホイール",
+  "gui.avaritia.mode_wheel.no_available_mode": "反対の手に使用可能なモードがありません",
+  "gui.avaritia.mode_wheel.main_hand": "メインハンド",
   "gui.avaritia.tesseract.channel.create": "チャンネルを作成",
   "gui.avaritia.tesseract.channel.default": "既定のチャンネル",
   "gui.avaritia.tesseract.channel.rename": "チャンネル名を変更",

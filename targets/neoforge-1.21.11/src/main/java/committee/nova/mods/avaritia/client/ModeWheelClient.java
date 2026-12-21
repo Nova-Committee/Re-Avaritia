@@ -41,8 +41,6 @@ public final class ModeWheelClient {
 
     public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYSYM, InputConstants.KEY_G, AvaritiaClient.KEY_CATEGORY);
 
-    private static boolean open;
-    private static boolean wasDown;
     private static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
     private static long lastFrameNanos;
     private static InteractionHand hand = InteractionHand.MAIN_HAND;
@@ -54,24 +52,26 @@ public final class ModeWheelClient {
     }
 
     public static void tick(Minecraft minecraft) {
-        boolean down = KEY.isDown();
-        if (!down && wasDown && open) confirm(minecraft);
-        else if (down && !wasDown && !INTERACTION.isVisible()) open(minecraft, false);
-        wasDown = down;
+        boolean inGame = inGame(minecraft);
+        boolean valid = inGame && (!INTERACTION.isInteractive() || sameItem(minecraft));
+        ModeWheelInteraction.KeyAction action = INTERACTION.sampleKey(KEY.isDown(), valid);
+        if (INTERACTION.isFinished() || (!inGame && INTERACTION.isVisible())) finishClose(minecraft);
+        if (action == ModeWheelInteraction.KeyAction.OPEN) open(minecraft, false);
+        else if (action == ModeWheelInteraction.KeyAction.CONFIRM) confirm(minecraft);
+        else if (INTERACTION.isInteractive()) updateSelection(minecraft);
+    }
 
-        if (INTERACTION.isFinished()) finishClose(minecraft);
-        if (!open) return;
-        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null || !minecraft.isWindowActive() || escapeDown(minecraft)) {
-            cancel(minecraft);
-            return;
-        }
-        ItemStack stack = minecraft.player.getItemInHand(hand);
-        String current = itemId(stack);
-        if (stack.isEmpty() || !current.equals(itemId) || ModeWheelCatalog.item(current).isEmpty()) {
-            cancel(minecraft);
-            return;
-        }
-        updateSelection(minecraft);
+    public static boolean onEscape() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.screen == null && INTERACTION.onEscape();
+    }
+
+    private static boolean inGame(Minecraft minecraft) {
+        return minecraft.player != null && minecraft.level != null && minecraft.screen == null && minecraft.isWindowActive();
+    }
+
+    private static boolean sameItem(Minecraft minecraft) {
+        return itemId.equals(itemId(minecraft.player.getItemInHand(hand)));
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -103,7 +103,7 @@ public final class ModeWheelClient {
             Entry entry = entries.get(i);
             ItemStack modeIcon = modeIcon(stack, entry);
             renderItemScaled(graphics, modeIcon, x, iconCenterY, layout.iconScale() * (i == selected ? INTERACTION.hoverScale() : 1.0D));
-            Component modeLabel = label(entry.mode());
+            Component modeLabel = ModeWheelLabels.label(entry.mode());
             double labelScale = fitTextScale(minecraft, modeLabel, layout.textScale(), layout.nodeRadius() * 0.76D);
             drawCenteredScaled(graphics, minecraft, modeLabel, x, y + (int) Math.round(2.0D * layout.textScale()),
                     animatedColor(i == selected ? HOVER_LABEL_COLOR : LABEL_COLOR), labelScale);
@@ -123,6 +123,7 @@ public final class ModeWheelClient {
                     HOVER_TEXT_COLOR, fitTextScale(minecraft, notice, layout.textScale(), layout.backdropRadius() * 1.8D));
         }
     }
+
     public static boolean onScroll(double amount) {
         if (!INTERACTION.isVisible() || amount == 0.0D) return false;
         if (!INTERACTION.isInteractive()) return true;
@@ -137,7 +138,8 @@ public final class ModeWheelClient {
         return true;
     }
 
-    public static boolean onMouseButton(int button, int action) {
+    public static boolean onMouseButton(int rawButton, int action) {
+        int button = ModeWheelInteraction.mouseButton(rawButton, InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOUSE_BUTTON_RIGHT);
         Minecraft minecraft = Minecraft.getInstance();
         if (!INTERACTION.isVisible()) {
             if (button == ModeWheelInteraction.MOUSE_RIGHT && action == ModeWheelInteraction.MOUSE_PRESS && isShiftDown(minecraft)) {
@@ -160,10 +162,9 @@ public final class ModeWheelClient {
     }
 
     private static boolean open(Minecraft minecraft, boolean shiftRightStartup) {
-        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null || INTERACTION.isVisible()) return false;
+        if (!inGame(minecraft) || INTERACTION.isVisible()) return false;
         if (!selectHand(minecraft, InteractionHand.MAIN_HAND) && !selectHand(minecraft, InteractionHand.OFF_HAND)) return false;
         if (!INTERACTION.beginOpen(true, shiftRightStartup)) return false;
-        open = true;
         lastFrameNanos = System.nanoTime();
         minecraft.mouseHandler.releaseMouse();
         updateSelection(minecraft);
@@ -196,25 +197,26 @@ public final class ModeWheelClient {
         if (nextSelected != selected) INTERACTION.selectionChanged();
         selected = nextSelected;
     }
-    private static void confirm(Minecraft minecraft) {
-        if (selected >= 0 && selected < entries.size() && minecraft.player != null) {
-            Entry entry = entries.get(selected);
-            CompoundTag tag = new CompoundTag();
-            tag.putString("type", "mode_wheel_select");
-            tag.putInt("hand", hand == InteractionHand.MAIN_HAND ? 0 : 1);
-            tag.putString("item", itemId);
-            tag.putString("group", entry.group());
-            tag.putString("mode", entry.mode());
-            NetworkHandler.sendNbtDataToServer(tag);
-        }
-        open = false;
-        INTERACTION.beginConfirm();
-    }
 
-    private static void cancel(Minecraft minecraft) {
-        if (!open) return;
-        open = false;
-        INTERACTION.beginCancel();
+    private static void confirm(Minecraft minecraft) {
+        if (!INTERACTION.isInteractive() || !inGame(minecraft) || !sameItem(minecraft)) {
+            INTERACTION.beginCancel();
+            return;
+        }
+        updateSelection(minecraft);
+        if (selected < 0 || selected >= entries.size()) {
+            INTERACTION.beginCancel();
+            return;
+        }
+        Entry entry = entries.get(selected);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("type", "mode_wheel_select");
+        tag.putInt("hand", hand == InteractionHand.MAIN_HAND ? 0 : 1);
+        tag.putString("item", itemId);
+        tag.putString("group", entry.group());
+        tag.putString("mode", entry.mode());
+        NetworkHandler.sendNbtDataToServer(tag);
+        INTERACTION.beginConfirm();
     }
 
     private static void finishClose(Minecraft minecraft) {
@@ -223,7 +225,7 @@ public final class ModeWheelClient {
         entries = List.of();
         itemId = "";
         lastFrameNanos = 0L;
-        if (!minecraft.mouseHandler.isMouseGrabbed()) minecraft.mouseHandler.grabMouse();
+        if (inGame(minecraft) && !minecraft.mouseHandler.isMouseGrabbed()) minecraft.mouseHandler.grabMouse();
     }
 
     private static void applyWheelTransform(GuiGraphics graphics, int cx, int cy, double scale) {
@@ -239,7 +241,8 @@ public final class ModeWheelClient {
 
     private static void drawHandBadge(GuiGraphics graphics, Minecraft minecraft, ItemStack stack,
                                       ModeWheelMath.Layout layout, int cx, int cy) {
-        Component handName = Component.literal(hand == InteractionHand.MAIN_HAND ? "主手" : "副手");
+        Component handName = Component.translatable(hand == InteractionHand.MAIN_HAND
+                ? "gui.avaritia.mode_wheel.main_hand" : "gui.avaritia.mode_wheel.off_hand");
         Component itemName = stack.getHoverName();
         int width = minecraft.getWindow().getGuiScaledWidth();
         int badgeY = cy - (int) Math.round(layout.backdropRadius()) - 16;
@@ -387,8 +390,7 @@ public final class ModeWheelClient {
 
     private static void drawCenteredScaled(GuiGraphics graphics, Minecraft minecraft, Component text, int x, int y,
                                            int color, double scale, double maxWidth) {
-        double textWidth = Math.max(1.0D, minecraft.font.width(text));
-        double renderScale = Math.max(0.55D, Math.min(scale, maxWidth / textWidth));
+        double renderScale = fitTextScale(minecraft, text, scale, maxWidth);
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) x, (float) y);
         graphics.pose().scale((float) renderScale, (float) renderScale);
@@ -397,7 +399,7 @@ public final class ModeWheelClient {
     }
 
     private static double fitTextScale(Minecraft minecraft, Component text, double scale, double maxWidth) {
-        return Math.max(0.55D, Math.min(scale, maxWidth / Math.max(1.0D, minecraft.font.width(text))));
+        return ModeWheelMath.fitTextScale(minecraft.font.width(text), scale, maxWidth);
     }
 
 
@@ -416,10 +418,6 @@ public final class ModeWheelClient {
         return -1;
     }
 
-    private static boolean escapeDown(Minecraft minecraft) {
-        return InputConstants.isKeyDown(minecraft.getWindow(), 256);
-    }
-
     private static boolean isShiftDown(Minecraft minecraft) {
         return InputConstants.isKeyDown(minecraft.getWindow(), InputConstants.KEY_LSHIFT)
                 || InputConstants.isKeyDown(minecraft.getWindow(), InputConstants.KEY_RSHIFT);
@@ -435,9 +433,5 @@ public final class ModeWheelClient {
 
     private static String itemId(ItemStack stack) {
         return stack.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-    }
-
-    private static Component label(String mode) {
-        return Component.translatable("tooltip.avaritia.tool." + mode);
     }
 }

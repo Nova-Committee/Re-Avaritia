@@ -8,6 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModeWheelInteractionTest {
     @Test
+    void glfwAndSdlButtonsHaveTheSameMeaning() {
+        for (int[] pair : new int[][]{{0, 1}, {1, 3}}) {
+            assertEquals(ModeWheelInteraction.MOUSE_LEFT, ModeWheelInteraction.mouseButton(pair[0], pair[0], pair[1]));
+            assertEquals(ModeWheelInteraction.MOUSE_RIGHT, ModeWheelInteraction.mouseButton(pair[1], pair[0], pair[1]));
+            assertEquals(-1, ModeWheelInteraction.mouseButton(2, pair[0], pair[1]));
+        }
+    }
+
+    @Test
     void shiftRightStartupConsumesOnlyTheOpeningPress() {
         ModeWheelInteraction wheel = new ModeWheelInteraction();
 
@@ -46,6 +55,61 @@ class ModeWheelInteractionTest {
                 ModeWheelInteraction.MOUSE_PRESS, true);
         assertTrue(second.consumed());
         assertTrue(second.switchHand());
+    }
+
+    @Test
+    void escapeBetweenTicksCancelsBeforeReleaseAndConsumesNoNormalMenuKey() {
+        ModeWheelInteraction wheel = new ModeWheelInteraction();
+        assertFalse(wheel.onEscape());
+        assertEquals(ModeWheelInteraction.KeyAction.OPEN, wheel.sampleKey(true, true));
+        assertTrue(wheel.beginOpen(true, false));
+        wheel.advance(110);
+        assertTrue(wheel.onEscape());
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(false, true));
+        assertEquals(ModeWheelInteraction.Phase.CANCELLING, wheel.phase());
+        assertFalse(wheel.onMouseButton(ModeWheelInteraction.MOUSE_LEFT, ModeWheelInteraction.MOUSE_RELEASE, true).confirm());
+        wheel.advance(100);
+        assertTrue(wheel.isFinished());
+        wheel.finishClose();
+        assertFalse(wheel.onEscape());
+        assertEquals(ModeWheelInteraction.KeyAction.OPEN, wheel.sampleKey(true, true));
+        assertTrue(wheel.beginOpen(true, false));
+        assertEquals(ModeWheelInteraction.KeyAction.CONFIRM, wheel.sampleKey(false, true));
+    }
+
+    @Test
+    void holdingTheOpeningKeyThroughEscapeAndFadeCannotReopenOrConfirm() {
+        ModeWheelInteraction wheel = new ModeWheelInteraction();
+        wheel.sampleKey(true, true);
+        wheel.beginOpen(true, false);
+        wheel.beginHandSwitch();
+        assertTrue(wheel.onEscape());
+        wheel.advance(100);
+        wheel.finishClose();
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(true, true));
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(false, true));
+        assertEquals(ModeWheelInteraction.KeyAction.OPEN, wheel.sampleKey(true, true));
+    }
+
+    @Test
+    void losingContextWinsOverReleaseOnTheSameTick() {
+        ModeWheelInteraction wheel = new ModeWheelInteraction();
+        wheel.sampleKey(true, true);
+        wheel.beginOpen(true, false);
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(false, false));
+        assertEquals(ModeWheelInteraction.Phase.CANCELLING, wheel.phase());
+        assertFalse(wheel.onMouseButton(ModeWheelInteraction.MOUSE_RIGHT, ModeWheelInteraction.MOUSE_PRESS, true).switchHand());
+    }
+
+    @Test
+    void leftReleaseStillAllowsCentreHitToCancel() {
+        ModeWheelInteraction wheel = new ModeWheelInteraction();
+        wheel.sampleKey(true, true);
+        wheel.beginOpen(true, false);
+        assertTrue(wheel.onMouseButton(ModeWheelInteraction.MOUSE_LEFT, ModeWheelInteraction.MOUSE_RELEASE, true).confirm());
+        wheel.beginCancel();
+        assertEquals(ModeWheelInteraction.Phase.CANCELLING, wheel.phase());
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(false, true));
     }
 
     @Test

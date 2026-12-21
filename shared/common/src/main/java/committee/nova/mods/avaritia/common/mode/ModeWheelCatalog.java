@@ -112,8 +112,7 @@ public final class ModeWheelCatalog {
                 "infinity_umbrella_rain", "infinity_umbrella_storm");
         addFallback(result, "infinity_trident", "infinity_trident_loyalty", "minecraft:trident");
         addFallback(result, "infinity_trident", "infinity_trident_riptide", "minecraft:water_bucket");
-        addState(result, "infinity_spear", "infinity_spear_normal");
-        addFallback(result, "infinity_spear", "infinity_spear_lunge", "minecraft:spectral_arrow");
+        addState(result, "infinity_spear", "infinity_spear_normal", "infinity_spear_lunge");
         addFallback(result, "infinity_spear", "infinity_spear_long_range", "minecraft:crossbow");
         addState(result, "crystal_spear", "crystal_spear_normal");
         addFallback(result, "crystal_spear", "crystal_shatter", "minecraft:amethyst_shard");
@@ -122,8 +121,7 @@ public final class ModeWheelCatalog {
         addFallback(result, "blaze_spear", "blaze_spear_blast", "minecraft:fire_charge");
         addState(result, "infinity_crossbow", "infinity_crossbow_normal");
         addFallback(result, "infinity_crossbow", "infinity_crossbow_multi", "minecraft:arrow");
-        addState(result, "infinity_bow", "infinity_bow_normal");
-        addFallback(result, "infinity_bow", "infinity_bow_tracer", "minecraft:target");
+        addState(result, "infinity_bow", "infinity_bow_normal", "infinity_bow_tracer");
         addState(result, "infinity_pickaxe", "infinity_pickaxe_normal", "infinity_pickaxe_hammer");
         addFallback(result, "infinity_pickaxe", "infinity_pickaxe_fortune", "minecraft:diamond");
         addFallback(result, "infinity_pickaxe", "infinity_pickaxe_silk_touch", "minecraft:glass");

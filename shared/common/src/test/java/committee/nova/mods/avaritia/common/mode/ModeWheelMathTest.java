@@ -56,6 +56,19 @@ class ModeWheelMathTest {
     }
 
     @Test
+    void longLabelsRespectTheWidthBudgetEvenAtSmallHudSizes() {
+        for (int height : new int[]{240, 480, 720}) {
+            var layout = ModeWheelMath.layout(854, height, 8);
+            double width = layout.nodeRadius() * 0.76D;
+            for (double textWidth : new double[]{20, 90, 300}) {
+                double scale = ModeWheelMath.fitTextScale(textWidth, layout.textScale(), width);
+                assertTrue(scale > 0 && scale <= layout.textScale());
+                assertTrue(scale * textWidth <= width + 0.0001);
+            }
+        }
+    }
+
+    @Test
     void catalogueKeepsPickaxeGroupsIndependent() {
         ModeWheelCatalog.ItemSpec pickaxe = ModeWheelCatalog.item("infinity_pickaxe").orElseThrow();
         assertEquals(2, pickaxe.groups().size());
@@ -74,6 +87,8 @@ class ModeWheelMathTest {
             }
         }
         assertTrue(ModeWheelCatalog.icon("infinity_shield", "infinity_shield_defending").itemState());
+        assertTrue(ModeWheelCatalog.icon("infinity_bow", "infinity_bow_tracer").itemState());
+        assertTrue(ModeWheelCatalog.icon("infinity_spear", "infinity_spear_lunge").itemState());
         assertEquals("minecraft:fire_charge",
                 ModeWheelCatalog.icon("blaze_sword", "fire_ball").fallbackItemId());
         assertEquals("minecraft:repeater",

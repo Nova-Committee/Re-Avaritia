@@ -28,6 +28,13 @@ public final class ModeWheelInteraction {
     public static final int MOUSE_LEFT = 0;
     public static final int MOUSE_RIGHT = 1;
 
+    /** GLFW numbers the left/right buttons 0/1, SDL uses 1/3. Other buttons remain consumed while visible. */
+    public static int mouseButton(int button, int left, int right) {
+        if (button == left) return MOUSE_LEFT;
+        if (button == right) return MOUSE_RIGHT;
+        return -1;
+    }
+
     private static final double OPEN_DURATION_MS = 100.0D;
     private static final double HAND_SWITCH_DURATION_MS = 120.0D;
     private static final double CONFIRM_DURATION_MS = 110.0D;
@@ -40,6 +47,28 @@ public final class ModeWheelInteraction {
     private double hoverElapsedMs;
     private double noticeRemainingMs;
     private boolean rightHeld;
+    // Preserve this edge across the closing animation until the opening key is actually released.
+    private boolean keyHeld;
+
+    public enum KeyAction { NONE, OPEN, CONFIRM }
+
+    public KeyAction sampleKey(boolean down, boolean validContext) {
+        boolean previous = keyHeld;
+        keyHeld = down;
+        if (!validContext) {
+            beginCancel();
+            return KeyAction.NONE;
+        }
+        if (down && !previous && !isVisible()) return KeyAction.OPEN;
+        if (!down && previous && isInteractive()) return KeyAction.CONFIRM;
+        return KeyAction.NONE;
+    }
+
+    public boolean onEscape() {
+        if (!isVisible()) return false;
+        beginCancel();
+        return true;
+    }
 
     public Phase phase() {
         return phase;
@@ -98,8 +127,7 @@ public final class ModeWheelInteraction {
             return new Event(true, false, false, false, false, false);
         }
         if (button == MOUSE_LEFT && action == MOUSE_RELEASE && isInteractive()) {
-            phase = Phase.CONFIRMING;
-            phaseElapsedMs = 0.0D;
+            // The client rechecks the hit and context before committing or cancelling.
             return new Event(true, false, true, false, false, false);
         }
         return new Event(true, false, false, false, false, false);

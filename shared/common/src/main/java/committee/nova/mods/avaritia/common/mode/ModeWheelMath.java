@@ -41,6 +41,11 @@ public final class ModeWheelMath {
                 iconScale, textScale, backdropRadius, hubRadius, hubInnerRadius, cellSize);
     }
 
+    /** A minimum font scale must never force a label outside its available width. */
+    public static double fitTextScale(double textWidth, double scale, double maxWidth) {
+        return Math.min(scale, maxWidth / Math.max(1.0D, textWidth));
+    }
+
     private static double clamp(double value, double minimum, double maximum) {
         return Math.max(minimum, Math.min(maximum, value));
     }
