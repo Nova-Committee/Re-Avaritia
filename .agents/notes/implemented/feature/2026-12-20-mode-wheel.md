@@ -45,3 +45,11 @@ NeoForge 1.21.1 继续直接改写 `CUSTOM_DATA` 子标签可以保持旧实现�
 本次交付增加了 HUD 和网络选择路径，后续维护需要继续保持取消路径的状态清理，并在新增模式物品时同步目录、白名单和真实注册表判断。真实图形证据使用 Xvfb 软件渲染，不能替代硬件 GPU。当前动态配色和尺寸的实机回归只覆盖 854×480、GUI scale 1，Calcite 夹具未切换第二 GUI scale 或逻辑窗口尺寸。四版场景尚未覆盖弩装填、晶矛剩余突刺、无尽钟倍率、无尽镐双状态、窗口失焦、Esc、物品变化取消、角色互换、跨维度、物理键鼠以及 NeoForge 1.21.1 和 Forge 1.20.1 的重进世界冷重连。
 
 最终构建散列和实机报告位于 `.dsh/evidence/mode-wheel-20261220/final-artifacts.sha256` 与 `.dsh/evidence/mode-wheel-20261220/README.md`。动态缩放实机报告位于 `.dsh/evidence/mode-wheel-scale-active-20261220/README.md`，计算和证据边界位于 `.dsh/evidence/mode-wheel-scale-20261220/README.md`。
+
+## 逐模式图标映射
+
+轮盘目录中的每个模式都在 `ModeWheelCatalog.IconSpec` 中声明图标来源。存在实际状态模型的物品使用复制当前 `ItemStack` 后清空本物品目录中的模式布尔值，再只激活目标模式，由注册的 ItemProperty 或数据组件模型选择状态模型。没有专用模型的模式使用显式语义回退物品，例如追踪使用靶、突刺使用光谱箭、晶体效果使用紫水晶碎片、熔炼使用熔炉、火焰效果使用火焰弹、倍率使用时钟/中继器/比较器/靶/下界之星/信标。目录初始化会遍历全部模式并拒绝缺失映射，测试同时验证状态来源和代表性回退。
+
+换手时客户端重新读取目标手的物品 ID和目录，`modeIcon` 以目标手物品为源生成图标，未修改真实手持物品或服务端状态。现代 NeoForge/Fabric 目标使用 `CUSTOM_DATA`，1.20.1 目标使用旧标签路径，1.21.11、26.1.2、26.3 和 Fabric 26.3/26.4 使用 `Identifier` 注册表 API，1.21.1 使用兼容的 `ResourceLocation` API。
+
+七目标 `compileJava`、独立 `fabric-1.20.1` `compileJava` 以及 NeoForge 1.21.1 的 `ModeWheelMathTest` 和 `ModeWheelInteractionTest` 已通过。图标映射尚未在真实双客户端画面中单独覆盖每种物品，已有 NeoForge 1.21.1 轮盘和换手回归仍需使用包含本改动的最新 JAR 重跑。

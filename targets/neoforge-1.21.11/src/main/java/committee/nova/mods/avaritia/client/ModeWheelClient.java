@@ -100,8 +100,10 @@ public final class ModeWheelClient {
             int x = cx + (int) Math.round(Math.cos(angle) * layout.nodeRadius());
             int y = cy + (int) Math.round(Math.sin(angle) * layout.nodeRadius());
             int iconCenterY = y - Math.max(6, (int) Math.round(15.0D * layout.iconScale()));
-            renderItemScaled(graphics, stack, x, iconCenterY, layout.iconScale() * (i == selected ? INTERACTION.hoverScale() : 1.0D));
-            Component modeLabel = label(entries.get(i).mode());
+            Entry entry = entries.get(i);
+            ItemStack modeIcon = modeIcon(stack, entry);
+            renderItemScaled(graphics, modeIcon, x, iconCenterY, layout.iconScale() * (i == selected ? INTERACTION.hoverScale() : 1.0D));
+            Component modeLabel = label(entry.mode());
             double labelScale = fitTextScale(minecraft, modeLabel, layout.textScale(), layout.nodeRadius() * 0.76D);
             drawCenteredScaled(graphics, minecraft, modeLabel, x, y + (int) Math.round(2.0D * layout.textScale()),
                     animatedColor(i == selected ? HOVER_LABEL_COLOR : LABEL_COLOR), labelScale);
@@ -347,6 +349,27 @@ public final class ModeWheelClient {
         drawDisk(graphics, x, y, radius, animatedColor(0xFF080510), layout.cellSize());
         drawCenteredScaled(graphics, minecraft, Component.literal("✓"), x, y - Math.max(3, radius), animatedColor(CURRENT_TEXT_COLOR),
                 layout.textScale(), radius * 1.8D);
+    }
+
+    private static ItemStack modeIcon(ItemStack source, Entry entry) {
+        ModeWheelCatalog.IconSpec spec = ModeWheelCatalog.icon(itemId, entry.mode());
+        if (!spec.itemState()) return fallbackIcon(source, spec.fallbackItemId());
+        ItemStack icon = source.copy();
+        CompoundTag root = icon.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag mode = root.getCompoundOrEmpty("mode");
+        for (String modeId : ModeWheelCatalog.item(itemId).orElseThrow().modes()) mode.putBoolean(modeId, false);
+        mode.putBoolean(entry.mode(), true);
+        root.put("mode", mode);
+        icon.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+        return icon;
+    }
+
+    private static ItemStack fallbackIcon(ItemStack source, String fallbackItemId) {
+        net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(fallbackItemId);
+        net.minecraft.world.item.Item item = id == null
+                ? null
+                : BuiltInRegistries.ITEM.getOptional(id).orElse(net.minecraft.world.item.Items.AIR);
+        return item == null || item == net.minecraft.world.item.Items.AIR ? source.copy() : new ItemStack(item);
     }
 
     private static void renderItemScaled(GuiGraphics graphics, ItemStack stack, int x, int y, double scale) {

@@ -64,4 +64,19 @@ class ModeWheelMathTest {
         assertEquals(true, pickaxe.contains("mining", "infinity_pickaxe_hammer"));
         assertEquals(false, pickaxe.contains("mining", "infinity_pickaxe_silk_touch"));
     }
+
+    @Test
+    void everyModeHasAnExplicitStateOrSemanticFallbackIcon() {
+        for (ModeWheelCatalog.ItemSpec item : ModeWheelCatalog.items().values()) {
+            for (String mode : item.modes()) {
+                ModeWheelCatalog.IconSpec icon = ModeWheelCatalog.icon(item.itemId(), mode);
+                if (!icon.itemState()) assertTrue(!icon.fallbackItemId().isBlank());
+            }
+        }
+        assertTrue(ModeWheelCatalog.icon("infinity_shield", "infinity_shield_defending").itemState());
+        assertEquals("minecraft:fire_charge",
+                ModeWheelCatalog.icon("blaze_sword", "fire_ball").fallbackItemId());
+        assertEquals("minecraft:repeater",
+                ModeWheelCatalog.icon("infinity_clock", "infinity_clock_4x").fallbackItemId());
+    }
 }

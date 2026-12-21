@@ -32,9 +32,25 @@ public final class ModeWheelCatalog {
         public boolean contains(String group, String mode) {
             return group(group).map(value -> value.contains(mode)).orElse(false);
         }
+
+        public List<String> modes() {
+            return groups.stream().flatMap(group -> group.modes().stream()).toList();
+        }
+    }
+
+    /** The wheel icon either drives the real item model with a synthetic mode or uses an explicit semantic fallback item. */
+    public record IconSpec(boolean itemState, String fallbackItemId) {
+        public static IconSpec state() {
+            return new IconSpec(true, "");
+        }
+
+        public static IconSpec fallback(String itemId) {
+            return new IconSpec(false, itemId);
+        }
     }
 
     private static final Map<String, ItemSpec> ITEMS = createItems();
+    private static final Map<String, IconSpec> ICONS = createIcons(ITEMS);
 
     private ModeWheelCatalog() {
     }
@@ -45,6 +61,14 @@ public final class ModeWheelCatalog {
 
     public static Map<String, ItemSpec> items() {
         return ITEMS;
+    }
+
+    public static IconSpec icon(String itemId, String mode) {
+        IconSpec spec = ICONS.get(itemId + ":" + mode);
+        if (spec == null) {
+            throw new IllegalArgumentException("Missing mode-wheel icon mapping for " + itemId + ":" + mode);
+        }
+        return spec;
     }
 
     private static Map<String, ItemSpec> createItems() {
@@ -77,6 +101,80 @@ public final class ModeWheelCatalog {
                 group("clock", "infinity_clock_normal", "infinity_clock_up"),
                 group("speed", "infinity_clock_1x", "infinity_clock_4x", "infinity_clock_16x", "infinity_clock_64x", "infinity_clock_256x", "infinity_clock_512x"));
         return Map.copyOf(result);
+    }
+
+    private static Map<String, IconSpec> createIcons(Map<String, ItemSpec> items) {
+        Map<String, IconSpec> result = new LinkedHashMap<>();
+
+        addState(result, "infinity_shield", "infinity_shield_normal", "infinity_shield_defending",
+                "infinity_shield_definite_defending", "infinity_shield_float");
+        addState(result, "infinity_umbrella", "infinity_umbrella_normal", "infinity_umbrella_sun",
+                "infinity_umbrella_rain", "infinity_umbrella_storm");
+        addFallback(result, "infinity_trident", "infinity_trident_loyalty", "minecraft:trident");
+        addFallback(result, "infinity_trident", "infinity_trident_riptide", "minecraft:water_bucket");
+        addState(result, "infinity_spear", "infinity_spear_normal");
+        addFallback(result, "infinity_spear", "infinity_spear_lunge", "minecraft:spectral_arrow");
+        addFallback(result, "infinity_spear", "infinity_spear_long_range", "minecraft:crossbow");
+        addState(result, "crystal_spear", "crystal_spear_normal");
+        addFallback(result, "crystal_spear", "crystal_shatter", "minecraft:amethyst_shard");
+        addFallback(result, "crystal_spear", "crystal_spear_sevenfold", "minecraft:firework_rocket");
+        addState(result, "blaze_spear", "blaze_spear_normal");
+        addFallback(result, "blaze_spear", "blaze_spear_blast", "minecraft:fire_charge");
+        addState(result, "infinity_crossbow", "infinity_crossbow_normal");
+        addFallback(result, "infinity_crossbow", "infinity_crossbow_multi", "minecraft:arrow");
+        addState(result, "infinity_bow", "infinity_bow_normal");
+        addFallback(result, "infinity_bow", "infinity_bow_tracer", "minecraft:target");
+        addState(result, "infinity_pickaxe", "infinity_pickaxe_normal", "infinity_pickaxe_hammer");
+        addFallback(result, "infinity_pickaxe", "infinity_pickaxe_fortune", "minecraft:diamond");
+        addFallback(result, "infinity_pickaxe", "infinity_pickaxe_silk_touch", "minecraft:glass");
+        addFallback(result, "crystal_pickaxe", "crystal_pickaxe_fortune", "minecraft:diamond");
+        addFallback(result, "crystal_pickaxe", "crystal_pickaxe_silk_touch", "minecraft:glass");
+        addState(result, "infinity_shovel", "infinity_shovel_normal", "infinity_shovel_destroyer");
+        addState(result, "infinity_hoe", "infinity_hoe_normal");
+        addFallback(result, "infinity_hoe", "infinity_hoe_sow", "minecraft:wheat");
+        addState(result, "infinity_axe", "infinity_axe_normal");
+        addFallback(result, "infinity_axe", "infinity_axe_range", "minecraft:oak_log");
+        addState(result, "infinity_sword", "infinity_sword_normal", "infinity_sword_kill");
+        addState(result, "blaze_sword", "blaze_sword_normal");
+        addFallback(result, "blaze_sword", "fire_ball", "minecraft:fire_charge");
+        addState(result, "blaze_pickaxe", "blaze_pickaxe_normal");
+        addFallback(result, "blaze_pickaxe", "smelt", "minecraft:furnace");
+        addState(result, "blaze_shovel", "blaze_shovel_normal");
+        addFallback(result, "blaze_shovel", "blaze_shovel_trans", "minecraft:lava_bucket");
+        addState(result, "blaze_axe", "blaze_axe_normal");
+        addFallback(result, "blaze_axe", "smelt", "minecraft:furnace");
+        addState(result, "blaze_hoe", "blaze_hoe_normal");
+        addFallback(result, "blaze_hoe", "smelt", "minecraft:furnace");
+        addState(result, "blaze_bow", "blaze_bow_normal");
+        addFallback(result, "blaze_bow", "blaze_bow_burning", "minecraft:fire_charge");
+        addState(result, "crystal_sword", "crystal_sword_normal");
+        addFallback(result, "crystal_sword", "blade_slash", "minecraft:amethyst_shard");
+        addState(result, "crystal_bow", "crystal_bow_normal");
+        addFallback(result, "crystal_bow", "blade_slash", "minecraft:amethyst_shard");
+        addState(result, "infinity_clock", "infinity_clock_normal", "infinity_clock_up");
+        addFallback(result, "infinity_clock", "infinity_clock_1x", "minecraft:clock");
+        addFallback(result, "infinity_clock", "infinity_clock_4x", "minecraft:repeater");
+        addFallback(result, "infinity_clock", "infinity_clock_16x", "minecraft:comparator");
+        addFallback(result, "infinity_clock", "infinity_clock_64x", "minecraft:target");
+        addFallback(result, "infinity_clock", "infinity_clock_256x", "minecraft:nether_star");
+        addFallback(result, "infinity_clock", "infinity_clock_512x", "minecraft:beacon");
+
+        for (ItemSpec spec : items.values()) {
+            for (String mode : spec.modes()) {
+                if (!result.containsKey(spec.itemId() + ":" + mode)) {
+                    throw new IllegalStateException("Missing mode-wheel icon mapping for " + spec.itemId() + ":" + mode);
+                }
+            }
+        }
+        return Map.copyOf(result);
+    }
+
+    private static void addState(Map<String, IconSpec> icons, String itemId, String... modes) {
+        for (String mode : modes) icons.put(itemId + ":" + mode, IconSpec.state());
+    }
+
+    private static void addFallback(Map<String, IconSpec> icons, String itemId, String mode, String fallbackItemId) {
+        icons.put(itemId + ":" + mode, IconSpec.fallback(fallbackItemId));
     }
 
     private static ModeGroup group(String id, String... modes) {
