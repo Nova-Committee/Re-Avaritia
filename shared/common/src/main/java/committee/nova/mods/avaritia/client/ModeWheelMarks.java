@@ -4,7 +4,12 @@ package committee.nova.mods.avaritia.client;
 final class ModeWheelMarks {
     private ModeWheelMarks() { }
 
-    static void center(ModeWheelSurface.Fill fill, int x, int y, double radius, boolean back, int color) {
+    @FunctionalInterface
+    interface Fill {
+        void fill(int left, int top, int right, int bottom, int color);
+    }
+
+    static void center(Fill fill, int x, int y, double radius, boolean back, int color) {
         int size = Math.max(5, (int) Math.round(radius * 0.38));
         int stroke = Math.max(2, size / 4);
         if (back) {
@@ -23,7 +28,7 @@ final class ModeWheelMarks {
         }
     }
 
-    static void check(ModeWheelSurface.Fill fill, int x, int y, int r, int background, int color) {
+    static void check(Fill fill, int x, int y, int r, int background, int color) {
         for (int row = -r; row < r; row++) {
             int half = (int) Math.round(Math.sqrt(r * r - (row + 0.5) * (row + 0.5)));
             fill.fill(x - half, y + row, x + half, y + row + 1, background);
@@ -34,7 +39,7 @@ final class ModeWheelMarks {
         line(fill, x - 1, y + arm - 1, x + arm, y - arm + 1, stroke, color);
     }
 
-    private static void line(ModeWheelSurface.Fill fill, int x, int y, int endX, int endY, int stroke, int color) {
+    private static void line(Fill fill, int x, int y, int endX, int endY, int stroke, int color) {
         int steps = Math.max(Math.abs(endX - x), Math.abs(endY - y));
         for (int i = 0; i <= steps; i++) {
             int left = x + (int) Math.round((endX - x) * (double) i / steps) - stroke / 2;

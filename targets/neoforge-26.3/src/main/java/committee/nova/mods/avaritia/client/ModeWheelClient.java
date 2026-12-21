@@ -15,7 +15,6 @@ import net.minecraft.world.item.ItemStack;
 /** HUD-only radial mode wheel shared by Fabric 26.3 and 26.4. */
 public final class ModeWheelClient {
     private static final int OVERLAY_COLOR = 0x5202050C;
-    private static final ModeWheelSurface SURFACE = new ModeWheelSurface();
     public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, AvaritiaClient.KEY_CATEGORY);
     private static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
     private static long lastFrameNanos;
@@ -88,7 +87,6 @@ public final class ModeWheelClient {
         var hud = new ModeWheelHud(graphics, minecraft, INTERACTION, layout);
         graphics.fill(0, 0, width, height, animatedColor(OVERLAY_COLOR));
         applyWheelTransform(graphics, cx, cy, INTERACTION.wheelScale());
-        drawSurface(graphics, cx, cy, minecraft.getWindow().getGuiScale(), layout, active);
         hud.page(menu, target, stack, saved, active);
         popWheelTransform(graphics);
         hud.notice();
@@ -250,15 +248,5 @@ public final class ModeWheelClient {
     private static boolean hasUsableHand(Minecraft minecraft, InteractionHand candidate) {
         ModeWheelTarget next = ModeWheelTarget.read(minecraft, candidate);
         return next != null;
-    }
-
-    private static void drawSurface(GuiGraphicsExtractor graphics, int cx, int cy, double guiScale,
-                                    ModeWheelMath.Layout layout, boolean[] active) {
-        float pixel = (float) (1.0D / guiScale);
-        graphics.pose().pushMatrix();
-        graphics.pose().translate((float) cx, (float) cy);
-        graphics.pose().scale(pixel, pixel);
-        SURFACE.draw(graphics::fill, layout, guiScale, active, selected, INTERACTION.overlayOpacity());
-        popWheelTransform(graphics);
     }
 }

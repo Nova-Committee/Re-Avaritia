@@ -2,112 +2,83 @@ package committee.nova.mods.avaritia.client;
 
 import committee.nova.mods.avaritia.common.mode.ModeWheelMath;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/** A single coverage layer for the disk and sectors, in framebuffer pixels relative to the hub. */
+/** Render-only state for one page. All slices in an atlas point right, with their hinge on the inner rim. */
 final class ModeWheelSurface {
-    private static final int NORMAL = 0xF21B1031;
-    private static final int ACTIVE = 0xF429787F;
-    private static final int HOVER = 0xF7612BC2;
-    private static final int HUB = 0xF5190D2E;
-    private static final int GAP = 0xF20E081B;
-    private static final int RIM = 0xF2513475;
+    static final int HALF = 192;
+    static final int RADIUS = 174;
+    static final int WIDTH = 8 * HALF;
+    static final int HEIGHT = 4 * HALF;
+    static final int STEPS = 12;
+    static final int ARC = 2 + STEPS;
+    static final double TILT = Math.toRadians(7.5);
+    static final double FOCAL_LENGTH = 410.0 / 224.0;
+    private static final long RAISE = 105_000_000L;
+    private static final long LOWER = 95_000_000L;
 
     @FunctionalInterface
-    interface Fill {
-        void fill(int left, int top, int right, int bottom, int color);
+    interface Blit {
+        void draw(float angle, int x, int y, int u, int v, int width, int height);
     }
 
-    private record Span(int left, int y, int right, int sector, int normal, int active, int hover) { }
+    private final double[] from;
+    private final long[] start;
+    private final double[] lift;
+    private int aim = -1;
 
-    private final List<Span> spans = new ArrayList<>();
-    private ModeWheelMath.Layout layout;
-    private double scale;
-    private int count;
+    ModeWheelSurface(int count) {
+        from = new double[count];
+        start = new long[count];
+        lift = new double[count];
+    }
 
-    void draw(Fill fill, ModeWheelMath.Layout layout, double guiScale, boolean[] active, int selected, double opacity) {
-        if (active.length == 0 || opacity <= 0) return;
-        if (!layout.equals(this.layout) || scale != guiScale || count != active.length) {
-            this.layout = layout;
-            scale = guiScale;
-            count = active.length;
-            rasterize();
-        }
-        for (Span span : spans) {
-            int color = span.normal;
-            if (span.sector >= 0) {
-                if (span.sector == selected) color = span.hover;
-                else if (active[span.sector]) color = span.active;
+    // Evaluate the old curve first, including on reversal between two frames. No tick or input state is advanced.
+    void advance(int next, long now) {
+        for (int i = 0; i < lift.length; i++) {
+            boolean raising = i == aim;
+            double end = raising ? 1 : 0;
+            if (lift[i] != end && now - start[i] > 0) {
+                double elapsed = (double) (now - start[i]) / (raising ? RAISE : LOWER);
+                double left = 1 - Math.min(1, elapsed);
+                lift[i] = end + (from[i] - end) * left * left * left;
             }
-            int alpha = (int) Math.round((color >>> 24) * opacity);
-            if (alpha > 0) fill.fill(span.left, span.y, span.right, span.y + 1, alpha << 24 | (color & 0xffffff));
-        }
-    }
-
-    // Cache just the current shape. Moving the pointer and changing hands only choose span colors.
-    private void rasterize() {
-        spans.clear();
-        double outer = layout.outerRadius() * scale;
-        double inner = layout.innerRadius() * scale;
-        double step = ModeWheelMath.TWO_PI / count;
-        int extent = (int) Math.ceil(outer + 0.5);
-        for (int y = -extent; y < extent; y++) {
-            int start = -extent;
-            int previous = 0;
-            for (int x = -extent; x < extent; x++) {
-                int pixel = coverage(x + 0.5, y + 0.5, inner, outer, step);
-                if (pixel == previous) continue;
-                append(start, y, x, previous);
-                previous = pixel;
-                start = x;
+            if (raising != (i == next)) {
+                from[i] = lift[i];
+                start[i] = now;
             }
-            append(start, y, extent, previous);
         }
+        aim = next;
     }
 
-    // Four bytes: outer coverage, rim blend, sector coverage, one-based sector (zero for hub/gaps).
-    private int coverage(double x, double y, double inner, double outer, double step) {
-        double radius = Math.sqrt(x * x + y * y);
-        double inset = outer - radius;
-        if (inset <= -0.5) return 0;
-        double fromHub = radius - inner;
-        if (fromHub < 0) return 0xff000000 | fraction(1.4 + fromHub) << 16;
-        int edge = fraction(inset + 0.5) << 24 | fraction(Math.max(1.5 - inset, 1.0 - fromHub)) << 16;
-        if (inset <= 0) return edge;
-        double angle = Math.atan2(y, x) - ModeWheelMath.START_ANGLE;
-        if (angle < 0) angle += ModeWheelMath.TWO_PI;
-        int sector = Math.min(count - 1, (int) (angle / step));
-        double side = step * 0.5 - Math.abs(angle - (sector + 0.5) * step) - layout.gapRadians();
-        // Fade inward from the exact hit boundaries. A gap never receives a neighbor's hover color.
-        int weight = fraction(Math.min(Math.min(inset, fromHub), radius * Math.sin(side)));
-        return edge | weight << 8 | (sector + 1);
+    double lift(int i) { return lift[i]; }
+
+    /** Perspective projection along the sector bisector, in units of outer radius. Content stays upright. */
+    double offset(ModeWheelMath.Layout layout, int index) {
+        double angle = TILT * lift[index];
+        double hinge = layout.innerRadius() / layout.outerRadius();
+        double node = layout.nodeRadius() / layout.outerRadius();
+        double arm = node - hinge;
+        double projected = (hinge + arm * Math.cos(angle)) / (1 - arm * Math.sin(angle) / FOCAL_LENGTH);
+        return (projected - node) * layout.outerRadius();
     }
 
-    private void append(int left, int y, int right, int mask) {
-        if (mask == 0) return;
-        int sector = (mask & 255) - 1;
-        int rim = mask >>> 16 & 255;
-        int amount = mask >>> 8 & 255;
-        int base = blend(sector < 0 && mask >>> 24 == 255 ? HUB : GAP, RIM, rim);
-        if ((mask >>> 24) < 255) base = ((base >>> 24) * (mask >>> 24) / 255) << 24 | (base & 0xffffff);
-        spans.add(new Span(left, y, right, sector, blend(base, NORMAL, amount),
-                blend(base, ACTIVE, amount), blend(base, HOVER, amount)));
+    void draw(Blit blit, boolean[] active) {
+        blit.draw(0, -HALF, -HALF, 0, 0, HALF * 2, HALF * 2);
+        for (int i = 0; i < lift.length; i++) if (i != aim) face(blit, i);
+        if (aim >= 0) face(blit, aim);
+        // Draw the saved state last, even when the cursor points at that same sector.
+        for (int i = 0; i < active.length; i++) if (active[i]) slice(blit, i, ARC);
     }
 
-    private static int fraction(double value) {
-        return (int) Math.round(255 * Math.max(0, Math.min(1, value)));
+    private void face(Blit blit, int i) {
+        int frame = (int) Math.round(lift[i] * STEPS);
+        if (frame > 0) slice(blit, i, 1 + frame);
     }
 
-    private static int blend(int from, int to, int amount) {
-        if (amount == 0) return from;
-        if (amount == 255) return to;
-        int color = 0;
-        for (int shift = 0; shift <= 24; shift += 8) {
-            int a = from >>> shift & 255;
-            int b = to >>> shift & 255;
-            color |= ((a * (255 - amount) + b * amount + 127) / 255) << shift;
-        }
-        return color;
+    private void slice(Blit blit, int index, int cell) {
+        float angle = (float) ModeWheelMath.sectorCenterAngle(index, lift.length);
+        int halfHeight = cell == ARC ? HALF / 2 : HALF;
+        int width = cell == ARC ? HALF / 2 : HALF;
+        blit.draw(angle, 0, -halfHeight, cell % 8 * HALF, cell / 8 * HALF * 2 + HALF - halfHeight,
+                width, halfHeight * 2);
     }
 }

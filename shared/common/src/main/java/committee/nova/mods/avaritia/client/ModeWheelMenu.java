@@ -25,6 +25,7 @@ final class ModeWheelMenu {
 
     private final List<Entry> root;
     private List<Entry> page;
+    private ModeWheelSurface surface;
     private boolean pressed;
     private boolean returning;
     private boolean waitForMove;
@@ -50,6 +51,11 @@ final class ModeWheelMenu {
         List<Entry> entries = new ArrayList<>();
         for (int i = 0; i < group.modes().size(); i++) entries.add(new Entry(group, offset, i));
         return List.copyOf(entries);
+    }
+
+    ModeWheelSurface surface() {
+        if (surface == null) surface = new ModeWheelSurface(size());
+        return surface;
     }
 
     boolean nested() { return page != root; }
@@ -103,6 +109,8 @@ final class ModeWheelMenu {
             page = choices(entry.source, entry.offset);
             returning = false;
         }
+        // A replacement page must start flat, even when it has the same number of sectors.
+        surface = null;
         // The same physical point may name a different mode on the new page.
         anchorX = x;
         anchorY = y;
