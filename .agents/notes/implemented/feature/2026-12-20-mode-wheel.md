@@ -20,6 +20,8 @@ Re:Avaritia 的可切换物品由物品自身保存模式状态，现有 Shift+�
 
 NeoForge 1.21.1 的旧版 `ISwitchable.switchToMode` 复用 `setMode(stack, modeList, modeList.indexOf(modeName))`。旧实现直接修改 `CUSTOM_DATA` 子标签，在该目标的实际组件路径中没有持久化模式状态。复用现有 `setMode` 能保持该目标原有的模式写入和提示逻辑，并与其他目标的服务端处理契约一致。
 
+NeoForge 1.21.1 上的两把镐切回时运时，`ItemUtils.clearEnchants` 以前直接改写附魔组件的内部表。原版物品副本会共享该组件，菜单保存的旧槽位快照随之被改写，导致服务端存档已清掉精准，`ItemStack.matches` 仍判相同，原生背包提示和轮盘都保留旧值。现在只在副本上删除目标附魔，发生变化时将新组件写回原栈，保留其他附魔、提示可见性、锤形和内置时运。给客户端单独缓存勾选或强制刷新整包都会掩盖被污染的旧快照。
+
 ## Implementation
 
 实现落在八目标共享源码和加载器入口。客户端使用 HUD 状态、G 键和鼠标生命周期，服务端通过现有 NBT 通道复用物品模式设置逻辑。三套服务端处理器都校验 `avaritia` 命名空间、注册表 path、真实手槽、模式组和模式键。模式绘制与鼠标命中共同消费 `ModeWheelMath.Layout`，由当前逻辑 HUD 尺寸和目录数量动态派生环形扇区、中心圆形取消区、图标缩放和文字缩放。轮盘主题使用深紫黑底色，悬停或待确认使用紫色，当前已保存模式保持独立青色高亮和勾选。读取当前状态使用物品数据组件或旧版标签的只读扫描，不调用会写入首个模式的读取方法。现代 Fabric 的 26.3 和 26.4 HUD 签名通过反射兼容，NeoForge 目标按版本保留 `GuiGraphics`/`DeltaTracker` 入口适配，鼠标 Mixin 注入 `MouseHandler.onButton`。
