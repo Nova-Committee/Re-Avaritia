@@ -69,6 +69,73 @@ class ModeWheelMathTest {
     }
 
     @Test
+    void theEmptyHandNoticeStaysAboveTheBadgeWheelAndSurvivalHudThroughoutThePulse() {
+        for (int height = 240; height <= 1080; height++) {
+            var layout = ModeWheelMath.layout(height * 16 / 9, height, 4);
+            var header = ModeWheelMath.header(layout);
+            int top = header.badgeY() - header.halfHeight();
+            int bottom = header.badgeY() + header.halfHeight() + 1;
+            assertTrue(header.noticeTop() >= 0);
+            assertTrue(header.noticeTextY() > header.noticeTop());
+            assertTrue(header.noticeTextY() + 10 * layout.textScale() <= header.noticeBottom());
+            assertTrue(header.noticeBottom() < layout.centerY() + (top - layout.centerY()) * 1.025);
+            assertTrue(bottom < layout.centerY() - layout.backdropRadius());
+            assertTrue(header.noticeBottom() < height - 64);
+        }
+    }
+
+    @Test
+    void bothGuiScalesKeepFullSizeTextAndCheckMarksAt854By480() {
+        for (int gui : new int[]{1, 2}) {
+            var layout = ModeWheelMath.layout(854 / gui, 480 / gui, 2);
+            var node = ModeWheelMath.node(layout, 2, 1, true, true);
+            assertEquals(2.0, layout.textScale() * gui, 0.001);
+            assertEquals(10, node.checkRadius() * gui);
+            assertTrue(ModeWheelMath.fitTextScale(36, layout.textScale(), node.labelWidth()) * gui >= 1.99);
+            assertTrue(ModeWheelMath.fitTextScale(50, layout.textScale(), node.labelWidth()) * gui >= 1.45);
+            assertTrue(node.labelY() + 9 * layout.textScale() < node.valueY());
+            assertTrue(node.iconY() + 8 * layout.iconScale() * 1.03 < node.labelY());
+        }
+    }
+
+    @Test
+    void entryContentsStayInTheHitSectorAndClearTheHubEvenAtFullHover() {
+        for (int height : new int[]{240, 241, 270, 320, 360, 479, 480, 540, 720, 1080}) {
+            for (int count : new int[]{2, 3, 4, 6}) {
+                var layout = ModeWheelMath.layout(height * 16 / 9, height, count);
+                for (int index = 0; index < count; index++) {
+                    for (boolean group : new boolean[]{false, true}) {
+                        if (group && !(count == 2 || count == 3 && index == 2)) continue;
+                        for (boolean checked : new boolean[]{false, true}) {
+                            var node = ModeWheelMath.node(layout, count, index, group, checked);
+                            double halfIcon = 8 * layout.iconScale() * 1.03;
+                            if (checked) {
+                                assertTrue(node.iconX() + halfIcon < node.checkX() - node.checkRadius());
+                                for (int a = 0; a < 360; a += 10) {
+                                    inside(layout, count, index, node.checkX() + node.checkRadius() * Math.cos(Math.toRadians(a)),
+                                            node.iconY() + node.checkRadius() * Math.sin(Math.toRadians(a)));
+                                }
+                            }
+                            for (int side : new int[]{-1, 1}) {
+                                double edge = node.labelX() + side * node.labelWidth() / 2;
+                                inside(layout, count, index, edge, node.labelY());
+                                inside(layout, count, index, edge, (group ? node.valueY() : node.labelY()) + Math.ceil(10 * layout.textScale()));
+                                inside(layout, count, index, node.iconX() + side * halfIcon, node.iconY() - halfIcon);
+                                inside(layout, count, index, node.iconX() + side * halfIcon, node.iconY() + halfIcon);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void inside(ModeWheelMath.Layout layout, int count, int index, double x, double y) {
+        assertEquals(index, ModeWheelMath.sector(x, y, layout.centerX(), layout.centerY(), count,
+                layout.innerRadius(), layout.outerRadius(), layout.gapRadians()));
+    }
+
+    @Test
     void catalogueKeepsPickaxeGroupsIndependent() {
         ModeWheelCatalog.ItemSpec pickaxe = ModeWheelCatalog.item("infinity_pickaxe").orElseThrow();
         assertEquals(2, pickaxe.groups().size());

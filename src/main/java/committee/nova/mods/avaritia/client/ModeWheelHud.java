@@ -40,58 +40,57 @@ final class ModeWheelHud {
         int cx = (int) layout.centerX();
         int cy = (int) layout.centerY();
         double scale = layout.textScale();
-        double maxWidth = ModeWheelMath.labelWidth(layout, menu.size());
         for (int i = 0; i < menu.size(); i++) {
             var entry = menu.entry(i);
             boolean group = entry.submenu();
             boolean hover = menu.selected() == i;
             String current = group ? entry.current(saved) : null;
-            double angle = ModeWheelMath.sectorCenterAngle(i, menu.size());
-            int x = cx + (int) Math.round(Math.cos(angle) * layout.nodeRadius());
-            int y = cy + (int) Math.round(Math.sin(angle) * layout.nodeRadius());
-            int iconY = y - (int) Math.round((group ? 20 : 15) * layout.iconScale());
+            boolean checked = active[i] || current != null;
+            var node = ModeWheelMath.node(layout, menu.size(), i, group, checked);
             ItemStack icon = group ? stack.copy() : ModeWheelPreview.icon(stack, target.item(), entry.group(), entry.mode());
-            item(icon, x, iconY, layout.iconScale() * (hover ? interaction.hoverScale() : 1.0));
+            item(icon, node.iconX(), node.iconY(), layout.iconScale() * (hover ? interaction.hoverScale() : 1.0));
             Component name = group ? ModeWheelLabels.group(entry.group()) : ModeWheelLabels.label(entry.mode());
-            text(name, x, y + (int) Math.round((group ? -3 : 2) * scale), animated(hover ? HOVER : LABEL), scale, maxWidth);
+            text(name, node.labelX(), node.labelY(), animated(hover ? HOVER : LABEL), scale, node.labelWidth());
             if (group) {
                 Component value = current == null ? Component.literal("—") : ModeWheelLabels.label(current);
-                text(value, x, y + (int) Math.round(7 * scale), animated(CURRENT), scale, maxWidth);
+                text(value, node.labelX(), node.valueY(), animated(CURRENT), scale, node.labelWidth());
             }
-            if (active[i] || current != null) {
-                int radius = Math.max(4, (int) Math.round(7 * layout.iconScale()));
-                ModeWheelMarks.check(graphics::fill, x + (int) Math.round(14 * layout.iconScale()),
-                        iconY - (int) Math.round(2 * layout.iconScale()), radius, animated(0xFF080510), animated(CURRENT));
+            if (checked) {
+                ModeWheelMarks.check(graphics::fill, node.checkX(), node.iconY(), node.checkRadius(),
+                        animated(0xFF080510), animated(CURRENT));
             }
         }
         ModeWheelMarks.center(graphics::fill, cx, cy, layout.hubRadius(), menu.nested(), animated(MUTED));
         // Legacy predicates can initialize missing data. Never pass the live stack to a renderer.
-        badge(stack.copy(), target.hand(), cx, cy);
+        badge(stack.copy(), target.hand(), cx);
     }
 
     void notice() {
         if (!interaction.hasNoAvailableModeNotice()) return;
         Component notice = Component.translatable("gui.avaritia.mode_wheel.no_available_mode");
-        int width = minecraft.getWindow().getGuiScaledWidth();
-        int height = minecraft.getWindow().getGuiScaledHeight();
-        int y = Math.min(height - 12, (int) Math.round(layout.centerY() + layout.backdropRadius()) + 16);
-        text(notice, (int) layout.centerX(), y, 0xFFE5B4FF, layout.textScale(), Math.min(width - 20, layout.backdropRadius() * 2.8));
+        var header = ModeWheelMath.header(layout);
+        int cx = (int) layout.centerX();
+        double scale = layout.textScale();
+        int halfWidth = (int) Math.ceil((minecraft.font.width(notice) / 2.0 + 5) * scale);
+        graphics.fill(cx - halfWidth, header.noticeTop(), cx + halfWidth, header.noticeBottom(), 0xD4080614);
+        text(notice, cx, header.noticeTextY(), 0xFFE5B4FF, scale, 2 * halfWidth);
     }
 
-    private void badge(ItemStack stack, InteractionHand hand, int cx, int cy) {
+    private void badge(ItemStack stack, InteractionHand hand, int cx) {
         Component handName = Component.translatable(hand == InteractionHand.MAIN_HAND
                 ? "gui.avaritia.mode_wheel.main_hand" : "gui.avaritia.mode_wheel.off_hand");
         Component itemName = stack.getHoverName();
         int width = minecraft.getWindow().getGuiScaledWidth();
-        int badgeY = cy - (int) Math.round(layout.backdropRadius()) - 16;
+        var header = ModeWheelMath.header(layout);
+        int badgeY = header.badgeY();
         double alpha = interaction.handTransitionOpacity();
-        double iconScale = Math.max(0.55, layout.iconScale() * 0.72);
+        double iconScale = layout.iconScale();
         int iconSize = (int) Math.round(16 * iconScale);
-        double handScale = Math.max(0.65, layout.textScale() * 0.8);
+        double handScale = layout.textScale();
         double handWidth = minecraft.font.width(handName) * handScale;
         int gap = Math.max(5, (int) Math.round(6 * layout.textScale()));
-        double limit = Math.min(layout.backdropRadius() * 2.65, width - 20);
-        double available = Math.max(28, Math.min(layout.backdropRadius() * 1.8, limit - iconSize - 2 * gap - handWidth));
+        double limit = Math.min(layout.backdropRadius() * 3.6, width - 32);
+        double available = Math.max(28, limit - iconSize - 2 * gap - handWidth);
         double itemScale = ModeWheelMath.fitTextScale(minecraft.font.width(itemName), layout.textScale(), available);
         double itemWidth = minecraft.font.width(itemName) * itemScale;
         double totalWidth = iconSize + 2 * gap + itemWidth + handWidth;
@@ -101,7 +100,7 @@ final class ModeWheelHud {
         int handX = (int) Math.round(left + totalWidth - handWidth * 0.5);
         int panelLeft = Math.max(4, left - 5);
         int panelRight = Math.min(width - 4, left + (int) Math.ceil(totalWidth) + 5);
-        int half = Math.max(10, (int) Math.ceil(iconSize * 0.55));
+        int half = header.halfHeight();
         int top = badgeY - half;
         int bottom = badgeY + half + 1;
         graphics.fill(panelLeft, top, panelRight, bottom, withAlpha(0xC4080614, alpha));

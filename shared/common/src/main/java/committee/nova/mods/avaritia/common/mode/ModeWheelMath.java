@@ -28,18 +28,59 @@ public final class ModeWheelMath {
         double nodeRadius = (innerRadius + outerRadius) * 0.5D;
         double step = count > 0 ? TWO_PI / count : TWO_PI;
         double gapRadians = count > 0 ? Math.min(0.040D, step * 0.035D) : 0.0D;
-        double scale = outerRadius / 130.0D;
-        double iconScale = clamp(scale, 0.55D, 1.15D);
-        double textScale = clamp(scale, 0.75D, 1.0D);
+        // At 854x480 the 1x and 2x GUI settings should produce the same physical glyph size.
+        double textScale = clamp(outerRadius / (240.0D * 0.27D), 1.0D, 2.0D);
+        double iconScale = textScale * 0.68D;
         double hubRadius = innerRadius * 0.93D;
         double backdropRadius = outerRadius + Math.max(5.0D, outerRadius * 0.045D);
         return new Layout(centerX, centerY, innerRadius, outerRadius, nodeRadius, gapRadians,
                 iconScale, textScale, backdropRadius, hubRadius);
     }
 
-    /** Leave space for the center on two-way wheels and for adjacent values on the clock. */
-    public static double labelWidth(Layout layout, int count) {
-        return layout.nodeRadius() * (count >= 8 ? 0.66D : count == 2 ? 0.83D : 0.96D);
+    public record Header(int badgeY, int halfHeight, int noticeTop, int noticeTextY, int noticeBottom) { }
+
+    /** Reserve a separate line above the item panel, including room for the confirm pulse. */
+    public static Header header(Layout layout) {
+        double scale = layout.textScale();
+        int half = (int) Math.ceil(10 * scale);
+        int top = (int) Math.floor(layout.centerY() - layout.backdropRadius() - 4 * scale) - 2 * half;
+        int noticeBottom = top - (int) Math.ceil(6 * scale);
+        int noticeTop = noticeBottom - (int) Math.ceil(14 * scale);
+        return new Header(top + half, half, noticeTop, noticeTop + (int) Math.round(2 * scale), noticeBottom);
+    }
+
+    public record Node(int iconX, int iconY, int checkX, int checkRadius,
+                       int labelX, int labelY, int valueY, double labelWidth) { }
+
+    /** Fit one or two text lines between the hub and rim. Hit testing still uses the full sector. */
+    public static Node node(Layout layout, int count, int index, boolean group, boolean checked) {
+        double scale = layout.textScale();
+        double angle = sectorCenterAngle(index, count);
+        int dx = (int) Math.round(Math.cos(angle) * layout.nodeRadius());
+        int dy = (int) Math.round(Math.sin(angle) * layout.nodeRadius());
+        int x = (int) layout.centerX() + dx;
+        int y = (int) layout.centerY() + dy;
+        int iconY = y - (int) Math.round((group ? 12 : 8) * scale);
+        int checkRadius = (int) Math.round(5 * scale);
+        int iconX = checked ? x - (int) Math.round(4 * scale) : x;
+        int checkX = iconX + (int) Math.ceil(8 * layout.iconScale() * 1.03) + checkRadius + 1;
+        int labelY = y + (int) Math.round((group ? -4 : 1) * scale);
+        int valueY = y + (int) Math.round(6 * scale);
+        double top = labelY - layout.centerY();
+        double bottom = (group ? valueY : labelY) + Math.ceil(10 * scale) - layout.centerY();
+        double near = Math.max(0, Math.max(top, -bottom));
+        double far = Math.max(Math.abs(top), Math.abs(bottom));
+        double inner = chord(layout.innerRadius() + scale, near);
+        double outer = chord(layout.outerRadius() - scale, far);
+        double preferred = layout.nodeRadius() * (count >= 6 ? 0.64 : 0.96);
+        double half = Math.min(preferred / 2, dx == 0 ? outer : (outer - inner) / 2);
+        double offset = dx == 0 ? 0 : Math.copySign(clamp(Math.abs(dx), inner + half, outer - half), dx);
+        return new Node(iconX, iconY, checkX, checkRadius, (int) Math.round(layout.centerX() + offset),
+                labelY, valueY, Math.max(1, 2 * half - 1));
+    }
+
+    private static double chord(double radius, double distance) {
+        return Math.sqrt(Math.max(0, radius * radius - distance * distance));
     }
 
     /** A minimum font scale must never force a label outside its available width. */
