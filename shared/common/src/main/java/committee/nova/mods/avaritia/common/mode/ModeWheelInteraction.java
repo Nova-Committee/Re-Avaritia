@@ -47,6 +47,8 @@ public final class ModeWheelInteraction {
     private boolean keyHeld;
     private boolean waitForRelease;
     private boolean restoreMouse;
+    // Unlike rightHeld, ownership of a keyboard use press survives the closing animation and mouse recapture.
+    private String capturedUse;
 
     public enum KeyAction { NONE, OPEN, REARM, CONFIRM }
 
@@ -83,6 +85,25 @@ public final class ModeWheelInteraction {
         if (down && !previous && isInteractive()) return KeyAction.REARM;
         if (!down && previous && isInteractive()) return KeyAction.CONFIRM;
         return KeyAction.NONE;
+    }
+
+    /** Called only for the configured use key. Return true to discard its queued press or repeat. */
+    public boolean onUseKey(String binding, boolean released, boolean focused) {
+        if (released) {
+            if (focused) capturedUse = null;
+            return false;
+        }
+        if (isVisible()) capturedUse = binding;
+        return capturedUse(binding);
+    }
+
+    public boolean capturedUse(String binding) {
+        if (!binding.equals(capturedUse)) capturedUse = null;
+        return capturedUse != null;
+    }
+
+    public boolean blocksUse(String binding) {
+        return isVisible() || capturedUse(binding);
     }
 
     public boolean onEscape() {

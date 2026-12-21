@@ -39,6 +39,74 @@ class ModeWheelInteractionTest {
     }
 
     @Test
+    void useTapBetweenTicksIsDiscardedWithoutChangingHandOrConsumingTheNextPress() {
+        var wheel = new ModeWheelInteraction();
+        String key = "key.keyboard.f8";
+        assertFalse(wheel.onUseKey(key, false, true));
+        assertFalse(wheel.blocksUse(key));
+        wheel.beginOpen(true);
+        assertTrue(wheel.onUseKey(key, false, true));
+        assertFalse(wheel.onUseKey(key, true, true));
+        assertEquals(ModeWheelInteraction.Phase.OPENING, wheel.phase());
+        assertTrue(wheel.blocksUse(key));
+        assertTrue(wheel.onMouseButton(1, 1, true).switchHand());
+        assertFalse(wheel.onMouseButton(1, 1, true).switchHand());
+        wheel.onEscape();
+        wheel.finishClose();
+        assertFalse(wheel.blocksUse(key));
+        assertFalse(wheel.onUseKey(key, false, true));
+    }
+
+    @Test
+    void heldUseSurvivesBothClosingPathsAndRepeatsUntilReleaseEvenBetweenTicks() {
+        for (boolean confirm : new boolean[]{false, true}) {
+            var wheel = new ModeWheelInteraction();
+            String key = "key.keyboard.v";
+            wheel.beginOpen(true);
+            wheel.advance(120);
+            assertTrue(wheel.onUseKey(key, false, true));
+            if (confirm) wheel.beginConfirm();
+            else wheel.beginCancel();
+            assertTrue(wheel.blocksUse(key));
+            wheel.advance(120);
+            wheel.finishClose();
+            assertTrue(wheel.blocksUse(key));
+            assertTrue(wheel.onUseKey(key, false, true));
+            assertTrue(wheel.blocksUse(key));
+            assertFalse(wheel.onUseKey(key, true, true));
+            assertFalse(wheel.onUseKey(key, false, true));
+            assertFalse(wheel.blocksUse(key));
+        }
+    }
+
+    @Test
+    void firstUseDuringFadeIsCapturedButChangingTheBindingCannotLeaveItStuck() {
+        var wheel = new ModeWheelInteraction();
+        wheel.beginOpen(true);
+        wheel.beginCancel();
+        assertTrue(wheel.onUseKey("key.keyboard.f8", false, true));
+        wheel.finishClose();
+        assertTrue(wheel.blocksUse("key.keyboard.f8"));
+        assertFalse(wheel.blocksUse("key.mouse.right"));
+        assertFalse(wheel.blocksUse("key.keyboard.f8"));
+    }
+
+    @Test
+    void syntheticUseReleaseWhileUnfocusedCannotAuthorizeAnotherUse() {
+        var wheel = new ModeWheelInteraction();
+        String key = "key.keyboard.f8";
+        wheel.beginOpen(true);
+        wheel.onUseKey(key, false, true);
+        wheel.loseFocus(true);
+        wheel.finishClose();
+        wheel.onUseKey(key, true, false);
+        assertTrue(wheel.blocksUse(key));
+        assertTrue(wheel.onUseKey(key, false, true));
+        wheel.onUseKey(key, true, true);
+        assertFalse(wheel.blocksUse(key));
+    }
+
+    @Test
     void heldRightButtonDoesNotRepeatAndMissingHandShowsNotice() {
         ModeWheelInteraction wheel = new ModeWheelInteraction();
         assertTrue(wheel.beginOpen(true));

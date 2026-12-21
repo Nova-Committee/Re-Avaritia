@@ -20,6 +20,10 @@ import org.lwjgl.glfw.GLFWNativeX11;
 final class ModeWheelFocus {
     private ModeWheelFocus() { }
 
+    static void resumeUse(ModeWheelInteraction wheel, KeyMapping use) {
+        if (wheel.capturedUse(use.saveString()) && !held(use)) wheel.onUseKey(use.saveString(), true, true);
+    }
+
     static void resume(ModeWheelInteraction wheel, KeyMapping binding) {
         if (wheel.waitingForRelease()) wheel.resumeKey(held(binding));
     }
@@ -67,9 +71,16 @@ final class ModeWheelFocus {
         var display = new X11.Display();
         display.setPointer(new Pointer(handle));
         //? if >=26.3 {
-        int symbol = SDLKeyboard.SDL_GetKeyFromScancode(key.getValue(), (short) 0, false);
-        if (symbol < 32 || symbol > 0xff) return null;
-        int code = Byte.toUnsignedInt(X11.INSTANCE.XKeysymToKeycode(display, new X11.KeySym(symbol)));
+        int scan = key.getValue();
+        X11.KeySym symbol;
+        if (scan >= InputConstants.KEY_F1 && scan <= InputConstants.KEY_F12) {
+            symbol = X11.INSTANCE.XStringToKeysym("F" + (scan - InputConstants.KEY_F1 + 1));
+        } else {
+            int value = SDLKeyboard.SDL_GetKeyFromScancode(scan, (short) 0, false);
+            if (value < 32 || value > 0xff) return null;
+            symbol = new X11.KeySym(value);
+        }
+        int code = Byte.toUnsignedInt(X11.INSTANCE.XKeysymToKeycode(display, symbol));
         //?} else {
         /*int code = key.getType() == InputConstants.Type.SCANCODE ? key.getValue() : GLFW.glfwGetKeyScancode(key.getValue());
         *///?}

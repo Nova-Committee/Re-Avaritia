@@ -65,6 +65,7 @@
     "ModeWheelKeyboardMixin",
     "ModeWheelFocusMixin",
     "ModeWheelSwapMixin",
+    "ModeWheelUseMixin",
     "InfinityChestClickSnapshotMixin",
     "ItemRendererMixin",
     "LocalPlayerMixin",

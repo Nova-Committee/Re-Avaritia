@@ -59,12 +59,12 @@ class ModeWheelTargetTest {
     }
 
     @Test
-    void externalSwapHookIsRegisteredExactlyOnceOnTheClient() throws IOException {
+    void wheelInputHooksAreRegisteredExactlyOnceOnTheClient() throws IOException {
         var stream = getClass().getResourceAsStream("/avaritia.mixins.json");
         assertNotNull(stream);
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             var config = JsonParser.parseReader(reader).getAsJsonObject();
-            for (String hook : new String[]{"ModeWheelSwapMixin", "ModeWheelFocusMixin"}) {
+            for (String hook : new String[]{"ModeWheelSwapMixin", "ModeWheelFocusMixin", "ModeWheelKeyboardMixin", "ModeWheelUseMixin"}) {
                 assertEquals(1, config.getAsJsonArray("client").asList().stream()
                         .filter(e -> e.getAsString().endsWith(hook)).count(), hook);
                 assertFalse(config.getAsJsonArray("mixins").asList().stream()

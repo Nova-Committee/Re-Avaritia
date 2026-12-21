@@ -59,6 +59,7 @@
     "ModeWheelKeyboardMixin",
     "ModeWheelFocusMixin",
     "ModeWheelSwapMixin",
+    "ModeWheelUseMixin",
     "InfinityChestClickSnapshotMixin",
     "LocalPlayerMixin",
     "DimensionClientGameModeMixin",

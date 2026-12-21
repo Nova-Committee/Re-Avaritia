@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 public final class ModeWheelClient {
     private static final int OVERLAY_COLOR = 0x5202050C;
     public static final KeyMapping KEY = new KeyMapping("key.avaritia.mode_wheel", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, AvaritiaClient.KEY_CATEGORY);
-    private static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
+    static final ModeWheelInteraction INTERACTION = new ModeWheelInteraction();
     private static long lastFrameNanos;
     private static ModeWheelTarget target;
     private static ModeWheelMenu menu;
@@ -39,6 +39,7 @@ public final class ModeWheelClient {
     public static void onWindowFocus(Minecraft minecraft, boolean focused) {
         if (focused) {
             ModeWheelFocus.resume(INTERACTION, KEY);
+            ModeWheelFocus.resumeUse(INTERACTION, minecraft.options.keyUse);
         } else {
             INTERACTION.loseFocus(KEY.isDown());
             if (INTERACTION.isVisible()) finishClose(minecraft);
@@ -138,6 +139,7 @@ public final class ModeWheelClient {
 
     public static boolean onMouseButton(int rawButton, int action) {
         if (!INTERACTION.isVisible()) return false;
+        if (action == InputConstants.RELEASE) ModeWheelUse.mouseRelease(Minecraft.getInstance().options.keyUse, rawButton);
         int button = ModeWheelInteraction.mouseButton(rawButton, InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOUSE_BUTTON_RIGHT);
         Minecraft minecraft = Minecraft.getInstance();
         if (!canInteract(minecraft)) return true;
