@@ -32,7 +32,7 @@ public final class ModeWheelClient {
         boolean valid = inGame && (!INTERACTION.isInteractive() || sameTarget(minecraft));
         ModeWheelInteraction.KeyAction action = ModeWheelFocus.sample(minecraft, INTERACTION, KEY, valid);
         if (INTERACTION.isFinished() || (!inGame && INTERACTION.isVisible())) finishClose(minecraft);
-        if (action == ModeWheelInteraction.KeyAction.OPEN) open(minecraft, false);
+        if (action == ModeWheelInteraction.KeyAction.OPEN) open(minecraft);
         else if (action == ModeWheelInteraction.KeyAction.CONFIRM) confirm(minecraft, false);
         else if (action == ModeWheelInteraction.KeyAction.REARM) menu.newKeyPress();
         else if (INTERACTION.isInteractive()) updateSelection(minecraft);
@@ -111,14 +111,9 @@ public final class ModeWheelClient {
     }
 
     public static boolean onMouseButton(int rawButton, int action) {
+        if (!INTERACTION.isVisible()) return false;
         int button = ModeWheelInteraction.mouseButton(rawButton, InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOUSE_BUTTON_RIGHT);
         Minecraft minecraft = Minecraft.getInstance();
-        if (!INTERACTION.isVisible()) {
-            if (button == ModeWheelInteraction.MOUSE_RIGHT && action == ModeWheelInteraction.MOUSE_PRESS && isShiftDown(minecraft)) {
-                return open(minecraft, true);
-            }
-            return false;
-        }
         if (!canInteract(minecraft)) return true;
         InteractionHand opposite = target.opposite();
         ModeWheelInteraction.Event event = INTERACTION.onMouseButton(button, action, hasUsableHand(minecraft, opposite));
@@ -135,14 +130,13 @@ public final class ModeWheelClient {
         return event.consumed();
     }
 
-    private static boolean open(Minecraft minecraft, boolean shiftRightStartup) {
-        if (!inGame(minecraft) || INTERACTION.isVisible()) return false;
-        if (!selectHand(minecraft, InteractionHand.MAIN_HAND) && !selectHand(minecraft, InteractionHand.OFF_HAND)) return false;
-        if (!INTERACTION.beginOpen(true, shiftRightStartup)) return false;
+    private static void open(Minecraft minecraft) {
+        if (!inGame(minecraft) || INTERACTION.isVisible()) return;
+        if (!selectHand(minecraft, InteractionHand.MAIN_HAND) && !selectHand(minecraft, InteractionHand.OFF_HAND)) return;
+        if (!INTERACTION.beginOpen(true)) return;
         lastFrameNanos = System.nanoTime();
         minecraft.mouseHandler.releaseMouse();
         updateSelection(minecraft);
-        return true;
     }
 
     private static boolean selectHand(Minecraft minecraft, InteractionHand candidate) {
@@ -239,10 +233,4 @@ public final class ModeWheelClient {
         SURFACE.draw(graphics::fill, layout, guiScale, active, selected, INTERACTION.overlayOpacity());
         popWheelTransform(graphics);
     }
-
-    private static boolean isShiftDown(Minecraft minecraft) {
-        return InputConstants.isKeyDown(minecraft.getWindow(), InputConstants.KEY_LSHIFT)
-                || InputConstants.isKeyDown(minecraft.getWindow(), InputConstants.KEY_RSHIFT);
-    }
-
 }

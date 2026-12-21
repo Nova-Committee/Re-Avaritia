@@ -14,13 +14,9 @@ public final class ModeWheelInteraction {
         CANCELLING
     }
 
-    public record Event(boolean consumed, boolean opened, boolean confirm, boolean cancel,
-                        boolean switchHand, boolean noAvailableMode) {
-        private static final Event IDLE = new Event(false, false, false, false, false, false);
-
-        public static Event idle() {
-            return IDLE;
-        }
+    public record Event(boolean consumed, boolean confirm, boolean switchHand, boolean noAvailableMode) {
+        private static final Event IDLE = new Event(false, false, false, false);
+        private static final Event CONSUMED = new Event(true, false, false, false);
     }
 
     public static final int MOUSE_PRESS = 1;
@@ -119,43 +115,31 @@ public final class ModeWheelInteraction {
         return noticeRemainingMs > 0.0D;
     }
 
-    public boolean beginOpen(boolean available, boolean shiftRightStartup) {
+    public boolean beginOpen(boolean available) {
         if (!available || isVisible()) return false;
         phase = Phase.OPENING;
         phaseElapsedMs = 0.0D;
         hoverElapsedMs = 0.0D;
         noticeRemainingMs = 0.0D;
-        rightHeld = shiftRightStartup;
+        rightHeld = false;
         return true;
     }
 
     public Event onMouseButton(int button, int action, boolean oppositeAvailable) {
-        if (!isVisible()) return Event.idle();
+        if (!isVisible()) return Event.IDLE;
         if (button == MOUSE_RIGHT) {
-            if (action == MOUSE_PRESS) {
-                if (rightHeld) return new Event(true, false, false, false, false, false);
-                rightHeld = true;
-                if (!isInteractive()) return new Event(true, false, false, false, false, false);
-                if (oppositeAvailable) {
-                    phase = Phase.HAND_SWITCH;
-                    phaseElapsedMs = 0.0D;
-                    hoverElapsedMs = 0.0D;
-                    return new Event(true, false, false, false, true, false);
-                }
-                noticeRemainingMs = NOTICE_DURATION_MS;
-                return new Event(true, false, false, false, false, true);
-            }
-            if (action == MOUSE_RELEASE) {
-                rightHeld = false;
-                return new Event(true, false, false, false, false, false);
-            }
-            return new Event(true, false, false, false, false, false);
+            if (action == MOUSE_RELEASE) rightHeld = false;
+            if (action != MOUSE_PRESS || rightHeld || !isInteractive()) return Event.CONSUMED;
+            rightHeld = true;
+            if (oppositeAvailable) beginHandSwitch();
+            else showNoAvailableModeNotice();
+            return new Event(true, false, oppositeAvailable, !oppositeAvailable);
         }
         if (button == MOUSE_LEFT && action == MOUSE_RELEASE && isInteractive()) {
             // The client rechecks the hit and context before committing or cancelling.
-            return new Event(true, false, true, false, false, false);
+            return new Event(true, true, false, false);
         }
-        return new Event(true, false, false, false, false, false);
+        return Event.CONSUMED;
     }
 
     public void beginConfirm() {

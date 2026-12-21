@@ -134,7 +134,7 @@ class ModeWheelMenuTest {
         assertTrue(menu.nested());
         var wheel = new ModeWheelInteraction();
         wheel.sampleKey(true, true);
-        wheel.beginOpen(true, false);
+        wheel.beginOpen(true);
         assertEquals(ModeWheelInteraction.KeyAction.CONFIRM, wheel.sampleKey(false, true));
         assertEquals(ModeWheelInteraction.KeyAction.REARM, wheel.sampleKey(true, true));
         assertTrue(wheel.onEscape());
