@@ -22,6 +22,7 @@
   ],
   "client": [
     "client.ModeWheelKeyboardMixin",
+    "client.ModeWheelFocusMixin",
     "client.ModeWheelSwapMixin",
     "client.InfinityChestClickSnapshotMixin",
     "compat.JeiModIdHelperMixin",

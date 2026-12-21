@@ -63,6 +63,7 @@
   ],
   "client": [
     "ModeWheelKeyboardMixin",
+    "ModeWheelFocusMixin",
     "ModeWheelSwapMixin",
     "InfinityChestClickSnapshotMixin",
     "ItemRendererMixin",

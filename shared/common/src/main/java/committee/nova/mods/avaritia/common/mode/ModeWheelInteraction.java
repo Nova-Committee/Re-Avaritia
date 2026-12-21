@@ -49,10 +49,34 @@ public final class ModeWheelInteraction {
     private boolean rightHeld;
     // Preserve this edge across the closing animation until the opening key is actually released.
     private boolean keyHeld;
+    private boolean waitForRelease;
+    private boolean restoreMouse;
 
     public enum KeyAction { NONE, OPEN, CONFIRM }
 
+    public void loseFocus(boolean down) {
+        waitForRelease |= keyHeld || down;
+        keyHeld = false;
+        restoreMouse |= isVisible();
+        beginCancel();
+    }
+
+    public boolean waitingForRelease() {
+        return waitForRelease;
+    }
+
+    public void resumeKey(boolean stillHeld) {
+        waitForRelease &= stillHeld;
+    }
+
+    public boolean takeMouseRestore() {
+        boolean restore = restoreMouse;
+        restoreMouse = false;
+        return restore;
+    }
+
     public KeyAction sampleKey(boolean down, boolean validContext) {
+        if (waitForRelease) return KeyAction.NONE;
         boolean previous = keyHeld;
         keyHeld = down;
         if (!validContext) {

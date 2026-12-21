@@ -92,6 +92,58 @@ class ModeWheelInteractionTest {
     }
 
     @Test
+    void focusLossDiscardsSyntheticReleaseAndRepeatUntilActualRelease() {
+        var wheel = new ModeWheelInteraction();
+        wheel.sampleKey(true, true);
+        wheel.beginOpen(true, false);
+        wheel.beginHandSwitch();
+        wheel.loseFocus(true);
+        assertFalse(wheel.isInteractive());
+        wheel.finishClose();
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(false, false));
+        wheel.resumeKey(true);
+        assertTrue(wheel.takeMouseRestore());
+        assertFalse(wheel.takeMouseRestore());
+        for (boolean mapping : new boolean[]{false, false, true, true, true, false}) {
+            assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(mapping, true));
+            assertFalse(wheel.onMouseButton(0, 0, true).confirm());
+        }
+        wheel.resumeKey(false);
+        assertEquals(ModeWheelInteraction.KeyAction.NONE, wheel.sampleKey(false, true));
+        assertEquals(ModeWheelInteraction.KeyAction.OPEN, wheel.sampleKey(true, true));
+        assertTrue(wheel.beginOpen(true, false));
+        assertEquals(ModeWheelInteraction.KeyAction.CONFIRM, wheel.sampleKey(false, true));
+    }
+
+    @Test
+    void releaseInOtherWindowAllowsFirstRealPressEvenBetweenTicks() {
+        var wheel = new ModeWheelInteraction();
+        wheel.sampleKey(true, true);
+        wheel.beginOpen(true, false);
+        wheel.loseFocus(false);
+        wheel.finishClose();
+        assertTrue(wheel.waitingForRelease());
+        wheel.resumeKey(true);
+        wheel.loseFocus(false);
+        assertTrue(wheel.waitingForRelease());
+        wheel.resumeKey(false);
+        assertEquals(ModeWheelInteraction.KeyAction.OPEN, wheel.sampleKey(true, true));
+    }
+
+    @Test
+    void focusLossDuringShiftRightCancelsWithoutBlockingTheNextKey() {
+        var wheel = new ModeWheelInteraction();
+        wheel.loseFocus(false);
+        assertFalse(wheel.takeMouseRestore());
+        assertTrue(wheel.beginOpen(true, true));
+        wheel.loseFocus(false);
+        wheel.finishClose();
+        assertFalse(wheel.waitingForRelease());
+        assertTrue(wheel.takeMouseRestore());
+        assertEquals(ModeWheelInteraction.KeyAction.OPEN, wheel.sampleKey(true, true));
+    }
+
+    @Test
     void losingContextWinsOverReleaseOnTheSameTick() {
         ModeWheelInteraction wheel = new ModeWheelInteraction();
         wheel.sampleKey(true, true);

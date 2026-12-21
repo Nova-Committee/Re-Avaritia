@@ -43,11 +43,20 @@ public final class ModeWheelClient {
     public static void tick(Minecraft minecraft) {
         boolean inGame = inGame(minecraft);
         boolean valid = inGame && (!INTERACTION.isInteractive() || sameTarget(minecraft));
-        ModeWheelInteraction.KeyAction action = INTERACTION.sampleKey(KEY.isDown(), valid);
+        ModeWheelInteraction.KeyAction action = ModeWheelFocus.sample(minecraft, INTERACTION, KEY, valid);
         if (INTERACTION.isFinished() || (!inGame && INTERACTION.isVisible())) finishClose(minecraft);
         if (action == ModeWheelInteraction.KeyAction.OPEN) open(minecraft, false);
         else if (action == ModeWheelInteraction.KeyAction.CONFIRM) confirm(minecraft);
         else if (INTERACTION.isInteractive()) updateSelection(minecraft);
+    }
+
+    public static void onWindowFocus(Minecraft minecraft, boolean focused) {
+        if (focused) {
+            ModeWheelFocus.resume(INTERACTION, KEY);
+        } else {
+            INTERACTION.loseFocus(KEY.isDown());
+            if (INTERACTION.isVisible()) finishClose(minecraft);
+        }
     }
 
     public static boolean onEscape() {

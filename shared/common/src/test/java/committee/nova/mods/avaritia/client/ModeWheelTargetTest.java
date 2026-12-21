@@ -64,10 +64,12 @@ class ModeWheelTargetTest {
         assertNotNull(stream);
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             var config = JsonParser.parseReader(reader).getAsJsonObject();
-            assertEquals(1, config.getAsJsonArray("client").asList().stream()
-                    .filter(e -> e.getAsString().endsWith("ModeWheelSwapMixin")).count());
-            assertFalse(config.getAsJsonArray("mixins").asList().stream()
-                    .anyMatch(e -> e.getAsString().endsWith("ModeWheelSwapMixin")));
+            for (String hook : new String[]{"ModeWheelSwapMixin", "ModeWheelFocusMixin"}) {
+                assertEquals(1, config.getAsJsonArray("client").asList().stream()
+                        .filter(e -> e.getAsString().endsWith(hook)).count(), hook);
+                assertFalse(config.getAsJsonArray("mixins").asList().stream()
+                        .anyMatch(e -> e.getAsString().endsWith(hook)), hook);
+            }
         }
     }
 }
