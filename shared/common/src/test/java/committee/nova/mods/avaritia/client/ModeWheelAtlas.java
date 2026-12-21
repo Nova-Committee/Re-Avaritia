@@ -125,12 +125,6 @@ public final class ModeWheelAtlas {
         while (r > STOPS[i]) i++;
         double t = (r - STOPS[i - 1]) / (STOPS[i] - STOPS[i - 1]);
         int color = mix(mix(SILVER[i - 1], SILVER[i], t), mix(VIOLET[i - 1], VIOLET[i], t), lift);
-        double ticks = a * 120 / ModeWheelMath.TWO_PI;
-        int tick = (int) Math.round(ticks);
-        boolean major = tick % 5 == 0;
-        if (side > .013 && r > (major ? .907 : .932) && Math.abs(ticks - tick) < (major ? .10 : .062)) {
-            return mix(color, 0x304865, major ? .92 : .66);
-        }
         if (r > .45 && r < .865) {
             double stars = a * 72 / ModeWheelMath.TWO_PI;
             int k = (int) Math.round(stars);
