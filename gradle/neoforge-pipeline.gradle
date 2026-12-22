@@ -5,7 +5,8 @@ group = mod_group_id
 sourceSets.main.resources {
     srcDir('src/generated/resources')
     exclude("**/*.bbmodel")
-    exclude("src/generated/**/.cache")
+    // Patterns are relative to each resource root, including generated resources.
+    exclude(".cache/**")
 }
 
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
@@ -230,10 +231,6 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
 }
 
 idea {
