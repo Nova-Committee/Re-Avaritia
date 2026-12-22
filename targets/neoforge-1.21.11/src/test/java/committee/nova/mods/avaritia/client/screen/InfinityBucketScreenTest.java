@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,8 +13,7 @@ class InfinityBucketScreenTest {
     @Test
     void matchingCreatureAddsOneRowWithItsOriginalBucketIndex() throws IOException {
         // The menu can select a stored fish even if the screen never adds its row.
-        String screen = Files.readString(Path.of(
-                "src/main/java/committee/nova/mods/avaritia/client/screen/InfinityBucketScreen.java"))
+        String screen = Files.readString(MAIN_SOURCES.resolve("client/screen/InfinityBucketScreen.java"))
                 .replaceAll("//[^\\r\\n]*|(?s:/\\*.*?\\*/)|\\s+", "");
         int start = screen.indexOf("sourceCount=creatures.size();");
         int end = screen.indexOf("sourceCount=fluids.size();", start);

@@ -1,0 +1,87 @@
+// Whole roots are the default. A few API transitions cross those boundaries.
+// Select those files here instead of adding another source root for each combination.
+// Each exception must match exactly one file in its root (see verifyTemplateInputs).
+def groups = project.ext.sharedGroups
+def fabric = 'fabric' in groups
+def neo = 'neoforge' in groups
+def nbt = 'nbt' in groups
+def classic = 'classic' in groups
+def transfer = 'transfer' in groups
+def sections = 'sections' in groups
+def identifiers = 'identifiers' in groups
+def pipeline = 'pipeline' in groups
+def forgeApi = 'forge-api' in groups
+def roots = [:]
+def source = { path, enabled, Closure rules = {} ->
+    def overrides = [:]
+    rules.call({ boolean select, String... names ->
+        names.each { name ->
+            if (overrides.put(name + '.java', select) != null) {
+                throw new GradleException("Repeated source rule for ${path}/${name}")
+            }
+        }
+    })
+    roots[path] = [enabled: enabled, overrides: overrides]
+}
+
+source('common/src/main/java', true)
+source('fabric/src/main/java', fabric) { only ->
+    only(fabric && !sections, 'GameplayCommandsMixin', 'ModSounds', 'ResourceBlock')
+}
+source('fabric/src/main/java-components', fabric && !nbt)
+source('neoforge/src/main/java', neo) { only ->
+    only(neo && !identifiers, 'C2SSetTimePacket', 'EndCraftScreen', 'NetherCraftScreen', 'SculkCraftScreen')
+    only(neo && !sections, 'CosmicRenderable', 'ResourceBlock')
+}
+source('neoforge/src/main/java-transfer', transfer) { only ->
+    only(neo && identifiers, 'AvaritiaRecipeMapping', 'C2SSetTimePacket', 'CrystalSpearItem',
+            'ExtremeSmithingRecipe', 'InfinityChestContainer', 'InfinitySpearItem', 'NeutronRingItem',
+            'NeutronWolfArmorItem', 'NoConsumeCatalystShapedRecipe', 'PersonalLevelData',
+            'PortableSelectionList', 'Quad', 'RecipeCodecs', 'ShapedTableCraftingRecipe',
+            'ShapelessTableCraftingRecipe')
+    only(transfer && (!identifiers || sections), 'AvaritiaLanguageProvider', 'Channel', 'ChestHandler',
+            'InfinityChestSavedData', 'ModDataAttachments')
+}
+source('neoforge/src/main/java-transfer-classic', transfer && !sections)
+
+// Cross-loader implementations. Only the Forge API family uses the TOML configuration.
+source('compat/src/main/java-nbt', nbt)
+source('compat/src/main/java-classic', classic) { only ->
+    only(classic && (fabric || neo), 'NaturalSpawnerMixin')
+}
+source('compat/src/main/java-forge', forgeApi) { only ->
+    only(forgeApi || (neo && identifiers && !sections), 'StorageQuote')
+    only(!fabric, 'TesseractScreenLayout', 'TomlConfigMigration')
+}
+source('compat/src/main/java-legacy-api', !neo) { only ->
+    only(!transfer, 'AvaritiaEvents', 'BaseTileMenu', 'CanExtractFunction', 'CanInsertFunction',
+            'ChannelInfo', 'ChannelMenuProvider', 'ChannelSelectMenuProvider', 'CompressorCrafting',
+            'EMIExclusionZones', 'EndCraftingRecipeHandler', 'ExtremeCraftingRecipeHandler', 'FakeSlot',
+            'IChannelTerminal', 'IFilters', 'InfinityChestClickSnapshotMixin', 'InfinityRingKeys', 'Lib',
+            'ModCaps', 'NetherCraftingRecipeHandler', 'NullChannel', 'NumberFormatUtil',
+            'SculkCraftingRecipeHandler', 'TierCraftMenuRecipeHandler', 'package-info')
+    only(!nbt && !transfer, 'BurningArrowEntity', 'ModSearches')
+    only(!sections, 'BaseTileEntityBlock', 'CompressedCraftTableBlock', 'DoubleCompressedCraftTableBlock',
+            'ModCraftTier')
+}
+source('compat/src/main/java-render-state', !classic) { only ->
+    only(pipeline, 'AcceleratorDisplayRender', 'AvaritiaItemModelRenderers', 'AvaritiaShaderUniforms',
+            'CachedFormat', 'CompressedChestRenderer', 'CosmicRenderQueue', 'CosmicRenderable',
+            'IItemRenderer', 'ItemSelectScreen', 'LayeredEffectItemModel', 'OperationMenu',
+            'PortableItemGrid', 'RefinedCoalItem', 'RenderTypeDrawTracker', 'ShockwaveParticle',
+            'StarFuelItem', 'StormProEntity', 'StringInputScreen')
+    only(identifiers, 'AvaritiaItemModelLoaders', 'CompressedChestItemRender', 'CompressorRecipe',
+            'EndCraftScreen', 'ExtremeCraftScreen', 'IColored', 'InfinityChestBlockRender',
+            'InfinityChestItemRender', 'InfinityShieldRender', 'ItemQuadBakery', 'ModeWheelClient',
+            'NetherCraftScreen', 'NeutronCollectorScreen', 'SculkCraftScreen', 'TNTProEntityRender',
+            'TesseractRender')
+    only(identifiers && !sections, 'BaseContainerScreen', 'NeutronCompressorScreen', 'TesseractChannelScreen')
+    only(!classic && !sections, 'ExtremeSmithingScreen', 'InfinityClockScreen', 'TextureUtils')
+}
+source('compat/src/main/java-components', !nbt) { only ->
+    only(sections, 'AvaritiaRenderTypeHelper', 'BaseContainerScreen', 'BaseTileEntityBlock',
+            'CompressedCraftTableBlock', 'DoubleCompressedCraftTableBlock', 'ExtremeSmithingScreen',
+            'InfinityClockScreen', 'ModCraftTier', 'NeutronCompressorScreen', 'NeutronRingManageScreen',
+            'PortableUi', 'SideConfigScreen', 'TextureUtils')
+}
+project.ext.sharedJavaRoots = roots

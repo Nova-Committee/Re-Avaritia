@@ -7,13 +7,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class C2SSetTimePacketTest {
-    private static final Path PACKET_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/common/net/C2SSetTimePacket.java");
-    private static final Path SCREEN_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/client/screen/InfinityClockScreen.java");
+    private static final Path PACKET_SOURCE = MAIN_SOURCES.resolve("common/net/C2SSetTimePacket.java");
+    private static final Path SCREEN_SOURCE = MAIN_SOURCES.resolve("client/screen/InfinityClockScreen.java");
 
     @Test
     void resolvesSelectedTimeWithinCurrentDay() {

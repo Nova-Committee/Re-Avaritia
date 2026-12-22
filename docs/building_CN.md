@@ -41,16 +41,20 @@ export JAVA_HOME=/path/to/jdk-25
 
 ## 源码归属
 
-Stonecutter 0.9.5 按[目标清单](../gradle/targets.tsv)第二列的 Minecraft 版本，为每个目标预处理[根 Java 源码](../src/main/java/)。保持 `stonecutter active null`。八端都用、仅有小段版本差异的类放在这里。例如 [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 用 `//? if 26.4 {` 选择额外的槽位分区参数。[`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) 仅在 26.3 切换 `VertexFormat` 的包名，从 26.1.2 起切换 `BakedQuad` 的包名。目标名前缀决定 `fabric`、`neoforge`、`forge` 中哪一个为真。两个 26.4 目标的 `Vector3` 包名不同，因此 [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) 用 `//? if neoforge {` 区分加载器。
+[目标清单](../gradle/targets.tsv)第二列给出实际游戏版本，第五列列出加载器和可使用的接口。[共享源脚本](../gradle/shared-sources.gradle)核对这两列，再用[主源规则](../gradle/shared-java.gradle)选出本目标要处理的 Java 文件。保留 `stonecutter active null`。新增或移植一个类时，先按适用范围选目录。
 
-运行 `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:stonecutterGenerate` 后，在 `targets/fabric-26.4/build/generated/stonecutter/main/java/` 查看结果。编译与源码包使用生成后的 Java，未启用的分支可能保留在注释中。修改时只编辑根源码。`shared` 和 `targets` 下的 Java 根直接编译，请勿在其中写条件指令。迁入根目录时一并移除同路径副本。
+| 适用范围 | 编辑位置与示例 |
+| --- | --- |
+| 八端通用 | [common](../shared/common/src/main/java/) 同时存放普通类和条件模板。相同实现只写一份，例如 [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java)。[BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) 只切换两处 `@Invoker` 的名称。 |
+| 一个加载器的多个目标 | [fabric](../shared/fabric/src/) 的标准 Java 根覆盖三端，`java-components` 供两个使用物品组件的目标。[neoforge](../shared/neoforge/src/) 的标准根覆盖四端，`java-transfer` 供使用事务式转移接口的三端，`java-transfer-classic` 保留槽位分区变更前的转移实现。 |
+| 跨加载器的部分目标 | [compat](../shared/compat/src/) 按物品 NBT、组件、渲染接口、Forge 系接口和旧公共 API 选择独立实现。查看主源规则中的 `only` 例外。它只改变同一根里指定文件的范围，文件名在该根中必须唯一。 |
+| 单个目标 | [targets](../targets/) 各自保留本地实现、构建脚本、元数据、资源和独有测试。直接编译的 Java 和测试根里不写预处理指令。 |
 
-- `targets/<目标>/src/main` 放平台专用代码、资源、元数据与模板。`src/generated/resources` 放该目标使用的已提交生成资源或保留资源。`src/test` 放单元测试，部分目标另有 `src/gameTest`。
-- 八个目标都编译[全局共享 Java](../shared/common/src/main/java/)。[目标清单](../gradle/targets.tsv)第五列选择其余共享组。[共享源码脚本](../gradle/shared-sources.gradle)按组登记完整的主源、资源、单测与游戏测试根。IDE 请用 Gradle 重新导入所选目标，不要将 `shared` 整体标为源码根。
-- [兼容目录](../shared/compat/src/)下各根独立选取。`modern` 为两个 1.20.1 以外的目标加入物品组件实现和进度单测。`toml-config` 供 Forge 和 NeoForge 共用。`legacy-chest` 为 1.20.1 和 NeoForge 1.21.1 加入旧渲染及资源。`ae2` 仅为 Forge 1.20.1 与 NeoForge 1.21.1 加入主源和游戏测试。Fabric 26.x 通过 `-ParmorTests` 将公共游戏测试接入 `armorTest`。
-- Fabric 26.3、Fabric 26.4 和 NeoForge 26.4 共用 [26.3-26.4](../shared/26.3-26.4/src/main/java/)。两个 26.4 目标另用 [26.4](../shared/26.4/src/main/java/)，仅 Fabric 26.3 使用的实现放在[该目标内](../targets/fabric-26.3/src/main/java/)。旧版 NeoForge 的菜单、音效和数据生成接口由 [neoforge](../shared/neoforge/src/main/java-pre264/) 与 [neoforge-modern](../shared/neoforge-modern/src/main/java-pre264/) 下的 `java-pre264` 根提供，具体分配见目标清单。不同共享组中，同一源集、同一相对路径且字节相同的文件只保留一份。
-- [共享资源](../shared/common/src/main/resources/) 存放同路径、同字节的普通贴图和内嵌资源包贴图及动画元数据。运行时的内嵌资源包仍使用原路径，各目标保留自己的 `pack.mcmeta`、图集、模型和有差异的资源。[共享源检查](../gradle/shared-sources.gradle) 拒绝会覆盖共享文件的同路径副本。
-- Forge 和 Fabric 1.20.1 共用 [`ResourceLocation` 工具类](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。三个 Fabric 目标共用 [Fabric 主源和单测](../shared/fabric/src/)中的标准 `java` 根。仅 Fabric 26.3 和 26.4 额外编译 `main/java-26.3-26.4` 和 `test/java-26.3-26.4`，共用 [`Identifier` 工具类](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/api/util/ResourceUtil.java)。
+共享主源均经过 Stonecutter 0.9.5。小差异用局部条件，例如 [TierCraftInputSlot](../shared/common/src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) 的 `//? if 26.4 {` 选择槽位分区参数，[VectorUtils](../shared/common/src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) 用 `//? if neoforge {` 选择导入。注册、存档或渲染体系相差较大时保留独立实现。迁移时一并移除同路径副本。
+
+运行 `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:validateSharedSources` 检查实际生成文件。`stageSharedJava` 把选中的文件同步到目标的 `build/shared-input/main/java/`。`stonecutterPrepare` 只缓存发生转换的文件，`stonecutterGenerate` 合并缓存和原样文件。编译、IDE 和源码包从 `build/generated/stonecutter/main/java/` 读取共享结果，注释里可能保留未启用的分支。修改原件后重新生成并刷新 Gradle 项目，生成目录和整个 `shared` 目录都无需手工标记。排查行号时看对应目标的生成结果。
+
+资源、单测和游戏测试按独立源集选取。[公共资源](../shared/common/src/main/resources/) 保留内嵌资源包的运行路径。AE2 公共游戏测试只进入 Forge 1.20.1 和 NeoForge 1.21.1。Fabric 26.x 用 `-ParmorTests` 接入 `armorTest`。Fabric 26.x 的 EMI、KubeJS 和 CraftTweaker 以及 NeoForge 1.21.11 的 KubeJS 和 Equivox 保留源码并排除编译。NeoForge 的源码断言从 `collectContractSources` 获取本地和生成文件，包含保留的可选联动，去掉注释以免误读未生效的分支。
 
 ## 数据生成
 
@@ -64,7 +68,7 @@ Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 �
 
 ### Fabric 数据导出
 
-三个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[1.20.1 的 `ModDataGen`](../targets/fabric-1.20.1/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java)和 [26.3、26.4 共用的 `ModDataGen`](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
+三个 Fabric 目标以 `src/main/resources/` 与 `src/generated/resources/` 内提交的资源为输入。[三个版本共用的 `ModDataGen`](../shared/fabric/src/main/java/committee/nova/mods/avaritia/init/data/ModDataGen.java) 会导出目标和共享目录中的 `assets`、`data` 及可用的 `pack.mcmeta`。在对应目标的 Gradle `main` 运行类路径上执行 `main`，传入目标目录和独立输出目录两个绝对路径。可以在源码目录外保存以下 Gradle 初始化脚本，命名为 `export-fabric.gradle`。
 
 ```groovy
 gradle.projectsEvaluated {

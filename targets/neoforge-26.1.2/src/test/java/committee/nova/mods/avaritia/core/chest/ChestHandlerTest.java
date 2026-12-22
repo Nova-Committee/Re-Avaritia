@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("无尽箱 transfer 存储")
 class ChestHandlerTest {
-    private static final Path SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/core/chest/ChestHandler.java");
+    private static final Path SOURCE = MAIN_SOURCES.resolve("core/chest/ChestHandler.java");
 
     @Test
     @DisplayName("long 数量在边界处饱和且不会经过 int 循环")

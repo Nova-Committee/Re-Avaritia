@@ -8,7 +8,7 @@ NeoForge 26.1.2 安装 AE2 后，`avaritia:ae2_creative_energy_cell` 的 A 位�
 
 ## Decision
 
-[条件配方生成器](../../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/init/data/provider/AvaritiaCompatRecipeProvider.java)在 NeoForge 1.21.11、26.1.2 和 26.3 把每种单物品材料直接写为带命名空间的字符串。数据生成无需查询外部物品注册表。运行时先判断所有模组条件，再由[工作台图案编码](../../../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/api/common/crafting/ShapedRecipePatternCodecs.java)读取每个符号。两个标签保留原来的 `tag` 对象，沿用 `avaritia:tag`。产物组件、等级、图案和加载条件都保持原值。
+[条件配方生成器](../../../../shared/neoforge/src/main/java-transfer/committee/nova/mods/avaritia/init/data/provider/AvaritiaCompatRecipeProvider.java)在 NeoForge 1.21.11、26.1.2 和 26.3 把每种单物品材料直接写为带命名空间的字符串。数据生成无需查询外部物品注册表。运行时先判断所有模组条件，再由[工作台图案编码](../../../../shared/neoforge/src/main/java/committee/nova/mods/avaritia/api/common/crafting/ShapedRecipePatternCodecs.java)读取每个符号。两个标签保留原来的 `tag` 对象，沿用 `avaritia:tag`。产物组件、等级、图案和加载条件都保持原值。
 
 ## Alternatives considered
 

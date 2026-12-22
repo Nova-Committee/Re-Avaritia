@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-[BaseBlock 六参构造器](../../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/api/common/block/BaseBlock.java)在传入的 `Properties` 上应用颜色、音效与强度，`tool` 为真时追加 `requiresCorrectToolForDrops()`。注册方继续决定亮度，[ModCraftTier](../../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/init/registry/enums/ModCraftTier.java)决定幽匿、炼狱、终末和终焉的硬度与抗爆值。现有镐标签覆盖木镐。
+[BaseBlock 六参构造器](../../../../shared/compat/src/main/java-classic/committee/nova/mods/avaritia/api/common/block/BaseBlock.java)在传入的 `Properties` 上应用颜色、音效与强度，`tool` 为真时追加 `requiresCorrectToolForDrops()`。注册方继续决定亮度，[ModCraftTier](../../../../shared/compat/src/main/java-legacy-api/committee/nova/mods/avaritia/init/registry/enums/ModCraftTier.java)决定幽匿、炼狱、终末和终焉的硬度与抗爆值。现有镐标签覆盖木镐。
 
 ## Alternatives considered
 

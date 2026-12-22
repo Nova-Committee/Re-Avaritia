@@ -12,7 +12,7 @@ Status: implemented
 
 玩家采收先移除方块，再计算战利品。[分级工作台实体](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftBase.java)在允许掉落且工具有效时把原槽内容暂存到即将移除的实例，逐格清空真实库存，随后仅将输入写入一件同级台体。读取仍在世界中的方块掉落不会取走材料。没有合适台体时按原规则退料。创造拆台也走原移除逻辑。
 
-[1.20.1 编码](../../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/common/tile/TierCraftInputs.java)把带槽号的原版物品列表放在 `AvaritiaCraftingGrid` 子标签。相同内容可以堆叠，每放一台只消耗一件。[组件版本](../../../../shared/compat/src/main/java-modern/committee/nova/mods/avaritia/common/tile/TierCraftInputs.java)使用 `minecraft:container` 并把带料台的 `minecraft:max_stack_size` 设为 1。方块实体消费这两个组件，避免额外保存第二份网格。没有内容标记的旧物按空台放置。
+[1.20.1 编码](../../../../shared/compat/src/main/java-nbt/committee/nova/mods/avaritia/common/tile/TierCraftInputs.java)把带槽号的原版物品列表放在 `AvaritiaCraftingGrid` 子标签。相同内容可以堆叠，每放一台只消耗一件。[组件版本](../../../../shared/compat/src/main/java-components/committee/nova/mods/avaritia/common/tile/TierCraftInputs.java)使用 `minecraft:container` 并把带料台的 `minecraft:max_stack_size` 设为 1。方块实体消费这两个组件，避免额外保存第二份网格。没有内容标记的旧物按空台放置。
 
 [红石合成](../feature/2026-12-12-issue-455-redstone-crafting.md)已经扣料的 `PendingCraft` 仍在拆台时单独返还一次。放置后按新位置的实际电平建立基线。结果格只显示当前配方预览。带料台不能放进分级合成格，直接写入的嵌套台也会阻止手动和红石合成。空终焉台仍能参与终焉锻造台的配方。
 
@@ -20,7 +20,7 @@ Status: implemented
 
 关闭方块掉落时，`Block.popResource` 不会生成带料台。若提前清槽，普通移除回调就拿不到待退的材料。因此在移除前就跳过暂存，由原回调退还输入。范围采收仍按过滤规则收集空台，普通拆台只退料。
 
-八个目标共用[输入槽](../../../../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java)。[按版本预处理](../architecture/2026-12-15-stonecutter-java.md)只为 Fabric 26.4 添加第五个参数 `Slot.Section.CONTAINER`，其余七端保留四参构造。Fabric 26.3 和 26.4 都在 `armorTest` 注册原生场景。
+八个目标共用[输入槽](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java)。[按版本预处理](../architecture/2026-12-15-stonecutter-java.md)为两个 26.4 目标添加第五个参数 `Slot.Section.CONTAINER`，其余六端保留四参构造。Fabric 26.3 和 26.4 都在 `armorTest` 注册原生场景。
 
 ## Alternatives considered
 

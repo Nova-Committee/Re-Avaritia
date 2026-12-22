@@ -4,11 +4,11 @@ Status: implemented
 
 ## Problem
 
-管理命令冻结世界后，[Fabric 的世界末尾回调](../../../../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/init/mixins/DimensionServerLevelMixin.java)和 NeoForge 的世界后置事件仍然触发。原版方块实体已暂停，时钟却继续执行额外刻和催熟。若冻结时世界时间恰好是五的倍数，原有反馈也会在同一刻反复发送。
+管理命令冻结世界后，[Fabric 的世界末尾回调](../../../../shared/fabric/src/main/java-components/committee/nova/mods/avaritia/init/mixins/DimensionServerLevelMixin.java)和 NeoForge 的世界后置事件仍然触发。原版方块实体已暂停，时钟却继续执行额外刻和催熟。若冻结时世界时间恰好是五的倍数，原有反馈也会在同一刻反复发送。
 
 ## Decision
 
-[Fabric 加速入口](../../../../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/common/item/misc/InfinityClockItem.java)和 [NeoForge 加速入口](../../../../targets/neoforge-1.21.1/src/main/java/committee/nova/mods/avaritia/init/handler/InfinityClockHandler.java)在读绑定表之前，检查当前世界的 `tickRateManager().runsNormally()`。Fabric 26.3、26.4 和四个 NeoForge 目标使用各自已有的服务端入口。Fabric 和 Forge 1.20.1 不含原版世界冻结机制，保持原样。
+[Fabric 加速入口](../../../../shared/fabric/src/main/java-components/committee/nova/mods/avaritia/common/item/misc/InfinityClockItem.java)和 [NeoForge 加速入口](../../../../shared/neoforge/src/main/java/committee/nova/mods/avaritia/init/handler/InfinityClockHandler.java)在读绑定表之前，检查当前世界的 `tickRateManager().runsNormally()`。Fabric 26.3、26.4 和四个 NeoForge 目标使用各自已有的服务端入口。Fabric 和 Forge 1.20.1 不含原版世界冻结机制，保持原样。
 
 ## Alternatives considered
 

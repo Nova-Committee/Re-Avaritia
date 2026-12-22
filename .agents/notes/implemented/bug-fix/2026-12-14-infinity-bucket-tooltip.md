@@ -16,4 +16,4 @@ Status: implemented
 
 ## 影响与验证
 
-仅悬浮到有效条目时拆行。[回归测试](../../../../shared/fabric/src/test/java-26.3-26.4/committee/nova/mods/avaritia/client/screen/InfinityBucketTooltipTest.java)用可重复的字符宽度验证多尺寸、文字顺序与颜色。26.4 双客户端实测英文正文能在两档视口内显示，宽窗三行、窄窗五行，选中标识和存量保持。空列表另走列表裁剪内的绘制，既有英文底行裁切需单独处理。
+仅悬浮到有效条目时拆行。[回归测试](../../../../shared/fabric/src/test/java-components/committee/nova/mods/avaritia/client/screen/InfinityBucketTooltipTest.java)用可重复的字符宽度验证多尺寸、文字顺序与颜色。26.4 双客户端实测英文正文能在两档视口内显示，宽窗三行、窄窗五行，选中标识和存量保持。空列表另走列表裁剪内的绘制，既有英文底行裁切需单独处理。

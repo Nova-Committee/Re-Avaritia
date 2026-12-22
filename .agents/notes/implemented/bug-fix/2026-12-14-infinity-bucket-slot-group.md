@@ -8,7 +8,7 @@ Fabric 26.4 把同一分区的槽位组织为一个控件。原版用所有子�
 
 ## 决定
 
-[副手同步槽](../../../../targets/fabric-26.4/src/main/java/committee/nova/mods/avaritia/common/menu/InfinityBucketMenu.java)的纵坐标改为背包首行，横坐标仍为零，避开可见槽位。保持原分区和添加顺序，仍指向玩家物品栏索引 40，禁用显示和取放。保留原版鼠标处理、焦点、释放、键盘与模组的弹层处理。
+[副手同步槽](../../../../shared/fabric/src/main/java/committee/nova/mods/avaritia/common/menu/InfinityBucketMenu.java)的纵坐标改为背包首行，横坐标仍为零，避开可见槽位。保持原分区和添加顺序，仍指向玩家物品栏索引 40，禁用显示和取放。保留原版鼠标处理、焦点、释放、键盘与模组的弹层处理。
 
 ## 备选方案
 

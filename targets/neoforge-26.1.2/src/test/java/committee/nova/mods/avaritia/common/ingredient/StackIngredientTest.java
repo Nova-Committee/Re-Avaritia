@@ -6,13 +6,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StackIngredientTest {
-    private static final Path STACK_INGREDIENT_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/common/ingredient/StackIngredient.java");
-    private static final Path JEI_PLUGIN_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/compat/jei/AvaritiaJeiPlugin.java");
-    private static final Path PACKET_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/common/net/S2CSingularitiesPacket.java");
-    private static final Path RELOAD_LISTENER_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/core/singularity/SingularityReloadListener.java");
+    private static final Path STACK_INGREDIENT_SOURCE = MAIN_SOURCES.resolve("common/ingredient/StackIngredient.java");
+    private static final Path JEI_PLUGIN_SOURCE = MAIN_SOURCES.resolve("compat/jei/AvaritiaJeiPlugin.java");
+    private static final Path PACKET_SOURCE = MAIN_SOURCES.resolve("common/net/S2CSingularitiesPacket.java");
+    private static final Path RELOAD_LISTENER_SOURCE = MAIN_SOURCES.resolve("core/singularity/SingularityReloadListener.java");
 
     @Test
     void displayPreservesStackComponentsForRecipeViewers() throws IOException {

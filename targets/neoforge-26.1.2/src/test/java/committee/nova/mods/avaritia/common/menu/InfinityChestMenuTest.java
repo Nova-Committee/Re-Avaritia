@@ -7,18 +7,16 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("无尽箱长计数显示")
 class InfinityChestMenuTest {
-    private static final Path SCREEN = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/client/screen/InfinityChestScreen.java");
-    private static final Path PACKET = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/net/chest/C2SInfinityChestActionPacket.java");
-    private static final Path MENU = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/menu/InfinityChestMenu.java");
+    private static final Path SCREEN = MAIN_SOURCES.resolve("client/screen/InfinityChestScreen.java");
+    private static final Path PACKET = MAIN_SOURCES.resolve("common/net/chest/C2SInfinityChestActionPacket.java");
+    private static final Path MENU = MAIN_SOURCES.resolve("common/menu/InfinityChestMenu.java");
 
     @Test
     @DisplayName("显示值直接使用 long 且覆盖所有数量级")

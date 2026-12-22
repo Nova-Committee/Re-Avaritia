@@ -17,19 +17,16 @@ stonecutter.constants.match(project.name.split('-')[0], 'fabric', 'neoforge', 'f
 // The manifest selects groups. Check their API boundaries even if a removed root
 // contains only client classes or tests that nothing else references.
 def compatible = [
-        '1.20.1': mc == '1.20.1',
-        '26.4': mc == '26.4',
-        '26.3-26.4': mc in ['26.3', '26.4'],
         'fabric': fabric,
-        'fabric-26.3-26.4': fabric26,
         'neoforge': neo,
-        'neoforge-modern': neo && mc != '1.21.1',
-        'neoforge-pre264': neo && mc in ['1.21.1', '1.21.11', '26.1.2'],
-        'neoforge-modern-pre264': neo && mc in ['1.21.11', '26.1.2'],
-        'modern': mc != '1.20.1',
-        'toml-config': !fabric,
-        'legacy-chest': mc in ['1.20.1', '1.21.1'],
-        'ae2': project.name in ['forge-1.20.1', 'neoforge-1.21.1']
+        'nbt': mc == '1.20.1',
+        'components': mc != '1.20.1',
+        'classic': mc in ['1.20.1', '1.21.1'],
+        'forge-api': project.name in ['forge-1.20.1', 'neoforge-1.21.1'],
+        'transfer': neo && mc != '1.21.1',
+        'identifiers': mc.startsWith('26.'),
+        'pipeline': mc in ['26.3', '26.4'],
+        'sections': mc == '26.4'
 ]
 def expected = compatible.findAll { group, enabled -> enabled }.keySet()
 if (groups.size() != expected.size() || !groups.containsAll(expected)) {
@@ -45,49 +42,56 @@ def registerRoot = { group, path, required = null ->
     roots[path] = [group: group, dir: shared.dir(path).asFile, sourceSet: sourceSet,
                    kind: kind, required: required]
 }
-registerRoot('common', 'common/src/main/java', 'committee/nova/mods/avaritia/api/client/screen/component/PortableLayout.java')
+project.ext.sharedGroups = groups
+apply from: rootProject.file('gradle/shared-java.gradle')
+def javaRoots = project.ext.sharedJavaRoots
+javaRoots.each { path, rule -> registerRoot('templates', path) }
 registerRoot('common', 'common/src/main/resources', 'assets/avaritia/textures/block/chest/compressed_chest.png')
 registerRoot('common', 'common/src/test/java')
 registerRoot('common', 'common/src/gameTest/java')
-registerRoot('1.20.1', '1.20.1/src/gameTest/java')
-registerRoot('modern', 'compat/src/gameTest/java-modern')
-['1.20.1', '26.4', '26.3-26.4', 'fabric', 'neoforge', 'neoforge-modern'].each { group ->
-    registerRoot(group, "${group}/src/main/java".toString())
-}
+registerRoot('nbt', 'compat/src/gameTest/java-nbt')
+registerRoot('components', 'compat/src/gameTest/java-components')
+registerRoot('components', 'compat/src/test/java-components')
+registerRoot('classic', 'compat/src/main/resources-classic', 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh')
+registerRoot('forge-api', 'compat/src/gameTest/java-ae2')
 registerRoot('fabric', 'fabric/src/test/java')
-registerRoot('fabric-26.3-26.4', 'fabric/src/main/java-26.3-26.4')
-registerRoot('fabric-26.3-26.4', 'fabric/src/test/java-26.3-26.4')
-registerRoot('neoforge-pre264', 'neoforge/src/main/java-pre264')
-registerRoot('neoforge-modern-pre264', 'neoforge-modern/src/main/java-pre264')
-registerRoot('neoforge-modern', 'neoforge-modern/src/main/resources')
-registerRoot('neoforge-modern', 'neoforge-modern/src/test/java')
-registerRoot('modern', 'compat/src/main/java-modern')
-registerRoot('modern', 'compat/src/test/java-modern')
-registerRoot('toml-config', 'compat/src/main/java-toml-config')
-registerRoot('legacy-chest', 'compat/src/main/java-legacy-chest')
-registerRoot('legacy-chest', 'compat/src/main/resources-legacy-chest', 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh')
-registerRoot('ae2', 'compat/src/main/java-ae2')
-registerRoot('ae2', 'compat/src/gameTest/java-ae2')
+registerRoot('fabric-components', 'fabric/src/test/java-components')
+registerRoot('transfer', 'neoforge/src/main/resources-transfer')
+registerRoot('transfer', 'neoforge/src/test/java-transfer')
 
-// Fabric 26.x keeps its old gameTest fixtures separate. Only the optional
-// armorTest source set receives the common native scenarios.
-// Preserve the original source order for source archives and annotation processors.
-def order = groups.contains('ae2') ? ['ae2', 'common'] + (groups - 'ae2') : ['common'] + groups
-def selected = order.collectMany { group -> roots.values().findAll { it.group == group } }
-selected.each { root ->
+// Only resources and tests use shared roots directly. Fabric's optional armorTest
+// uses common native scenarios separately from its legacy gameTest fixtures.
+def order = ['common'] + groups + (fabric26 ? ['fabric-components'] : [])
+def direct = order.collectMany { group -> roots.values().findAll { it.group == group } }
+direct.each { root ->
     def name = fabric26 && root.sourceSet == 'gameTest' ? 'armorTest' : root.sourceSet
     if (name != 'armorTest' || project.hasProperty('armorTests')) {
         sourceSets.getByName(name)[root.kind].srcDir(root.dir)
     }
 }
-if ('neoforge-modern' in groups) {
+if ('transfer' in groups) {
+    // Source contract tests walk whole packages and also inspect optional integrations
+    // excluded from javac. Collect declared files, stripping disabled branches for tests only.
+    def contractDir = layout.buildDirectory.dir('contract-sources')
+    def contracts = tasks.register('collectContractSources', Sync) {
+        dependsOn 'validateSharedSources'
+        from { sourceSets.main.java.srcDirs }
+        include '**/*.java'
+        into contractDir
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        filteringCharset = 'UTF-8'
+        filter(org.apache.tools.ant.filters.StripJavaComments)
+    }
     def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
     tasks.named('test', Test) {
+        dependsOn contracts
+        inputs.dir(contractDir)
+        systemProperty 'avaritia.test.sources', contractDir.get().asFile.absolutePath
         inputs.file(modJar)
         systemProperty 'avaritia.test.jar', modJar.get().asFile.absolutePath
     }
 }
-if ('modern' in groups) {
+if ('components' in groups) {
     tasks.named('test', Test) {
         systemProperty 'avaritia.test.resources', sourceSets.main.output.resourcesDir.absolutePath
     }
@@ -96,7 +100,7 @@ if ('modern' in groups) {
 def views = sourceSets.collectMany { set ->
     ['java', 'resources'].collect { kind ->
         def logical = fabric26 && set.name == 'armorTest' ? 'gameTest' : set.name
-        def inputs = selected.findAll { root ->
+        def inputs = direct.findAll { root ->
             root.sourceSet == logical && root.kind == kind && !(fabric26 && set.name == 'gameTest')
         }
         [name: set.name, kind: kind, sources: set[kind], expected: inputs*.dir.toSet()]
@@ -104,32 +108,80 @@ def views = sourceSets.collectMany { set ->
 }
 def sharedPath = shared.asFile.toPath()
 def allShared = fileTree(shared) { include '**/src/**', '**/*.java' }
-// Stonecutter can silently prefer a target-local file over a root template.
-// Check the generated files alongside shared inputs, including direct sourcesJar runs.
-def templates = rootProject.layout.projectDirectory.dir('src/main/java')
+// Stonecutter 0.9.5 prepares only *changed* files in its cache. Supply the
+// unchanged files from the same input, never the unprocessed conditional branch.
 def generatedJava = stonecutter.tasks.generatedSourcesDir.dir('main/java')
+def oldMain = rootProject.layout.projectDirectory.dir('src/main')
+def cache = stonecutter.tasks.processedCacheDir.dir('main')
+def templates = layout.buildDirectory.dir('shared-input/main/java')
+def selectedJava = javaRoots.collectEntries { path, rule ->
+    [(path): fileTree(roots[path].dir).matching {
+        exclude { entry -> !entry.directory && !rule.overrides.getOrDefault(entry.name, rule.enabled) }
+    }]
+}
+def rejectDirectives = { file ->
+    if ((file.getText('UTF-8') =~ /\/[\/*]\s*\?\s*(if\b|else\b|\})/).find()) {
+        throw new GradleException("Stonecutter directives outside shared main Java: ${file}")
+    }
+}
+def verifyTemplateInputs = tasks.register('verifyTemplateInputs') {
+    doLast {
+        if (!oldMain.asFileTree.empty) throw new GradleException("Move root src/main into shared/common: ${oldMain}")
+        fileTree('src') { include '**/*.java' }.each { rejectDirectives(it) }
+        def local = sourceSets.main.java.srcDirs - generatedJava.get().asFile
+        def origins = [:]
+        selectedJava.each { path, tree ->
+            def names = fileTree(roots[path].dir).files.countBy { it.name }
+            javaRoots[path].overrides.keySet().each { name ->
+                if (names[name] != 1) throw new GradleException("Missing or ambiguous source rule: ${path}/${name}")
+            }
+            tree.visit { entry ->
+                if (entry.directory) return
+                if (local.any { new File(it, entry.path).exists() }) {
+                    throw new GradleException("Target shadows Stonecutter template: ${entry.path}")
+                }
+                def previous = origins.put(entry.path, entry.file)
+                if (previous) throw new GradleException("Conflicting shared inputs: ${previous} and ${entry.file}")
+            }
+        }
+        def pkg = 'committee/nova/mods/avaritia/'
+        ['api/client/model/IVertexConsumer.java', 'api/client/util/VectorUtils.java',
+         'common/menu/TierCraftInputSlot.java', 'mixin/BlackHoleDisplayAccess.java'].each { name ->
+            if (!origins.containsKey(pkg + name)) throw new GradleException("Missing Stonecutter template: ${name}")
+        }
+    }
+}
+
+// Prepare requires a single root. Sync removes files as soon as a rule stops selecting them.
+// This directory is a build output, never an IDE, compile or archive source root.
+def stageJava = tasks.register('stageSharedJava', Sync) {
+    dependsOn verifyTemplateInputs
+    from selectedJava.values()
+    into templates
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    includeEmptyDirs = false
+}
+tasks.matching { it.name == 'stonecutterPrepare' }.configureEach { prepare ->
+    prepare.dependsOn(stageJava)
+    prepare.root.set(templates.get().asFile.parentFile)
+    prepare.source.setFrom(templates.get().asFileTree)
+}
+tasks.matching { it.name == 'stonecutterGenerate' }.configureEach { generate ->
+    generate.duplicatesStrategy = DuplicatesStrategy.FAIL
+    generate.from(templates) {
+        into 'java'
+        exclude { entry -> !entry.directory && cache.get().file("java/${entry.path}").asFile.isFile() }
+    }
+}
+// Retain optional source for unsupported integrations without making it a compiler input.
+def disabled = fabric26 ? ['init/compat/emi/', 'init/compat/kubejs/', 'init/compat/crafttweaker/'] :
+        mc == '1.21.11' ? ['compat/kubejs/', 'init/compat/equivox/'] : []
 def validateSharedSources = tasks.register('validateSharedSources') {
     dependsOn 'stonecutterGenerate'
     doLast {
         def generated = generatedJava.get().asFile
-        def paths = [] as Set
-        templates.asFileTree.visit { entry ->
-            if (!entry.directory && entry.name.endsWith('.java')) paths.add(entry.relativePath.pathString)
-        }
-        def required = ['committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java',
-                        'committee/nova/mods/avaritia/api/client/util/VectorUtils.java',
-                        'committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java']
-        if (!paths.containsAll(required)) {
-            throw new GradleException("Missing Stonecutter templates: ${required - paths}")
-        }
         def byPath = [:].withDefault { [] }
         def filesByRoot = [:].withDefault { [:] }
-        generatedJava.get().asFileTree.visit { entry ->
-            if (!entry.directory) filesByRoot[generated][entry.relativePath.pathString] = entry.file
-        }
-        if (filesByRoot[generated].keySet() != paths) {
-            throw new GradleException("Wrong Stonecutter output in ${generated}: expected ${paths}, got ${filesByRoot[generated].keySet()}")
-        }
         allShared.visit { entry ->
             if (entry.directory) return
             def parts = entry.relativePath.segments
@@ -137,6 +189,7 @@ def validateSharedSources = tasks.register('validateSharedSources') {
             if (!root || parts.size() < 5 || (root.kind == 'java' && !entry.name.endsWith('.java'))) {
                 throw new GradleException("Unregistered shared source: ${entry.file}")
             }
+            if (root.kind == 'java' && root.group != 'templates') rejectDirectives(entry.file)
             def relative = parts.drop(4).join('/')
             def key = [root.sourceSet, root.kind, relative]
             def previous = byPath[key].find { Files.mismatch(it.toPath(), entry.file.toPath()) == -1L }
@@ -152,10 +205,31 @@ def validateSharedSources = tasks.register('validateSharedSources') {
                 throw new GradleException("Missing shared source: ${root.dir}/${root.required ?: '*'}")
             }
         }
+        def expectedPaths = [] as Set
+        selectedJava.values().each { tree ->
+            tree.visit { entry ->
+                if (entry.directory) return
+                def staged = templates.get().file(entry.path).asFile
+                if (!staged.isFile() || Files.mismatch(staged.toPath(), entry.file.toPath()) != -1L) {
+                    throw new GradleException("Stale staged input: ${entry.file}")
+                }
+                expectedPaths.add(entry.path)
+            }
+        }
+        generatedJava.get().asFileTree.visit { entry ->
+            if (entry.directory) return
+            def processed = cache.get().file("java/${entry.path}").asFile
+            def source = processed.isFile() ? processed : templates.get().file(entry.path).asFile
+            if (!expectedPaths.remove(entry.path) || Files.mismatch(entry.file.toPath(), source.toPath()) != -1L) {
+                throw new GradleException("Unexpected Stonecutter output: ${entry.file}")
+            }
+            filesByRoot[generated][entry.path] = entry.file
+        }
+        if (expectedPaths) throw new GradleException("Missing Stonecutter output: ${expectedPaths}")
         views.each { view ->
             def dirs = view.sources.srcDirs
             def mainJava = view.name == 'main' && view.kind == 'java'
-            if (templates.asFile in dirs || dirs.contains(generated) != mainJava) {
+            if (templates.get().asFile in dirs || oldMain.dir('java').asFile in dirs || dirs.contains(generated) != mainJava) {
                 throw new GradleException("Wrong Stonecutter roots in ${view.name}.${view.kind}: ${dirs}")
             }
             def actual = dirs.findAll { it.toPath().startsWith(sharedPath) } as Set
@@ -169,7 +243,8 @@ def validateSharedSources = tasks.register('validateSharedSources') {
                     .collectMany { it.sources.srcDirs }.toSet() : dirs
             actual.each { dir ->
                 filesByRoot[dir].each { path, file ->
-                    if (!included.contains(file)) throw new GradleException("Missing shared input: ${file}")
+                    def retained = mainJava && disabled.any { path.startsWith('committee/nova/mods/avaritia/' + it) }
+                    if (included.contains(file) == retained) throw new GradleException("Wrong source membership: ${file}")
                     otherDirs.each { other ->
                         def candidate = new File(other, path)
                         if (other != dir && candidate.exists()) {
