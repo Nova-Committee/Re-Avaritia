@@ -14,11 +14,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.Item;
 //?}
 import net.minecraft.world.item.ItemStack;
-//? if <26.4 {
+//? if <26.3 {
 /*import net.minecraft.world.item.ShovelItem;
 *///?}
 import net.minecraft.world.level.Level;
@@ -32,14 +32,14 @@ import org.jetbrains.annotations.Nullable;
  * Date: 2022/5/15 16:33
  * Version: 1.0
  */
-//? if 26.4 {
+//? if >=26.3 {
 public class InfinityShovelItem extends Item implements ISwitchable, IUndamageable, ImmortalDropItem {
 //?} else {
 /*public class InfinityShovelItem extends ShovelItem implements ISwitchable, IUndamageable, ImmortalDropItem {
 *///?}
 
     public InfinityShovelItem() {
-        //? if 26.4 {
+        //? if >=26.3 {
         super(ModItems.properties()
         //?} else {
         /*super(ModToolTiers.INFINITY,0, ModToolTiers.INFINITY.speed(),
@@ -48,7 +48,7 @@ public class InfinityShovelItem extends Item implements ISwitchable, IUndamageab
                         .rarity(ModRarities.COSMIC.getValue())
                         .stacksTo(1)
                         .fireResistant()
-                        //? if 26.4 {
+                        //? if >=26.3 {
                         .shovel(ModToolTiers.INFINITY, 0, ModToolTiers.INFINITY.speed())
                         //?}
         );

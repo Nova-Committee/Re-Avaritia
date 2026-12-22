@@ -2,7 +2,7 @@
 
 [简体中文](building_CN.md) · [Project home](../README.md)
 
-Run `./gradlew build` from the repository root to build and test all eight targets. The root Wrapper uses Gradle 9.8.2 on Java 25. Each Stonecutter node keeps its original Forge, NeoForge or Fabric build plugin and Java toolchain.
+Run `./gradlew build` from the repository root to build and test all nine targets. The root Wrapper uses Gradle 9.8.2 on Java 25. Each Stonecutter node keeps its original Forge, NeoForge or Fabric build plugin and Java toolchain.
 
 | Game and loader | Target | Java toolchain | Main JAR task | Data entry |
 | --- | --- | --- | --- | --- |
@@ -13,9 +13,14 @@ Run `./gradlew build` from the repository root to build and test all eight targe
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`, `runServerData` |
 | Fabric 26.3 | [`fabric-26.3`](../targets/fabric-26.3/) | 25 | `jar` | [Retained resource exporter](#fabric-data-export) |
 | Fabric 26.4 | [`fabric-26.4`](../targets/fabric-26.4/) | 25 | `jar` | [Retained resource exporter](#fabric-data-export) |
+| NeoForge 26.3 | [`neoforge-26.3`](../targets/neoforge-26.3/) | 25 | `jar` | `runClientData`, `runServerData` |
 | NeoForge 26.4 | [`neoforge-26.4`](../targets/neoforge-26.4/) | 25 | `jar` | `runClientData`, `runServerData` |
 
 The NeoForge 26.4 target uses Minecraft 26.4, NeoForge `26.4.0.34-beta` and JDK 25. Back up 26.3 worlds and test saving and reopening a copy before upgrading. Check the [version catalog](../targets/neoforge-26.4/gradle/libs.versions.toml) for JEI, Jade and Curios. KubeJS, Rhino and Equivox use older compile-only dependencies. Their 26.4 runtime compatibility remains unverified.
+
+NeoForge 26.3 uses `26.3.0.45-beta` and JDK 25. See its [catalog](../targets/neoforge-26.3/gradle/libs.versions.toml) for JEI and Jade. Keep Curios `17.0.0-beta.2+26.3` on the compile classpath only. It references `ModConfig.Type.COMMON`, which this loader no longer provides. KubeJS, Rhino and Equivox are also compile-only and remain unverified at runtime.
+
+Use the JAR for your exact game and loader. Filtered Tesseract clicks require `avaritia:c2s_tesseract_click` on both NeoForge versions. When replacing an older 26.3 build, update the server and all clients together even if the mod version matches. Save identifiers are unchanged.
 
 ## Common commands
 
@@ -30,6 +35,7 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
 ./gradlew -Ptarget=fabric-26.4 :fabric-26.4:runClient
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
+./gradlew -Ptarget=neoforge-26.3 :neoforge-26.3:build :neoforge-26.3:runGameTestServer
 ./gradlew -Ptarget=neoforge-26.4 :neoforge-26.4:build :neoforge-26.4:runGameTestServer
 ```
 
@@ -37,7 +43,7 @@ Each target writes `Re-Avaritia-<loader>-<game>-<mod-version>.jar` to `targets/<
 
 The [build workflow](../.github/workflows/build.yml) reads the same [target list](../gradle/targets.tsv) as the root settings. Each job builds one target and archives its JARs and JUnit XML. Push builds run for `pilot/stonecutter`, `main` and release tags with names beginning with `v` followed by a digit. Pull requests and manual dispatch can also run the build. Run `./scripts/build-targets.sh --matrix` to print the CI matrix or `./scripts/build-targets.sh forge-1.20.1` to build that target.
 
-A pushed tag such as `v1.4.5` must match `mod_version`. After all eight builds pass, one GitHub Release receives the eight main JARs and `SHA256SUMS.txt`. CurseForge and Modrinth each receive eight separate uploads, one per Minecraft version and loader combination. Their jobs use the repository's `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN` respectively. A missing credential or version catalog entry fails the affected platform job. The GitHub Release and the other platform jobs can still complete. After correcting the cause, use **Re-run failed jobs** in Actions to retry the affected uploads.
+A pushed tag such as `v1.4.5` must match `mod_version`. After all nine builds pass, one GitHub Release receives the nine main JARs and `SHA256SUMS.txt`. CurseForge and Modrinth each receive nine separate uploads, one per Minecraft version and loader combination. Their jobs use the repository's `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN` respectively. A missing credential or version catalog entry fails the affected platform job. The GitHub Release and the other platform jobs can still complete. After correcting the cause, use **Re-run failed jobs** in Actions to retry the affected uploads.
 
 ## Source ownership
 
@@ -45,8 +51,8 @@ Column two of the [target list](../gradle/targets.tsv) gives the game version. C
 
 | Scope | Location and examples |
 | --- | --- |
-| All eight targets | [common](../shared/common/src/main/java/) holds plain Java and templates together. Keep one copy of identical code such as [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java). [BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) switches only the two `@Invoker` names. |
-| Multiple targets on one loader | The standard [fabric](../shared/fabric/src/) root covers three targets. `java-components` covers the two with item components. The standard [neoforge](../shared/neoforge/src/) root covers four targets. `java-transfer` serves the three with transactional transfers and `java-transfer-classic` keeps transfer implementations from before slot sections. |
+| All nine targets | [common](../shared/common/src/main/java/) holds plain Java and templates together. Keep one copy of identical code such as [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java). [BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) switches only the two `@Invoker` names. |
+| Multiple targets on one loader | The standard [fabric](../shared/fabric/src/) root covers three targets. `java-components` covers the two with item components. The standard [neoforge](../shared/neoforge/src/) root covers five targets. `java-transfer` serves the four with transactional transfers. `java-pipeline` covers 26.3 and 26.4. `java-transfer-classic` defaults to 1.21.11 and 26.1.2, with `only` rules for classes that still use the older APIs on 26.3. |
 | A subset spanning loaders | [compat](../shared/compat/src/) separates implementations for item NBT, components, rendering, Forge APIs and older shared APIs. An `only` rule changes membership for named files within a root. Each name must be unique in that root. |
 | One target | [targets](../targets/) keeps the local implementation, build script, metadata, resources and specific tests together. Keep directives out of directly compiled local code and tests. |
 
@@ -58,12 +64,14 @@ Resources, unit tests and game tests have separate roots. [Common resources](../
 
 ## Data generation
 
-Forge 1.20.1 and NeoForge 1.21.1 use `runData`. Use `runClientData` on NeoForge 1.21.11, 26.1.2 and 26.4 to generate the full pack in the chosen target's `src/generated/resources/`. Review the changes before committing generated files. On NeoForge 26.4, `runServerData` generates just `data/` in that target's `build/server-data/` so the server run cannot prune client assets.
+Forge 1.20.1 and NeoForge 1.21.1 use `runData`. Use `runClientData` on NeoForge 1.21.11, 26.1.2, 26.3 and 26.4 to generate the full pack in the chosen target's `src/generated/resources/`. Review the changes before committing generated files. On NeoForge 26.3 and 26.4, `runServerData` generates just `data/` in that target's `build/server-data/` so the server run cannot prune client assets.
 
 ```bash
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runData
 ./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:runData
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:runClientData
+./gradlew -Ptarget=neoforge-26.3 :neoforge-26.3:runServerData
+./gradlew -Ptarget=neoforge-26.3 :neoforge-26.3:runClientData
 ```
 
 ### Fabric data export

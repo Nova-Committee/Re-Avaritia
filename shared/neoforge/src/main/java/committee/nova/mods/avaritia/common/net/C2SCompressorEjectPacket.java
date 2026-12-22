@@ -11,7 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.util.Prediction;
 //?}
 import net.minecraft.world.item.ItemStack;
@@ -70,7 +70,7 @@ public record C2SCompressorEjectPacket(BlockPos pos) implements CustomPacketPayl
                 for (var cluster : clusters) {
                     int free = player.getInventory().getFreeSlot();
                     if (free >= 0) player.getInventory().setItem(free, cluster);
-                    //? if 26.4 {
+                    //? if >=26.3 {
                     else player.drop(cluster, false, Prediction.SERVER_ONLY);
                     //?} else {
                     /*else player.drop(cluster, false);

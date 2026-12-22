@@ -166,14 +166,14 @@ public class ModConfig {
     }
 
     public static void register(ModContainer modContainer) {
-        //? if 26.4 {
+        //? if >=26.3 {
         // 26.3 起 ModConfig.Type 为 LOCAL/CLIENT/SYNCED/STARTUP；原 COMMON 语义（两侧各自加载、不网络同步）对应 LOCAL
         String file = "avaritia-local.toml";
         //?} else {
         /*String file = "avaritia-common.toml";
         *///?}
         TomlConfigMigration.migrate(FMLPaths.CONFIGDIR.get().resolve(file), COMMON.getValues(), ConfigFileMigration.Format.NEOFORGE);
-        //? if 26.4 {
+        //? if >=26.3 {
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.LOCAL, ModConfig.COMMON, file);
         //?} else {
         /*modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ModConfig.COMMON, file);

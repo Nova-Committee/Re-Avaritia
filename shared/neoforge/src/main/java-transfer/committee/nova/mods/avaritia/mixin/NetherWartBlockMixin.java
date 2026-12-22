@@ -8,7 +8,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.level.block.BonemealSource;
 //?}
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -48,7 +48,7 @@ public abstract class NetherWartBlockMixin extends VegetationBlock implements Bo
     }
 
     @Override
-    //? if 26.4 {
+    //? if >=26.3 {
     public boolean isValidBonemealTarget(@NotNull LevelReader pLevel, @NotNull BlockPos pPos, @NotNull BlockState pState, @NotNull BonemealSource source) {
     //?} else {
     /*public boolean isValidBonemealTarget(@NotNull LevelReader pLevel, @NotNull BlockPos pPos, @NotNull BlockState pState) {
@@ -57,7 +57,7 @@ public abstract class NetherWartBlockMixin extends VegetationBlock implements Bo
     }
 
     @Override
-    //? if 26.4 {
+    //? if >=26.3 {
     public boolean isBonemealSuccess(@NotNull Level pLevel, @NotNull RandomSource pRandom, @NotNull BlockPos pPos, @NotNull BlockState pState, @NotNull BonemealSource source) {
     //?} else {
     /*public boolean isBonemealSuccess(@NotNull Level pLevel, @NotNull RandomSource pRandom, @NotNull BlockPos pPos, @NotNull BlockState pState) {
@@ -66,7 +66,7 @@ public abstract class NetherWartBlockMixin extends VegetationBlock implements Bo
     }
 
     @Override
-    //? if 26.4 {
+    //? if >=26.3 {
     public void performBonemeal(@NotNull ServerLevel pLevel, @NotNull RandomSource pRandom, @NotNull BlockPos pPos, @NotNull BlockState pState, @NotNull BonemealSource source) {
     //?} else {
     /*public void performBonemeal(@NotNull ServerLevel pLevel, @NotNull RandomSource pRandom, @NotNull BlockPos pPos, @NotNull BlockState pState) {

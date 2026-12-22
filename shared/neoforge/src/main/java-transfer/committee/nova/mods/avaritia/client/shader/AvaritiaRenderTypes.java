@@ -2,7 +2,11 @@ package committee.nova.mods.avaritia.client.shader;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
+*///?} else {
 import com.mojang.blaze3d.vertex.VertexFormat;
+//?}
 import committee.nova.mods.avaritia.Avaritia;
 import committee.nova.mods.avaritia.Res;
 import committee.nova.mods.avaritia.api.utils.RenderUtils;

@@ -5,7 +5,7 @@ import committee.nova.mods.avaritia.api.client.screen.component.UiInspector;
 import committee.nova.mods.avaritia.common.menu.ExtremeAnvilMenu;
 import committee.nova.mods.avaritia.common.net.C2SRenamePacket;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
-//? if 26.1.2 {
+//? if >=26.1.2 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -90,7 +90,7 @@ public class ExtremeAnvilScreen extends BaseContainerScreen<ExtremeAnvilMenu> {
     }
 
     @Override
-    //? if 26.1.2 {
+    //? if >=26.1.2 {
     public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
     //?} else {
@@ -101,7 +101,7 @@ public class ExtremeAnvilScreen extends BaseContainerScreen<ExtremeAnvilMenu> {
     }
 
     @Override
-    //? if 26.1.2 {
+    //? if >=26.1.2 {
     protected void extractFg(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         this.name.extractRenderState(graphics, mouseX, mouseY, partialTick);
     //?} else {
@@ -111,7 +111,7 @@ public class ExtremeAnvilScreen extends BaseContainerScreen<ExtremeAnvilMenu> {
     }
 
     @Override
-    //? if 26.1.2 {
+    //? if >=26.1.2 {
     protected void extractBgs(@NotNull GuiGraphicsExtractor graphics, float partialTick, int x, int y) {
     //?} else {
     /*protected void renderBgs(@NotNull GuiGraphics graphics, float partialTick, int x, int y) {

@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.phys.Vec3;
 //?}
 import org.jetbrains.annotations.NotNull;
@@ -56,7 +56,7 @@ public class ExplosionsArrowEntity extends Arrow {
         if (getOwner() != null) {
             this.level().explode(this, this.getX(), this.getY(0.0625D), this.getZ(), 8.0F, Level.ExplosionInteraction.MOB);
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.0F, 1.0F);
-            //? if 26.4 {
+            //? if >=26.3 {
             level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(Vec3.atCenterOf(pos), 10.0D, 10.0D, 10.0D), (entityx) -> !entityx.isSpectator())
             //?} else {
             /*level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(pos.getCenter(), 10.0D, 10.0D, 10.0D), (entityx) -> !entityx.isSpectator())

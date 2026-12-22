@@ -91,7 +91,7 @@ public final class InfinityDamageUtils {
             return false;
         }
 
-        //? if 26.4 {
+        //? if >=26.3 {
         victim.setInvulnerableTime(0);
         //?} else {
         /*victim.invulnerableTime = 0;

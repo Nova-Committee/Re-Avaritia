@@ -31,7 +31,8 @@ source('fabric/src/main/java', fabric) { only ->
 source('fabric/src/main/java-components', fabric && !nbt)
 source('neoforge/src/main/java', neo) { only ->
     only(neo && !identifiers, 'C2SSetTimePacket', 'EndCraftScreen', 'NetherCraftScreen', 'SculkCraftScreen')
-    only(neo && !sections, 'CosmicRenderable', 'ResourceBlock')
+    only(neo && !pipeline, 'CosmicRenderable')
+    only(neo && !sections, 'ResourceBlock')
 }
 source('neoforge/src/main/java-transfer', transfer) { only ->
     only(neo && identifiers, 'AvaritiaRecipeMapping', 'C2SSetTimePacket', 'CrystalSpearItem',
@@ -39,10 +40,16 @@ source('neoforge/src/main/java-transfer', transfer) { only ->
             'NeutronWolfArmorItem', 'NoConsumeCatalystShapedRecipe', 'PersonalLevelData',
             'PortableSelectionList', 'Quad', 'RecipeCodecs', 'ShapedTableCraftingRecipe',
             'ShapelessTableCraftingRecipe')
-    only(transfer && (!identifiers || sections), 'AvaritiaLanguageProvider', 'Channel', 'ChestHandler',
+    only(transfer && (!identifiers || pipeline), 'AvaritiaLanguageProvider', 'Channel', 'ChestHandler',
             'InfinityChestSavedData', 'ModDataAttachments')
 }
-source('neoforge/src/main/java-transfer-classic', transfer && !sections)
+source('neoforge/src/main/java-transfer-classic', transfer && !pipeline) { only ->
+    only(transfer && !sections, 'Avaritia', 'BaseBlock', 'CompressedChestBlock', 'DynamicDimensions',
+            'ExtremeAnvilScreen', 'ItemOverrideHandler', 'JadeCompat', 'ModEntityTypes', 'ModMenus',
+            'ModSounds', 'TesseractTile')
+    only(neo && identifiers && !sections, 'BaseContainerScreen', 'InfinityBucketScreen', 'InfinityChestScreen')
+}
+source('neoforge/src/main/java-pipeline', neo && pipeline)
 
 // Cross-loader implementations. Only the Forge API family uses the TOML configuration.
 source('compat/src/main/java-nbt', nbt)
@@ -50,7 +57,7 @@ source('compat/src/main/java-classic', classic) { only ->
     only(classic && (fabric || neo), 'NaturalSpawnerMixin')
 }
 source('compat/src/main/java-forge', forgeApi) { only ->
-    only(forgeApi || (neo && identifiers && !sections), 'StorageQuote')
+    only(forgeApi || (neo && identifiers && !pipeline), 'StorageQuote')
     only(!fabric, 'TesseractScreenLayout', 'TomlConfigMigration')
 }
 source('compat/src/main/java-legacy-api', !neo) { only ->
@@ -75,6 +82,8 @@ source('compat/src/main/java-render-state', !classic) { only ->
             'InfinityChestItemRender', 'InfinityShieldRender', 'ItemQuadBakery', 'ModeWheelClient',
             'NetherCraftScreen', 'NeutronCollectorScreen', 'SculkCraftScreen', 'TNTProEntityRender',
             'TesseractRender')
+    only(pipeline && !sections, 'AvaritiaRenderTypeHelper', 'NeutronRingManageScreen', 'PortableUi',
+            'SideConfigButton', 'SideConfigScreen')
     only(identifiers && !sections, 'BaseContainerScreen', 'NeutronCompressorScreen', 'TesseractChannelScreen')
     only(!classic && !sections, 'ExtremeSmithingScreen', 'InfinityClockScreen', 'TextureUtils')
 }

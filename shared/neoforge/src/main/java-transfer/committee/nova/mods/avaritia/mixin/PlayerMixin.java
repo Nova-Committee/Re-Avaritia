@@ -3,7 +3,7 @@ package committee.nova.mods.avaritia.mixin;
 import committee.nova.mods.avaritia.common.item.tools.infinity.InfinityShieldItem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.damagesource.DamageSource;
 //?}
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerMixin {
 
     @Inject(method = "blockUsingItem", at = @At("HEAD"), cancellable = true)
-    //? if 26.4 {
+    //? if >=26.3 {
     private void onBlockUsingItem(ServerLevel level, LivingEntity attacker, DamageSource source, float damage, boolean fullyBlocked, CallbackInfo ci) {
     //?} else {
     /*private void onBlockUsingItem(ServerLevel level, LivingEntity entity, CallbackInfo ci) {
@@ -27,7 +27,7 @@ public abstract class PlayerMixin {
 
         if (useItem.getItem() instanceof InfinityShieldItem) {
 
-            //? if 26.4 {
+            //? if >=26.3 {
             if (attacker.getSecondsToDisableBlocking() > 0.0F) {
             //?} else {
             /*if (entity.getSecondsToDisableBlocking() > 0.0F) {

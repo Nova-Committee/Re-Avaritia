@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "enderio"
+    }
+  ],
+  "type": "avaritia:shaped_table",
+  "key": {
+    "C": "enderio:ender_crystal",
+    "E": "enderio:sentient_ender",
+    "I": "avaritia:infinity_ingot",
+    "N": "avaritia:neutron_ingot",
+    "V": "enderio:vibrant_capacitor_bank",
+    "W": "enderio:weather_crystal",
+    "Z": "enderio:frank_n_zombie"
+  },
+  "pattern": [
+    "INIIIIINI",
+    "NZEEEEEZN",
+    "IECWWWCEI",
+    "IEWZIZWEI",
+    "IEWIVIWEI",
+    "IEWZIZWEI",
+    "IECWWWCEI",
+    "NZEEEEEZN",
+    "INIIIIINI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "enderio:creative_power"
+  },
+  "tier": 4
+}

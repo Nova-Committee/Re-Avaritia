@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.common.item.tools.blaze;
 
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.Item.TooltipContext;
 //?}
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -115,7 +115,7 @@ public class BlazeSwordItem extends Item implements ITooltip, ISwitchable, InitE
 
     @Override
     public boolean onLeftClickEntity(@NotNull ItemStack stack, @NotNull Player player, Entity entity) {
-        //? if 26.4 {
+        //? if >=26.3 {
         entity.setPermanentlyInvulnerable(false);
         //?} else {
         /*entity.setInvulnerable(false);

@@ -1,7 +1,7 @@
 package committee.nova.mods.avaritia.api.utils;
 
 import committee.nova.mods.avaritia.api.common.container.FaceContainer;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.util.Prediction;
 //?}
 import net.minecraft.world.Container;
@@ -129,7 +129,7 @@ public class ContainerUtils {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.removeItemNoUpdate(i);
             if (!stack.isEmpty()) {
-                //? if 26.4 {
+                //? if >=26.3 {
                 player.drop(stack, false, Prediction.SERVER_ONLY);
                 //?} else {
                 /*player.drop(stack, false);

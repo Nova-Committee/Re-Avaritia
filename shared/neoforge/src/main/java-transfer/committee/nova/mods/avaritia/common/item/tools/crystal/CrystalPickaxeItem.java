@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemInstance;
 //?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.component.SwingAnimation;
 //?}
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -95,7 +95,7 @@ private final InitEnchantment initEnchantment = new InitEnchantment(Enchantments
                 if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer)
                     serverPlayer.sendSystemMessage(Component.translatable("tooltip.crystal_pickaxe.enchant_2"), true);
             }
-            //? if 26.4 {
+            //? if >=26.3 {
             player.swing(hand, SwingAnimation.DEFAULT, false);
             //?} else {
             /*player.swing(hand);

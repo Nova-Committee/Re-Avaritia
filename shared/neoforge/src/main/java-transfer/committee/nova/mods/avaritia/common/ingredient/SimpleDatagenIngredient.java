@@ -64,7 +64,7 @@ public class SimpleDatagenIngredient implements ICustomIngredient {
     public boolean test(@NotNull ItemStack stack) {
         //? if 26.4 {
         return stack.typeHolder().key().identifier().equals(mod.asResource(id));
-        //?} else if 26.1.2 {
+        //?} else if >=26.1.2 {
         /*return stack.typeHolder().getKey().identifier().equals(mod.asResource(id));
         *///?} else {
         /*return stack.getItemHolder().unwrapKey().map(key -> key.identifier().equals(mod.asResource(id))).orElse(false);

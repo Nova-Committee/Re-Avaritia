@@ -15,7 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.entity.EntityTypes;
 //?} else {
 /*import net.minecraft.world.entity.EntityType;
@@ -253,7 +253,7 @@ public final class NeutronWolfArmorHandler {
 
     private static boolean isArmoredWolf(LivingEntity entity) {
         return entity.isAlive()
-                //? if 26.4 {
+                //? if >=26.3 {
                 && entity.getType() == EntityTypes.WOLF
                 //?} else {
                 /*&& entity.getType() == EntityType.WOLF

@@ -52,7 +52,7 @@ public class CrystalSwordItem extends Item implements ITooltip, ISwitchable {
 
             serverPlayer.resetAttackStrengthTicker();
         }
-        //? if 26.4 {
+        //? if >=26.3 {
         entity.setPermanentlyInvulnerable(false);
         //?} else {
         /*entity.setInvulnerable(false);

@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "botania"
+    }
+  ],
+  "type": "avaritia:shaped_table",
+  "key": {
+    "C": "botania:mana_pool",
+    "E": "botania:dragonstone_block",
+    "F": "botania:mana_tablet",
+    "N": "avaritia:neutron_ingot",
+    "X": "avaritia:infinity_catalyst",
+    "Y": "botania:fabulous_pool"
+  },
+  "pattern": [
+    "NNNNNNNNN",
+    "NXCXYXCXN",
+    "NCXEYEXCN",
+    "NXEEYEEXN",
+    "YYYYFYYYY",
+    "NXEEYEEXN",
+    "NCXEYEXCN",
+    "NXCXYXCXN",
+    "NNNNNNNNN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "botania:creative_pool"
+  },
+  "tier": 4
+}

@@ -2,7 +2,7 @@
 
 [English](building.md) · [返回项目首页](../README_CN.md)
 
-在仓库根目录运行 `./gradlew build`，构建并测试八个目标。根 Wrapper 用 Java 25 运行 Gradle 9.8.2，各 Stonecutter 节点继续使用本目标的 Forge、NeoForge 或 Fabric 插件与编译工具链。
+在仓库根目录运行 `./gradlew build`，构建并测试九个目标。根 Wrapper 用 Java 25 运行 Gradle 9.8.2，各 Stonecutter 节点继续使用本目标的 Forge、NeoForge 或 Fabric 插件与编译工具链。
 
 | 游戏和加载器 | 目标 | Java 工具链 | 主 JAR 任务 | 数据入口 |
 | --- | --- | --- | --- | --- |
@@ -13,9 +13,14 @@
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`、`runServerData` |
 | Fabric 26.3 | [`fabric-26.3`](../targets/fabric-26.3/) | 25 | `jar` | [保留资源导出](#fabric-数据导出) |
 | Fabric 26.4 | [`fabric-26.4`](../targets/fabric-26.4/) | 25 | `jar` | [保留资源导出](#fabric-数据导出) |
+| NeoForge 26.3 | [`neoforge-26.3`](../targets/neoforge-26.3/) | 25 | `jar` | `runClientData`、`runServerData` |
 | NeoForge 26.4 | [`neoforge-26.4`](../targets/neoforge-26.4/) | 25 | `jar` | `runClientData`、`runServerData` |
 
 NeoForge 26.4 目标使用 Minecraft 26.4、NeoForge `26.4.0.34-beta` 和 JDK 25。升级前备份 26.3 世界，用副本验证保存和重开。JEI、Jade 和 Curios 的版本见[依赖表](../targets/neoforge-26.4/gradle/libs.versions.toml)。KubeJS、Rhino 和 Equivox 沿用旧版编译依赖，尚未验证 26.4 运行组合。
+
+NeoForge 26.3 使用 `26.3.0.45-beta` 和 JDK 25。[依赖表](../targets/neoforge-26.3/gradle/libs.versions.toml)指定 JEI 和 Jade。Curios `17.0.0-beta.2+26.3` 引用了本版加载器已移除的 `ModConfig.Type.COMMON`，只用于编译。KubeJS、Rhino 和 Equivox 也只用于编译，运行兼容性待验证。
+
+两版 NeoForge 各自使用匹配游戏版本的 JAR。超立方体筛选后点击需要 `avaritia:c2s_tesseract_click`。从旧 26.3 构建切换时，请同时更新服务器和所有客户端，即使模组版本号一致。存档标识不变。
 
 ## 常用命令
 
@@ -30,14 +35,15 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
 ./gradlew -Ptarget=fabric-26.4 :fabric-26.4:runClient
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
+./gradlew -Ptarget=neoforge-26.3 :neoforge-26.3:build :neoforge-26.3:runGameTestServer
 ./gradlew -Ptarget=neoforge-26.4 :neoforge-26.4:build :neoforge-26.4:runGameTestServer
 ```
 
-每个目标在 `targets/<目标>/build/libs/` 生成 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>.jar`。八端共用根 `gradle.properties` 中的 `mod_version`。部分目标提供辅助产物，文件名在 `.jar` 前保留 `-sources`、`-javadoc` 或 `-api`。Fabric 26.3 和 26.4 使用无混淆的 Minecraft，主 JAR 由 `jar` 生成。Fabric 1.20.1 使用 `remapJar`。
+每个目标在 `targets/<目标>/build/libs/` 生成 `Re-Avaritia-<加载器>-<游戏版本>-<模组版本>.jar`。九端共用根 `gradle.properties` 中的 `mod_version`。部分目标提供辅助产物，文件名在 `.jar` 前保留 `-sources`、`-javadoc` 或 `-api`。Fabric 26.3 和 26.4 使用无混淆的 Minecraft，主 JAR 由 `jar` 生成。Fabric 1.20.1 使用 `remapJar`。
 
 [构建工作流](../.github/workflows/build.yml) 和根配置使用同一份[目标清单](../gradle/targets.tsv)。每个作业构建一个目标并归档 JAR 与 JUnit XML。推送 `pilot/stonecutter`、`main` 或以 `v` 加数字开头的发布标签会触发构建。PR 和手动运行也可构建。用 `./scripts/build-targets.sh --matrix` 查看 CI 矩阵，或用 `./scripts/build-targets.sh forge-1.20.1` 构建该目标。
 
-推送 `v1.4.5` 这类标签时，标签版本须与 `mod_version` 一致。八端构建通过后，八个主 JAR 与 `SHA256SUMS.txt` 会归入同一个 GitHub Release。CurseForge 和 Modrinth 各按 Minecraft 版本与加载器组合分别发布八份，使用仓库的 `CURSEFORGE_TOKEN` 与 `MODRINTH_TOKEN`。凭据缺失或平台未收录目标版本时，相应上传作业报错，GitHub Release 与其余上传作业仍可完成。处理原因后，可在 Actions 中用 **Re-run failed jobs** 重试受影响的上传。
+推送 `v1.4.5` 这类标签时，标签版本须与 `mod_version` 一致。九端构建通过后，九个主 JAR 与 `SHA256SUMS.txt` 会归入同一个 GitHub Release。CurseForge 和 Modrinth 各按 Minecraft 版本与加载器组合分别发布九份，使用仓库的 `CURSEFORGE_TOKEN` 与 `MODRINTH_TOKEN`。凭据缺失或平台未收录目标版本时，相应上传作业报错，GitHub Release 与其余上传作业仍可完成。处理原因后，可在 Actions 中用 **Re-run failed jobs** 重试受影响的上传。
 
 ## 源码归属
 
@@ -45,8 +51,8 @@ export JAVA_HOME=/path/to/jdk-25
 
 | 适用范围 | 编辑位置与示例 |
 | --- | --- |
-| 八端通用 | [common](../shared/common/src/main/java/) 同时存放普通类和条件模板。相同实现只写一份，例如 [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java)。[BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) 只切换两处 `@Invoker` 的名称。 |
-| 一个加载器的多个目标 | [fabric](../shared/fabric/src/) 的标准 Java 根覆盖三端，`java-components` 供两个使用物品组件的目标。[neoforge](../shared/neoforge/src/) 的标准根覆盖四端，`java-transfer` 供使用事务式转移接口的三端，`java-transfer-classic` 保留槽位分区变更前的转移实现。 |
+| 九端通用 | [common](../shared/common/src/main/java/) 同时存放普通类和条件模板。相同实现只写一份，例如 [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java)。[BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) 只切换两处 `@Invoker` 的名称。 |
+| 一个加载器的多个目标 | [fabric](../shared/fabric/src/) 的标准 Java 根覆盖三端，`java-components` 供两个使用物品组件的目标。[neoforge](../shared/neoforge/src/) 的标准根覆盖五端，`java-transfer` 供使用事务式转移接口的四端。`java-pipeline` 供 26.3 和 26.4 共用。`java-transfer-classic` 默认供 1.21.11 和 26.1.2 使用，26.3 仍用旧接口的类由 `only` 选入。 |
 | 跨加载器的部分目标 | [compat](../shared/compat/src/) 按物品 NBT、组件、渲染接口、Forge 系接口和旧公共 API 选择独立实现。查看主源规则中的 `only` 例外。它只改变同一根里指定文件的范围，文件名在该根中必须唯一。 |
 | 单个目标 | [targets](../targets/) 各自保留本地实现、构建脚本、元数据、资源和独有测试。直接编译的 Java 和测试根里不写预处理指令。 |
 
@@ -58,12 +64,14 @@ export JAVA_HOME=/path/to/jdk-25
 
 ## 数据生成
 
-Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2 和 26.4 使用 `runClientData` 生成完整资源，写入所选目标的 `src/generated/resources/`。提交前先检查生成差异。NeoForge 26.4 的 `runServerData` 单独生成 `data/`，输出到该目标的 `build/server-data/`，以免服务端生成器清理客户端资源。
+Forge 1.20.1 和 NeoForge 1.21.1 使用 `runData`。NeoForge 1.21.11、26.1.2、26.3 和 26.4 使用 `runClientData` 生成完整资源，写入所选目标的 `src/generated/resources/`。提交前先检查生成差异。NeoForge 26.3 和 26.4 的 `runServerData` 单独生成 `data/`，输出到该目标的 `build/server-data/`，以免服务端生成器清理客户端资源。
 
 ```bash
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runData
 ./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:runData
 ./gradlew -Ptarget=neoforge-1.21.11 :neoforge-1.21.11:runClientData
+./gradlew -Ptarget=neoforge-26.3 :neoforge-26.3:runServerData
+./gradlew -Ptarget=neoforge-26.3 :neoforge-26.3:runClientData
 ```
 
 ### Fabric 数据导出

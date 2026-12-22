@@ -21,7 +21,7 @@ public final class TesseractSavedData extends GuardedSavedData {
             StoredChannel.CODEC.listOf().optionalFieldOf("channels", List.of()).forGetter(TesseractSavedData::storedChannels),
             Codec.BOOL.optionalFieldOf("legacy_imported", false).forGetter(TesseractSavedData::legacyImported)
     ).apply(instance, TesseractSavedData::new)), root -> StoredInventory.channels(root, StoredChannel::checkTag));
-    //? if 26.1.2 {
+    //? if 26.1.2 || 26.3 {
     /*public static final SavedDataType<TesseractSavedData> TYPE = new SavedDataType<>(
             Const.rl(NAME), TesseractSavedData::new, level -> CODEC);
     *///?} else if 1.21.11 {

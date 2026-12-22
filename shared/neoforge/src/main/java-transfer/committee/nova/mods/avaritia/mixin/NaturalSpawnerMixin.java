@@ -1,7 +1,7 @@
 package committee.nova.mods.avaritia.mixin;
 
 import committee.nova.mods.avaritia.common.dimension.PersonalLevelData;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.core.BlockPos;
 //?} else {
 /*import net.minecraft.core.Holder;
@@ -12,7 +12,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.ServerLevelAccessor;
-//? if <26.4 {
+//? if <26.3 {
 /*import net.minecraft.world.level.biome.Biome;
 *///?}
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -37,7 +37,7 @@ public abstract class NaturalSpawnerMixin {
 
     @Inject(method = "spawnMobsForChunkGeneration", at = @At("HEAD"), cancellable = true)
     private static void avaritia$blockPersonalChunkGenerationSpawn(ServerLevelAccessor levelAccessor,
-                                                                   //? if 26.4 {
+                                                                   //? if >=26.3 {
                                                                    BlockPos origin, ChunkPos chunkPos,
                                                                    //?} else {
                                                                    /*Holder<Biome> biome, ChunkPos chunkPos,

@@ -5,4 +5,5 @@ fabric-26.4	26.4	25	-	fabric,components,identifiers,pipeline,sections
 neoforge-1.21.1	1.21.1	21	-	neoforge,components,classic,forge-api
 neoforge-1.21.11	1.21.11	21	neo12111	neoforge,components,transfer
 neoforge-26.1.2	26.1.2	25	neo2612	neoforge,components,transfer,identifiers
+neoforge-26.3	26.3	25	neo263	neoforge,components,transfer,identifiers,pipeline
 neoforge-26.4	26.4	25	neo264	neoforge,components,transfer,identifiers,pipeline,sections

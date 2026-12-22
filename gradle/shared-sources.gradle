@@ -58,10 +58,15 @@ registerRoot('fabric', 'fabric/src/test/java')
 registerRoot('fabric-components', 'fabric/src/test/java-components')
 registerRoot('transfer', 'neoforge/src/main/resources-transfer')
 registerRoot('transfer', 'neoforge/src/test/java-transfer')
+registerRoot('neo-pipeline', 'neoforge/src/main/resources-pipeline')
+registerRoot('neo-pipeline', 'neoforge/src/test/java-pipeline')
+registerRoot('neo-pipeline', 'neoforge/src/gameTest/java-pipeline')
+registerRoot('neo-pipeline', 'neoforge/src/gameTest/resources-pipeline')
 
 // Only resources and tests use shared roots directly. Fabric's optional armorTest
 // uses common native scenarios separately from its legacy gameTest fixtures.
 def order = ['common'] + groups + (fabric26 ? ['fabric-components'] : [])
+if (neo && 'pipeline' in groups) order += 'neo-pipeline'
 def direct = order.collectMany { group -> roots.values().findAll { it.group == group } }
 direct.each { root ->
     def name = fabric26 && root.sourceSet == 'gameTest' ? 'armorTest' : root.sourceSet

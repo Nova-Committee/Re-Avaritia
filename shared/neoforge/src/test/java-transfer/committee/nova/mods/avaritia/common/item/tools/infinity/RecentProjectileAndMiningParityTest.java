@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecentProjectileAndMiningParityTest {
-    private static final Path MIXIN_CONFIG = Path.of("src/main/resources/avaritia.mixins.json");
+    private static final Path MIXIN_CONFIG = Path.of(System.getProperty("avaritia.test.resources"),
+            "avaritia.mixins.json");
 
     @Test
     void infinityRangedWeaponsShareTargetVersionProjectileCreation() throws IOException {

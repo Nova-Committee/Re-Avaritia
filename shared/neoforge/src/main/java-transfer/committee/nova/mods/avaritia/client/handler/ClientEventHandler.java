@@ -19,7 +19,7 @@ import net.minecraft.world.level.material.FogType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-//? if 26.4 {
+//? if >=26.3 {
 import net.neoforged.neoforge.client.event.ExtractBlockScreenEffectEvent;
 //?} else {
 /*import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
@@ -35,14 +35,14 @@ public final class ClientEventHandler {
     }
 
     @SubscribeEvent
-    //? if 26.4 {
+    //? if >=26.3 {
     public static void onRenderOverlay(ExtractBlockScreenEffectEvent event) {
     //?} else {
     /*public static void onRenderOverlay(RenderBlockScreenEffectEvent event) {
     *///?}
         Player player = Minecraft.getInstance().player;
         if (player != null && ToolUtils.isInfinite(player)
-                //? if 26.4 {
+                //? if >=26.3 {
                 && (event.getOverlayType() == ExtractBlockScreenEffectEvent.OverlayType.FIRE
                 || event.getOverlayType() == ExtractBlockScreenEffectEvent.OverlayType.BLOCK
                 || event.getOverlayType() == ExtractBlockScreenEffectEvent.OverlayType.WATER)) {

@@ -256,7 +256,7 @@ public class InfinitySpearItem extends Item implements InitEnchantItem, ISwitcha
                         ModToolTiers.INFINITY.attackDamageBonus()
                                 * SpearThrustUtils.remoteDamageMultiplier(player, target));
             } else {
-                //? if 26.4 {
+                //? if >=26.3 {
                 target.setInvulnerableTime(0);
                 //?} else {
                 /*target.invulnerableTime = 0;

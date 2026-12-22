@@ -1,11 +1,11 @@
 package committee.nova.mods.avaritia.common.entity.arrow;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.entity.EntityTypes;
 //?}
 
 import committee.nova.mods.avaritia.init.registry.ModDamageTypes;
 import committee.nova.mods.avaritia.init.registry.ModEntityTypes;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 //?} else {
 /*import net.minecraft.advancements.CriteriaTriggers;
@@ -135,7 +135,7 @@ public class TraceArrowEntity extends Arrow {
         }
 
         DamageSource damageSource = getArrowDamageSource(owner, entity);
-        //? if 26.4 {
+        //? if >=26.3 {
         boolean isEnderman = entity.getType() == EntityTypes.ENDERMAN;
         //?} else {
         /*boolean isEnderman = entity.getType() == EntityType.ENDERMAN;

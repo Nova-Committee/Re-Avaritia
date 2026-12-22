@@ -1,0 +1,9 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    alias neo263.plugins.moddevgradle
+    id 'idea'
+}
+
+ext.avaritiaCatalog = 'neo263'
+apply from: '../../gradle/neoforge-pipeline.gradle'

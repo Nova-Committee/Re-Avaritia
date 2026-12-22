@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "refinedstorage"
+    }
+  ],
+  "type": "avaritia:shaped_table",
+  "key": {
+    "A": "avaritia:endest_pearl",
+    "B": "refinedstorage:range_upgrade",
+    "C": "refinedstorage:wireless_transmitter",
+    "D": "refinedstorage:destruction_core",
+    "E": "refinedstorage:construction_core",
+    "F": "refinedstorage:wireless_grid",
+    "G": "refinedstorage:network_receiver",
+    "H": "refinedstorage:storage_housing"
+  },
+  "pattern": [
+    "HH     HH",
+    "H       H",
+    " BCCCCCB ",
+    " CDDFEEC ",
+    " CGFAFGC ",
+    " CDDFEEC ",
+    " BCCCCCB ",
+    "H       H",
+    "HH     HH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "refinedstorage:creative_wireless_grid"
+  },
+  "tier": 4
+}

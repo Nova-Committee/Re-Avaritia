@@ -10,7 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.component.SwingAnimation;
 //?}
 import net.minecraft.world.level.Level;
@@ -122,7 +122,7 @@ public interface ISwitchable {
                     true
             );
         }
-        //? if 26.4 {
+        //? if >=26.3 {
         player.swing(hand, SwingAnimation.DEFAULT, false);
         //?} else {
         /*player.swing(hand);
@@ -145,7 +145,7 @@ public interface ISwitchable {
                     true
             );
         }
-        //? if 26.4 {
+        //? if >=26.3 {
         player.swing(hand, SwingAnimation.DEFAULT, false);
         //?} else {
         /*player.swing(hand);
@@ -183,7 +183,7 @@ public interface ISwitchable {
                                 }
                         )
         );
-        //? if 26.4 {
+        //? if >=26.3 {
         player.swing(hand, SwingAnimation.DEFAULT, false);
         //?} else {
         /*player.swing(hand);

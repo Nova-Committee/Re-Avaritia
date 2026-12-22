@@ -6,7 +6,7 @@ import committee.nova.mods.avaritia.common.menu.TierCraftMenu;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.util.Prediction;
 //?}
 import net.minecraft.world.Container;
@@ -93,7 +93,7 @@ public class ModCraftResultSlot extends Slot {
                 var excess = TierCraftRemainders.restore(this.craftContainer, index, remaining.get(l + k * inventory.width()));
                 if (!excess.isEmpty()) {
                     player.getInventory().add(excess);
-                    //? if 26.4 {
+                    //? if >=26.3 {
                     if (!excess.isEmpty()) player.drop(excess, false, Prediction.PREDICTED);
                     //?} else {
                     /*if (!excess.isEmpty()) player.drop(excess, false);

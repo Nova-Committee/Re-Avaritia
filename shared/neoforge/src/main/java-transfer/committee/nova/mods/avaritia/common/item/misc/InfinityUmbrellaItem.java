@@ -22,7 +22,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.component.SwingAnimation;
 //?}
 import net.minecraft.world.level.Level;
@@ -133,7 +133,7 @@ public class InfinityUmbrellaItem extends ResourceItem implements ISwitchable, I
 
                     break;
             }
-            //? if 26.4 {
+            //? if >=26.3 {
             player.swing(hand, SwingAnimation.DEFAULT, true);
             //?} else {
             /*player.swing(hand, true);

@@ -4,7 +4,7 @@ import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.ModItems;
 import net.minecraft.resources.Identifier;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.entity.EntityTypes;
 //?} else {
 /*import net.minecraft.world.entity.EntityType;
@@ -58,7 +58,7 @@ public final class NeutronNautilusArmorHandler {
         if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide()) {
             return;
         }
-        //? if 26.4 {
+        //? if >=26.3 {
         if (entity.getType() != EntityTypes.NAUTILUS) {
         //?} else if 26.1.2 {
         /*if (entity.getType() != EntityType.NAUTILUS || !isArmoredNautilus(entity)) {
@@ -102,7 +102,7 @@ public final class NeutronNautilusArmorHandler {
 
     private static boolean isArmoredNautilus(LivingEntity entity) {
         return entity.isAlive()
-                //? if 26.4 {
+                //? if >=26.3 {
                 && entity.getType() == EntityTypes.NAUTILUS
                 //?} else {
                 /*&& entity.getType() == EntityType.NAUTILUS

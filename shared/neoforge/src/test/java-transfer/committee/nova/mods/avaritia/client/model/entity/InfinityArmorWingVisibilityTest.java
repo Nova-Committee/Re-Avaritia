@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfinityArmorWingVisibilityTest {
     private static final Path MODEL_SOURCE = MAIN_SOURCES.resolve("client/model/entity/InfinityArmorModel.java");
-    private static final Path SHADER_SOURCE = Path.of(
-            "src/main/resources/assets/avaritia/shaders/core/cosmic.fsh");
+    private static final Path SHADER_SOURCE = Path.of(System.getProperty("avaritia.test.resources"),
+            "assets/avaritia/shaders/core/cosmic.fsh");
 
     @Test
     void wingsRequireFullInfinityArmorAndPositiveOpacity() throws IOException {

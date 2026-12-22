@@ -1,5 +1,5 @@
 package committee.nova.mods.avaritia.common.entity;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.entity.EntityTypes;
 //?}
 
@@ -224,7 +224,7 @@ public class InfinityThrownTrident extends AbstractArrow implements IEntityWithC
                 this.doPostHurtEffects(livingentity);
             }
         }
-        //? if 26.4 {
+        //? if >=26.3 {
         ProjectileDeflection.REVERSE.deflect(this, hitEntity, this.random, new Vec3(1.0D, 1.0D, 1.0D));
         //?} else {
         /*ProjectileDeflection.REVERSE.deflect(this, hitEntity, this.random);
@@ -366,13 +366,13 @@ public class InfinityThrownTrident extends AbstractArrow implements IEntityWithC
         }
         boolean hasAction = false;
         for (int i = 0; i < bolts; i++) {
-            //? if 26.4 {
+            //? if >=26.3 {
             LightningBolt lightning = EntityTypes.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.EVENT);
             //?} else {
             /*LightningBolt lightning = EntityType.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.EVENT);
             *///?}
             if (lightning != null) {
-                //? if 26.4 {
+                //? if >=26.3 {
                 lightning.moveOrInterpolateTo(PositionPath.of(Vec3.atBottomCenterOf(hitPos)));
                 //?} else {
                 /*lightning.moveOrInterpolateTo(Vec3.atBottomCenterOf(hitPos));
