@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,8 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BlockInteractionRegressionTest {
     private static final Path SOUL_FARMLAND_MODEL = Path.of(
             "src/generated/resources/assets/avaritia/models/block/soul_farmland.json");
-    private static final Path COMPRESSED_CHEST_BLOCK = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/block/chest/CompressedChestBlock.java");
+    private static final Path COMPRESSED_CHEST_BLOCK = MAIN_SOURCES.resolve("common/block/chest/CompressedChestBlock.java");
 
     @Test
     @DisplayName("灵魂耕地模型与十五像素高碰撞面一致")

@@ -8,13 +8,13 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ToolAndItemParityTest {
-    private static final Path MAIN_SOURCES = Path.of("src/main/java/committee/nova/mods/avaritia");
     private static final Pattern TOOL_SPEED = Pattern.compile("ModToolTiers\\.(BLAZE|CRYSTAL|INFINITY)\\.speed\\(\\)");
 
     @Test

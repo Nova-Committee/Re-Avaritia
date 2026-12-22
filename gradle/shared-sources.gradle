@@ -83,8 +83,23 @@ direct.each { root ->
     }
 }
 if ('neoforge-modern' in groups) {
+    // Source contract tests walk whole packages and also inspect optional integrations
+    // excluded from javac. Collect declared files, stripping disabled branches for tests only.
+    def contractDir = layout.buildDirectory.dir('contract-sources')
+    def contracts = tasks.register('collectContractSources', Sync) {
+        dependsOn 'validateSharedSources'
+        from { sourceSets.main.java.srcDirs }
+        include '**/*.java'
+        into contractDir
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        filteringCharset = 'UTF-8'
+        filter(org.apache.tools.ant.filters.StripJavaComments)
+    }
     def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
     tasks.named('test', Test) {
+        dependsOn contracts
+        inputs.dir(contractDir)
+        systemProperty 'avaritia.test.sources', contractDir.get().asFile.absolutePath
         inputs.file(modJar)
         systemProperty 'avaritia.test.jar', modJar.get().asFile.absolutePath
     }

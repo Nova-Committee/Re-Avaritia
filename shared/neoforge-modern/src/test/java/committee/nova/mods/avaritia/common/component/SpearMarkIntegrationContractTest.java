@@ -4,20 +4,17 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SpearMarkIntegrationContractTest {
     @Test
     void attachmentIsPersistentSyncedRegisteredAndVisiblyExpired() throws IOException {
-        String registry = compact(Files.readString(Path.of(
-                "src/main/java/committee/nova/mods/avaritia/init/registry/ModDataAttachments.java")));
-        String mod = compact(Files.readString(Path.of(
-                "src/main/java/committee/nova/mods/avaritia/Avaritia.java")));
-        String handler = compact(Files.readString(Path.of(
-                "src/main/java/committee/nova/mods/avaritia/init/handler/SpearMarkHandler.java")));
+        String registry = compact(Files.readString(MAIN_SOURCES.resolve("init/registry/ModDataAttachments.java")));
+        String mod = compact(Files.readString(MAIN_SOURCES.resolve("Avaritia.java")));
+        String handler = compact(Files.readString(MAIN_SOURCES.resolve("init/handler/SpearMarkHandler.java")));
 
         assertAll(
                 () -> assertTrue(registry.contains(".serialize(SpearMark.CODEC).sync(SpearMark.STREAM_CODEC)")),

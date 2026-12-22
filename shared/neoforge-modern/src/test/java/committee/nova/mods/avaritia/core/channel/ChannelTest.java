@@ -6,13 +6,13 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Tesseract channel transaction storage")
 class ChannelTest {
-    private static final Path SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/core/channel/Channel.java");
+    private static final Path SOURCE = MAIN_SOURCES.resolve("core/channel/Channel.java");
 
     @Test
     @DisplayName("all three resource handlers register snapshots before mutation")

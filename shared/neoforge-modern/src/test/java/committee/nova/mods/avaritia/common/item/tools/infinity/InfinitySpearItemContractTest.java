@@ -6,17 +6,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfinitySpearItemContractTest {
-    private static final Path SPEAR_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/item/tools/infinity/InfinitySpearItem.java");
-    private static final Path COMPONENT_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/init/registry/ModDataComponents.java");
-    private static final Path THRUST_UTILS_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/item/tools/SpearThrustUtils.java");
+    private static final Path SPEAR_SOURCE = MAIN_SOURCES.resolve("common/item/tools/infinity/InfinitySpearItem.java");
+    private static final Path COMPONENT_SOURCE = MAIN_SOURCES.resolve("init/registry/ModDataComponents.java");
+    private static final Path THRUST_UTILS_SOURCE = MAIN_SOURCES.resolve("common/item/tools/SpearThrustUtils.java");
 
     @Test
     void longRangeModeKeepsTheMostRecentMarkAcrossModeSwitches() throws IOException {

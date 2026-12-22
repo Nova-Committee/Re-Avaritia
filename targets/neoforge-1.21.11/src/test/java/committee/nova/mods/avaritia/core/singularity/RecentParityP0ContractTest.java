@@ -6,23 +6,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecentParityP0ContractTest {
-    private static final Path ANVIL = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/menu/ExtremeAnvilMenu.java");
-    private static final Path CATALYST_RECIPE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/crafting/recipe/NoConsumeCatalystShapedRecipe.java");
-    private static final Path LISTENER = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/core/singularity/SingularityReloadListener.java");
-    private static final Path RECIPE_MIXIN = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/mixin/RecipeManagerMixin.java");
-    private static final Path RELOAD_HANDLER = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/init/handler/ResourceReloadHandler.java");
-    private static final Path KUBE_PLUGIN = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/compat/kubejs/AvaritiaKubeJSPlugin.java");
+    private static final Path ANVIL = MAIN_SOURCES.resolve("common/menu/ExtremeAnvilMenu.java");
+    private static final Path CATALYST_RECIPE = MAIN_SOURCES.resolve("common/crafting/recipe/NoConsumeCatalystShapedRecipe.java");
+    private static final Path LISTENER = MAIN_SOURCES.resolve("core/singularity/SingularityReloadListener.java");
+    private static final Path RECIPE_MIXIN = MAIN_SOURCES.resolve("mixin/RecipeManagerMixin.java");
+    private static final Path RELOAD_HANDLER = MAIN_SOURCES.resolve("init/handler/ResourceReloadHandler.java");
+    private static final Path KUBE_PLUGIN = MAIN_SOURCES.resolve("compat/kubejs/AvaritiaKubeJSPlugin.java");
 
     @Test
     void extremeAnvilUsesTargetAnvilContractWithoutOverridingFinalResultCalculation() throws IOException {

@@ -5,14 +5,13 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BaseBlockTest {
-    private static final Path MAIN_SOURCES = Path.of("src/main/java/committee/nova/mods/avaritia");
 
     @Test
     void blockStrengthValuesMatchAvaritia121Sources() {

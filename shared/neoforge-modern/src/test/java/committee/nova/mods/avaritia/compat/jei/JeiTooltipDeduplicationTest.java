@@ -6,13 +6,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JeiTooltipDeduplicationTest {
     private static final Path MIXIN_CONFIG = Path.of("src/main/resources/avaritia.mixins.json");
-    private static final Path MIXIN_PLUGIN_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/mixin/AvaritiaMixinPlugin.java");
-    private static final Path JEI_MIXIN_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/mixin/compat/JeiModIdHelperMixin.java");
-    private static final Path DEDUPLICATION_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/compat/jei/JeiTooltipDeduplication.java");
+    private static final Path MIXIN_PLUGIN_SOURCE = MAIN_SOURCES.resolve("mixin/AvaritiaMixinPlugin.java");
+    private static final Path JEI_MIXIN_SOURCE = MAIN_SOURCES.resolve("mixin/compat/JeiModIdHelperMixin.java");
+    private static final Path DEDUPLICATION_SOURCE = MAIN_SOURCES.resolve("compat/jei/JeiTooltipDeduplication.java");
 
     @Test
     void jeiTooltipMixinIsLoadedOnlyWhenJeiIsPresent() throws IOException {

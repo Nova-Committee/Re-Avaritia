@@ -19,16 +19,15 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AvaritiaConfigScreenTest {
-    private static final Path CONFIG_SCREEN_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/client/screen/AvaritiaConfigScreen.java");
-    private static final Path CLIENT_MOD_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/client/AvaritiaClientMod.java");
+    private static final Path CONFIG_SCREEN_SOURCE = MAIN_SOURCES.resolve("client/screen/AvaritiaConfigScreen.java");
+    private static final Path CLIENT_MOD_SOURCE = MAIN_SOURCES.resolve("client/AvaritiaClientMod.java");
     private static final Pattern CONFIG_ENTRY = Pattern.compile(
             "add(?:Boolean|Int|Double|List)Entry\\(\\s*\"[^\"]+\"\\s*,\\s*ModConfig\\.([A-Za-z0-9_]+)");
 

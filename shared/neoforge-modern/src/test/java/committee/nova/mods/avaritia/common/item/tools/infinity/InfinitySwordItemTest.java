@@ -6,12 +6,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfinitySwordItemTest {
-    private static final Path MAIN_SOURCES = Path.of("src/main/java/committee/nova/mods/avaritia");
     private static final Path GENERATED_DATA = Path.of("src/generated/resources/data");
 
     @Test

@@ -8,12 +8,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImmortalItemEntityBehaviorTest {
-    private static final Path MAIN_SOURCES = Path.of("src/main/java/committee/nova/mods/avaritia");
     private static final Path ENDLESS_TAG = Path.of("src/generated/resources/data/avaritia/tags/item/endless.json");
     private static final Pattern COORDINATE_FACTORY = Pattern.compile(
             "ImmortalItemEntity\\.create\\([^;]*(?:getX|getY|getZ)\\(", Pattern.DOTALL

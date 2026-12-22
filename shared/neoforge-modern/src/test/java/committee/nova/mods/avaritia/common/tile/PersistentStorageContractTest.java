@@ -6,21 +6,17 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Persistent storage migration contracts")
 class PersistentStorageContractTest {
-    private static final Path TESSERACT_TILE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/tile/TesseractTile.java");
-    private static final Path CHEST_TILE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/tile/InfinityChestTile.java");
-    private static final Path TESSERACT_BLOCK = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/block/chest/TesseractBlock.java");
-    private static final Path CHEST_BLOCK = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/block/chest/InfinityChestBlock.java");
-    private static final Path LIFECYCLE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/init/handler/PersistentStorageLifecycleHandler.java");
+    private static final Path TESSERACT_TILE = MAIN_SOURCES.resolve("common/tile/TesseractTile.java");
+    private static final Path CHEST_TILE = MAIN_SOURCES.resolve("common/tile/InfinityChestTile.java");
+    private static final Path TESSERACT_BLOCK = MAIN_SOURCES.resolve("common/block/chest/TesseractBlock.java");
+    private static final Path CHEST_BLOCK = MAIN_SOURCES.resolve("common/block/chest/InfinityChestBlock.java");
+    private static final Path LIFECYCLE = MAIN_SOURCES.resolve("init/handler/PersistentStorageLifecycleHandler.java");
 
     @Test
     @DisplayName("legacy Tesseract references and default sorting remain compatible")

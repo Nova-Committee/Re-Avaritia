@@ -7,12 +7,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfinityArmorWingVisibilityTest {
-    private static final Path MODEL_SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/client/model/entity/InfinityArmorModel.java");
+    private static final Path MODEL_SOURCE = MAIN_SOURCES.resolve("client/model/entity/InfinityArmorModel.java");
     private static final Path SHADER_SOURCE = Path.of(
             "src/main/resources/assets/avaritia/shaders/core/cosmic.fsh");
 

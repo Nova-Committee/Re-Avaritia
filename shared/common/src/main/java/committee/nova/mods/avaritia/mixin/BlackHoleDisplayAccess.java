@@ -10,9 +10,17 @@ public interface BlackHoleDisplayAccess {
     @Invoker("setTransformation")
     void avaritia$setTransformation(Transformation transformation);
 
-    @Invoker("setInterpolationDuration")
+    //? if 1.20.1 {
+    /*@Invoker("setInterpolationDuration")
+    *///?} else {
+    @Invoker("setTransformationInterpolationDuration")
+    //?}
     void avaritia$setInterpolationDuration(int ticks);
 
-    @Invoker("setInterpolationDelay")
+    //? if 1.20.1 {
+    /*@Invoker("setInterpolationDelay")
+    *///?} else {
+    @Invoker("setTransformationInterpolationDelay")
+    //?}
     void avaritia$restartInterpolation(int delay);
 }

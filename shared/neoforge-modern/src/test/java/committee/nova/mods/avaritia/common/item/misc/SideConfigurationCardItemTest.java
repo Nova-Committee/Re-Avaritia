@@ -6,12 +6,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SideConfigurationCardItemTest {
-    private static final Path SOURCE = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/item/misc/SideConfigurationCardItem.java"
+    private static final Path SOURCE = MAIN_SOURCES.resolve("common/item/misc/SideConfigurationCardItem.java"
     );
 
     @Test

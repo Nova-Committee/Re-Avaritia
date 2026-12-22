@@ -6,13 +6,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfinityTridentItemTest {
-    private static final Path ITEM_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/common/item/tools/infinity/InfinityTridentItem.java");
-    private static final Path ENTITY_SOURCE = Path.of("src/main/java/committee/nova/mods/avaritia/common/entity/InfinityThrownTrident.java");
+    private static final Path ITEM_SOURCE = MAIN_SOURCES.resolve("common/item/tools/infinity/InfinityTridentItem.java");
+    private static final Path ENTITY_SOURCE = MAIN_SOURCES.resolve("common/entity/InfinityThrownTrident.java");
     private static final Path MODEL_JSON = Path.of("src/generated/resources/assets/avaritia/items/infinity_trident.json");
 
     @Test

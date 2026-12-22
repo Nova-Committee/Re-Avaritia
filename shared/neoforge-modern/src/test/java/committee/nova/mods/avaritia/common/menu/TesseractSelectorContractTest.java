@@ -6,21 +6,17 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Tesseract selector authorization contract")
 class TesseractSelectorContractTest {
-    private static final Path GUARD = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/net/channel/ChannelPayloadGuard.java");
-    private static final Path MANAGER = Path.of(
-            "../../shared/neoforge-modern/src/main/java/committee/nova/mods/avaritia/core/channel/ServerChannelManager.java");
-    private static final Path MENU = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/menu/TesseractChannelMenu.java");
-    private static final Path MAIN_MENU = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/common/menu/TesseractMenu.java");
-    private static final Path SYNC = Path.of(
-            "src/main/java/committee/nova/mods/avaritia/core/channel/ServerChannel.java");
+    private static final Path GUARD = MAIN_SOURCES.resolve("common/net/channel/ChannelPayloadGuard.java");
+    private static final Path MANAGER = MAIN_SOURCES.resolve("core/channel/ServerChannelManager.java");
+    private static final Path MENU = MAIN_SOURCES.resolve("common/menu/TesseractChannelMenu.java");
+    private static final Path MAIN_MENU = MAIN_SOURCES.resolve("common/menu/TesseractMenu.java");
+    private static final Path SYNC = MAIN_SOURCES.resolve("core/channel/ServerChannel.java");
 
     @Test
     @DisplayName("payloads bind menu, distance, permission and active selector session")
