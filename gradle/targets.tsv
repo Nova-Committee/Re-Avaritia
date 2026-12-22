@@ -1,8 +1,8 @@
-forge-1.20.1	1.20.1	17	-	ae2,1.20.1,legacy-chest,toml-config
-fabric-1.20.1	1.20.1	17	-	1.20.1,legacy-chest,fabric
-fabric-26.3	26.3	25	-	26.3-26.4,modern,fabric,fabric-26.3-26.4
-fabric-26.4	26.4	25	-	26.4,26.3-26.4,modern,fabric,fabric-26.3-26.4
-neoforge-1.21.1	1.21.1	21	-	ae2,neoforge,neoforge-pre264,legacy-chest,toml-config,modern
-neoforge-1.21.11	1.21.11	21	neo12111	neoforge,neoforge-pre264,neoforge-modern,neoforge-modern-pre264,toml-config,modern
-neoforge-26.1.2	26.1.2	25	neo2612	neoforge,neoforge-pre264,neoforge-modern,neoforge-modern-pre264,toml-config,modern
-neoforge-26.4	26.4	25	neo264	neoforge,neoforge-modern,26.4,26.3-26.4,toml-config,modern
+forge-1.20.1	1.20.1	17	-	nbt,classic,forge-api
+fabric-1.20.1	1.20.1	17	-	fabric,nbt,classic
+fabric-26.3	26.3	25	-	fabric,components,identifiers,pipeline
+fabric-26.4	26.4	25	-	fabric,components,identifiers,pipeline,sections
+neoforge-1.21.1	1.21.1	21	-	neoforge,components,classic,forge-api
+neoforge-1.21.11	1.21.11	21	neo12111	neoforge,components,transfer
+neoforge-26.1.2	26.1.2	25	neo2612	neoforge,components,transfer,identifiers
+neoforge-26.4	26.4	25	neo264	neoforge,components,transfer,identifiers,pipeline,sections
