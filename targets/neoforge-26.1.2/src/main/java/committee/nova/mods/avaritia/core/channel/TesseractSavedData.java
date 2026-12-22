@@ -24,6 +24,10 @@ public final class TesseractSavedData extends GuardedSavedData {
     public static final SavedDataType<TesseractSavedData> TYPE = new SavedDataType<>(
             Const.rl(NAME), TesseractSavedData::new, level -> CODEC);
 
+    public static TesseractSavedData load(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(TYPE);
+    }
+
     private final Map<UUID, Map<Integer, ServerChannel>> channels = new HashMap<>();
     // Rebuilt from the source directory for each world. Only completion is persisted.
     final LegacyChannelImport legacyImport = new LegacyChannelImport();

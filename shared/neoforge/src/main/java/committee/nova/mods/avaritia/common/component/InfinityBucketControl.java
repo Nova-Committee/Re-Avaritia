@@ -5,7 +5,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
 
 public record InfinityBucketControl(boolean creatureSelected, int selectedIndex) {
     public static final InfinityBucketControl DEFAULT = new InfinityBucketControl(false, 0);
@@ -32,13 +31,13 @@ public record InfinityBucketControl(boolean creatureSelected, int selectedIndex)
     public InfinityBucketControl clamp(int fluidCount, int creatureCount) {
         if (creatureSelected) {
             if (creatureCount <= 0) {
-                return new InfinityBucketControl(false, fluidCount <= 0 ? 0 : Mth.clamp(selectedIndex, 0, fluidCount - 1));
+                return new InfinityBucketControl(false, fluidCount <= 0 ? 0 : Math.clamp(selectedIndex, 0, fluidCount - 1));
             }
-            return new InfinityBucketControl(true, Mth.clamp(selectedIndex, 0, creatureCount - 1));
+            return new InfinityBucketControl(true, Math.clamp(selectedIndex, 0, creatureCount - 1));
         }
         if (fluidCount <= 0) {
             return new InfinityBucketControl(creatureCount > 0, 0);
         }
-        return new InfinityBucketControl(false, Mth.clamp(selectedIndex, 0, fluidCount - 1));
+        return new InfinityBucketControl(false, Math.clamp(selectedIndex, 0, fluidCount - 1));
     }
 }

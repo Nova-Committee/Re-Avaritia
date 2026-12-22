@@ -18,12 +18,14 @@ stonecutter.constants.match(project.name.split('-')[0], 'fabric', 'neoforge', 'f
 // contains only client classes or tests that nothing else references.
 def compatible = [
         '1.20.1': mc == '1.20.1',
-        '26.3': mc == '26.3',
+        '26.4': mc == '26.4',
         '26.3-26.4': mc in ['26.3', '26.4'],
         'fabric': fabric,
         'fabric-26.3-26.4': fabric26,
         'neoforge': neo,
         'neoforge-modern': neo && mc != '1.21.1',
+        'neoforge-pre264': neo && mc in ['1.21.1', '1.21.11', '26.1.2'],
+        'neoforge-modern-pre264': neo && mc in ['1.21.11', '26.1.2'],
         'modern': mc != '1.20.1',
         'toml-config': !fabric,
         'legacy-chest': mc in ['1.20.1', '1.21.1'],
@@ -49,12 +51,14 @@ registerRoot('common', 'common/src/test/java')
 registerRoot('common', 'common/src/gameTest/java')
 registerRoot('1.20.1', '1.20.1/src/gameTest/java')
 registerRoot('modern', 'compat/src/gameTest/java-modern')
-['1.20.1', '26.3', '26.3-26.4', 'fabric', 'neoforge', 'neoforge-modern'].each { group ->
+['1.20.1', '26.4', '26.3-26.4', 'fabric', 'neoforge', 'neoforge-modern'].each { group ->
     registerRoot(group, "${group}/src/main/java".toString())
 }
 registerRoot('fabric', 'fabric/src/test/java')
 registerRoot('fabric-26.3-26.4', 'fabric/src/main/java-26.3-26.4')
 registerRoot('fabric-26.3-26.4', 'fabric/src/test/java-26.3-26.4')
+registerRoot('neoforge-pre264', 'neoforge/src/main/java-pre264')
+registerRoot('neoforge-modern-pre264', 'neoforge-modern/src/main/java-pre264')
 registerRoot('neoforge-modern', 'neoforge-modern/src/main/resources')
 registerRoot('neoforge-modern', 'neoforge-modern/src/test/java')
 registerRoot('modern', 'compat/src/main/java-modern')

@@ -7,7 +7,6 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -32,7 +31,7 @@ public record NeutronRingContents(UUID storageId, Optional<GlobalPos> captureBas
                 Size::new);
 
         public Size clamp() {
-            return new Size(Mth.clamp(x, 1, MAX_XZ), Mth.clamp(y, 1, MAX_Y), Mth.clamp(z, 1, MAX_XZ));
+            return new Size(Math.clamp(x, 1, MAX_XZ), Math.clamp(y, 1, MAX_Y), Math.clamp(z, 1, MAX_XZ));
         }
     }
 

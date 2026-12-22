@@ -5,10 +5,10 @@ Start the exact game and loader once to generate the server's configuration. Sto
 | Target | Config file | Sword blacklist location |
 | --- | --- | --- |
 | [Forge 1.20.1](targets.md#forge-1201) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
-| [Fabric 1.20.1](targets.md#fabric-1201) and [Fabric 26.3](targets.md#fabric-263) | `config/avaritia-common.json` | `sword_attack_entity_blacklist` in the `tools` object |
+| [Fabric 1.20.1](targets.md#fabric-1201), [Fabric 26.3](targets.md#fabric-263) and [Fabric 26.4](targets.md#fabric-264) | `config/avaritia-common.json` | `sword_attack_entity_blacklist` in the `tools` object |
 | [NeoForge 1.21.1](targets.md#neoforge-1211) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 | [NeoForge 1.21.11](targets.md#neoforge-12111) and [NeoForge 26.1.2](targets.md#neoforge-2612) | `config/avaritia-common.toml` | `sword_attack_entity_blacklist` in `[tools]` |
-| [NeoForge 26.3](targets.md#neoforge-263) | `config/avaritia-local.toml` | `sword_attack_entity_blacklist` in `[tools]` |
+| [NeoForge 26.4](targets.md#neoforge-264) | `config/avaritia-local.toml` | `sword_attack_entity_blacklist` in `[tools]` |
 
 The categorized configuration uses the same setting names on all loaders. At first startup, existing values move to the new sections and take effect immediately. If both forms are present, values under the new paths take precedence. The first original file is copied to a sibling ending in `.pre-categories.bak`.
 
@@ -55,7 +55,7 @@ The two black hole radii are measured in blocks. Set `endest_pearl_block_radius`
 
 ## Infinity Sword and Shield
 
-The sword blacklist defaults to `[]`. Both right-click variants apply it to entity type IDs. The sword separately excludes `lootr:lootr_minecart` and `lootr:chest_minecart` in Java. Direct attacks and the Infinity Totem use independent paths. NeoForge 1.21.11 and both 26.x NeoForge targets pass the endless-damage toggle to their area-attack helper. Forge/Fabric 1.20.1, NeoForge 1.21.1 and Fabric 26.3 pass the configured range damage through their own helper. Direct sword damage and third-party entity damage handling should be checked against the exact target and mod combination. [Target sword sources](targets.md) · [Modern NeoForge area attack call](../../../targets/neoforge-26.3/src/main/java/committee/nova/mods/avaritia/common/item/tools/infinity/InfinitySwordItem.java#L101) · [Fabric 26.3 area attack call](../../../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/common/item/tools/infinity/InfinitySwordItem.java#L101)
+The sword blacklist defaults to `[]`. Both right-click variants apply it to entity type IDs. The sword separately excludes `lootr:lootr_minecart` and `lootr:chest_minecart` in Java. Direct attacks and the Infinity Totem use independent paths. NeoForge 1.21.11 and both 26.x NeoForge targets pass the endless-damage toggle to their area-attack helper. Forge/Fabric 1.20.1, NeoForge 1.21.1 and modern Fabric pass the configured range damage through their own helper. Direct sword damage and third-party entity damage handling should be checked against the exact target and mod combination. [Target sword sources](targets.md) · [Modern NeoForge area attack call](../../../targets/neoforge-26.4/src/main/java/committee/nova/mods/avaritia/common/item/tools/infinity/InfinitySwordItem.java#L101) · [Fabric 26.3 area attack call](../../../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/common/item/tools/infinity/InfinitySwordItem.java#L101)
 
 Sneak and use the shield to cycle Normal, Defending, Ultimate Defense and Floating. Normal is active blocking. Defending covers blocked-hit reflection and held projectile deflection. Ultimate Defense covers passive protection while held, subject to damage-source exceptions. Floating behavior includes slower descent, sneak hover and buoyancy where the particular mode and situation permit. The recipe changes how the item is obtained. The shield and player handlers implement input, damage and movement. To customize a mode, start with the exact target's **shield** link. [Target shield sources](targets.md)
 

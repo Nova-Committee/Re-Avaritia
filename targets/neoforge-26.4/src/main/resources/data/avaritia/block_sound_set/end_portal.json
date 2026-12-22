@@ -1,0 +1,7 @@
+{
+  "break_sound": "minecraft:block.end_portal_frame.fill",
+  "fall_sound": "minecraft:block.end_portal_frame.fill",
+  "hit_sound": "minecraft:block.end_portal_frame.fill",
+  "place_sound": "minecraft:block.end_portal_frame.fill",
+  "step_sound": "minecraft:block.end_portal_frame.fill"
+}

@@ -11,7 +11,6 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -60,8 +59,8 @@ public record InfinityBucketContents(
     public InfinityBucketContents {
         fluids = copyFluids(fluids);
         creatures = List.copyOf(creatures);
-        selectedFluid = fluids.isEmpty() ? 0 : Mth.clamp(selectedFluid, 0, fluids.size() - 1);
-        selectedCreature = creatures.isEmpty() ? 0 : Mth.clamp(selectedCreature, 0, creatures.size() - 1);
+        selectedFluid = fluids.isEmpty() ? 0 : Math.clamp(selectedFluid, 0, fluids.size() - 1);
+        selectedCreature = creatures.isEmpty() ? 0 : Math.clamp(selectedCreature, 0, creatures.size() - 1);
     }
 
     public List<FluidStack> copyFluids() {

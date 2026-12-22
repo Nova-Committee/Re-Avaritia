@@ -13,7 +13,9 @@ Run `./gradlew build` from the repository root to build and test all eight targe
 | NeoForge 26.1.2 | [`neoforge-26.1.2`](../targets/neoforge-26.1.2/) | 25 | `jar` | `runClientData`, `runServerData` |
 | Fabric 26.3 | [`fabric-26.3`](../targets/fabric-26.3/) | 25 | `jar` | [Retained resource exporter](#fabric-data-export) |
 | Fabric 26.4 | [`fabric-26.4`](../targets/fabric-26.4/) | 25 | `jar` | [Retained resource exporter](#fabric-data-export) |
-| NeoForge 26.3 | [`neoforge-26.3`](../targets/neoforge-26.3/) | 25 | `jar` | `runClientData`, `runServerData` |
+| NeoForge 26.4 | [`neoforge-26.4`](../targets/neoforge-26.4/) | 25 | `jar` | `runClientData`, `runServerData` |
+
+The NeoForge 26.4 target uses Minecraft 26.4, NeoForge `26.4.0.34-beta` and JDK 25. Back up 26.3 worlds and test saving and reopening a copy before upgrading. Check the [version catalog](../targets/neoforge-26.4/gradle/libs.versions.toml) for JEI, Jade and Curios. KubeJS, Rhino and Equivox use older compile-only dependencies. Their 26.4 runtime compatibility remains unverified.
 
 ## Common commands
 
@@ -28,6 +30,7 @@ export JAVA_HOME=/path/to/jdk-25
 ./gradlew -Ptarget=fabric-1.20.1 :fabric-1.20.1:build --offline
 ./gradlew -Ptarget=fabric-26.4 :fabric-26.4:runClient
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runServer
+./gradlew -Ptarget=neoforge-26.4 :neoforge-26.4:build :neoforge-26.4:runGameTestServer
 ```
 
 Each target writes `Re-Avaritia-<loader>-<game>-<mod-version>.jar` to `targets/<target>/build/libs/`. The root `gradle.properties` supplies `mod_version` for all targets. Supplementary artifacts use the same name with `-sources`, `-javadoc` or `-api` before `.jar` where provided. Fabric 26.3 and 26.4 use unobfuscated Minecraft and build their main JARs with `jar`. Fabric 1.20.1 uses `remapJar`.
@@ -38,20 +41,20 @@ A pushed tag such as `v1.4.5` must match `mod_version`. After all eight builds p
 
 ## Source ownership
 
-Stonecutter 0.9.5 preprocesses [root Java templates](../src/main/java/) for every target using the Minecraft version in column two of the [target list](../gradle/targets.tsv). Keep `stonecutter active null`. Put small version differences here when all targets use the class. [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) uses `//? if 26.4 {` for the extra slot section. [`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) switches `VertexFormat` only on 26.3 and `BakedQuad` from 26.1.2 onward. The target name sets one of `fabric`, `neoforge` and `forge` to true. [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) uses `//? if neoforge {` because the two 26.3 loaders expose `Vector3` in different packages.
+Stonecutter 0.9.5 preprocesses [root Java templates](../src/main/java/) for every target using the Minecraft version in column two of the [target list](../gradle/targets.tsv). Keep `stonecutter active null`. Put small version differences here when all targets use the class. [`TierCraftInputSlot`](../src/main/java/committee/nova/mods/avaritia/common/menu/TierCraftInputSlot.java) uses `//? if 26.4 {` for the extra slot section. [`IVertexConsumer`](../src/main/java/committee/nova/mods/avaritia/api/client/model/IVertexConsumer.java) switches `VertexFormat` only on 26.3 and `BakedQuad` from 26.1.2 onward. The target name sets one of `fabric`, `neoforge` and `forge` to true. [`VectorUtils`](../src/main/java/committee/nova/mods/avaritia/api/client/util/VectorUtils.java) uses `//? if neoforge {` because the two 26.4 loaders expose `Vector3` in different packages.
 
 Run `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:stonecutterGenerate` to inspect `targets/fabric-26.4/build/generated/stonecutter/main/java/`. Compilation and source JARs use the generated Java, which can retain disabled branches in comments. Edit the root template only. The `shared` and `targets` Java roots compile directly, so keep Stonecutter directives out of them and remove any same-path copies when moving a class to the root.
 
 - `targets/<target>/src/main` holds loader- and version-specific code, resources, metadata and templates. `src/generated/resources` holds checked-in generator output or retained resources used by that target. `src/test` holds unit tests. Some targets also provide `src/gameTest`.
 - All eight targets compile the [global Java sources](../shared/common/src/main/java/). Column five of the [target list](../gradle/targets.tsv) selects the other shared groups. The [shared source script](../gradle/shared-sources.gradle) registers separate roots for production code, resources, unit tests and game tests. Reimport the selected Gradle project in your IDE and leave the parent `shared` directory unmarked.
 - The [compatibility roots](../shared/compat/src/) are selected individually. `modern` supplies item components and advancement tests to all targets except 1.20.1. `toml-config` serves Forge and NeoForge. `legacy-chest` supplies legacy rendering and resources to both 1.20.1 targets and NeoForge 1.21.1. `ae2` adds production code and game tests only for Forge 1.20.1 and NeoForge 1.21.1. On Fabric 26.x, `-ParmorTests` adds common game tests to `armorTest`.
-- Fabric 26.3, NeoForge 26.3 and Fabric 26.4 share [26.3-26.4](../shared/26.3-26.4/src/main/java/). Both 26.3 targets also use [26.3](../shared/26.3/src/main/java/). Keep Fabric 26.4-specific implementations in [that target](../targets/fabric-26.4/src/main/java/). Across shared groups, keep one copy of each byte-identical file with the same source set and relative path.
+- Fabric 26.3, Fabric 26.4 and NeoForge 26.4 share [26.3-26.4](../shared/26.3-26.4/src/main/java/). Both 26.4 targets also use [26.4](../shared/26.4/src/main/java/). Keep Fabric 26.3-specific implementations in [that target](../targets/fabric-26.3/src/main/java/). Earlier NeoForge targets select the `java-pre264` roots under [neoforge](../shared/neoforge/src/main/java-pre264/) and [neoforge-modern](../shared/neoforge-modern/src/main/java-pre264/) for older menu, sound and data APIs as specified in the target list. Across shared groups, keep one copy of each byte-identical file with the same source set and relative path.
 - [Shared resources](../shared/common/src/main/resources/) hold identical textures and their animation metadata for the main and embedded resource packs. The built-in pack keeps its runtime paths. Target-specific `pack.mcmeta`, atlases, models and differing resources live with each target. [Shared source checks](../gradle/shared-sources.gradle) reject copies that would shadow a shared file.
 - Forge and Fabric 1.20.1 compile the shared [`ResourceLocation` utility](../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/api/util/ResourceUtil.java). The three Fabric targets use the standard `java` roots for [Fabric code and tests](../shared/fabric/src/). Only Fabric 26.3 and 26.4 also use `main/java-26.3-26.4` and `test/java-26.3-26.4`. They share the [`Identifier` utility](../shared/fabric/src/main/java-26.3-26.4/committee/nova/mods/avaritia/api/util/ResourceUtil.java).
 
 ## Data generation
 
-Forge 1.20.1 and NeoForge 1.21.1 use `runData`. NeoForge 1.21.11, 26.1.2 and 26.3 register their providers in the client data run, so `runClientData` writes the files. Use `runServerData` to exercise the server data entry. By default these Forge and NeoForge tasks write under the chosen target's `src/generated/resources/`. Review the changes before committing generated files.
+Forge 1.20.1 and NeoForge 1.21.1 use `runData`. Use `runClientData` on NeoForge 1.21.11, 26.1.2 and 26.4 to generate the full pack in the chosen target's `src/generated/resources/`. Review the changes before committing generated files. On NeoForge 26.4, `runServerData` generates just `data/` in that target's `build/server-data/` so the server run cannot prune client assets.
 
 ```bash
 ./gradlew -Ptarget=forge-1.20.1 :forge-1.20.1:runData

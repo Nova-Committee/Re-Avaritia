@@ -1,0 +1,15 @@
+{
+  "type": "avaritia:shaped_table",
+  "tier": 1,
+  "pattern": [
+    "AB"
+  ],
+  "key": {
+    "A": "minecraft:clay_ball",
+    "B": "minecraft:charcoal"
+  },
+  "result": {
+    "id": "minecraft:brick",
+    "count": 1
+  }
+}

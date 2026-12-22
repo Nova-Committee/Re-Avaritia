@@ -13,8 +13,9 @@ PACKS = {
     "1.21.1": 48,
     "1.21.11": [94, 1],
     "26.1.2": [101, 1],
-    "26.3-neoforge": [121, 0],
+    "26.4-neoforge": [129, 0],
     "26.3-fabric": [121, 0],
+    "26.4-fabric": [129, 0],
 }
 FENCE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 LINK = re.compile(r"(?<!!)\[[^\]\n]+\]\(([^\s)]+)\)")
@@ -82,7 +83,7 @@ def check_pack(version, pack, metadata):
     legacy = version == "1.20.1"
     object_input = legacy or version == "1.21.1"
     result_id = "item" if legacy else "id"
-    string_color = legacy or version == "26.3-fabric"
+    string_color = legacy or version.endswith("-fabric")
     recipe_dir = "recipes" if legacy else "recipe"
     recipe_types = {
         "compress_rabbit_hide": "compressor",
