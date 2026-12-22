@@ -8,9 +8,9 @@ NeoForge 1.21.11、26.1.2、26.3 与 Fabric 26.3、26.4 的马铠描述有冰霜
 
 ## Decision
 
-[共用模板](../../../../src/main/java/committee/nova/mods/avaritia/mixin/HorseArmorLocationMixin.java)只补上穿戴、移动和停止位置效果的分发。服务器从当前注册表取得冰霜行者，从中子马铠读出内置等级。数据包已接受马身槽时，沿用原分发。卸甲传旧物品，保持实际马身槽用于释放旧效果。
+[共用模板](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/HorseArmorLocationMixin.java)只补上穿戴、移动和停止位置效果的分发。服务器从当前注册表取得冰霜行者，从中子马铠读出内置等级。数据包已接受马身槽时，沿用原分发。卸甲传旧物品，保持实际马身槽用于释放旧效果。
 
-[执行处](../../../../src/main/java/committee/nova/mods/avaritia/mixin/HorseArmorFrostWalkerMixin.java)只在普通马的实际马身槽仍装备该物品时，对当前注册的冰霜行者允许位置效果。落地、半径、静水与阻挡检查归当前数据定义，生效记录和停止时的释放归游戏。其他附魔、伤害判定和装备属性沿用原逻辑。加载器的包名由 [Stonecutter](../architecture/2026-12-15-stonecutter-java.md) 选择。
+[执行处](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/HorseArmorFrostWalkerMixin.java)只在普通马的实际马身槽仍装备该物品时，对当前注册的冰霜行者允许位置效果。落地、半径、静水与阻挡检查归当前数据定义，生效记录和停止时的释放归游戏。其他附魔、伤害判定和装备属性沿用原逻辑。加载器的包名由 [Stonecutter](../architecture/2026-12-15-stonecutter-java.md) 选择。
 
 ## Alternatives considered
 

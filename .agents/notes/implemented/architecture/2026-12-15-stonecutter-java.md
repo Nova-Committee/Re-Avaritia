@@ -8,13 +8,13 @@ Status: implemented
 
 ## Decision
 
-[目标清单](../../../../gradle/targets.tsv)第二列给出游戏版本。[根 Java 源码](../../../../src/main/java/)存放每个目标都需要、只有局部版本差异的类。Stonecutter 保持 `active null`，为每个目标分别生成源码。`TierCraftInputSlot` 只在 26.4 传入 `Slot.Section.CONTAINER`。`IVertexConsumer` 仅在 26.3 使用 RenderPearl 的 `VertexFormat`，从 26.1.2 起使用 `geometry.BakedQuad`。这两个判断相互独立。`VectorUtils` 在相同版本的不同加载器上使用不同的公开类型。目标名前缀决定加载器常量，NeoForge 保留 `api.utils.vec.Vector3`，其余目标保留 `api.util.vec.Vector3`。
+[目标清单](../../../../gradle/targets.tsv)第二列给出游戏版本。[公共 Java 源码](../../../../shared/common/src/main/java/)存放每个目标都需要、只有局部版本差异的类。Stonecutter 保持 `active null`，为每个目标分别生成源码。`TierCraftInputSlot` 只在 26.4 传入 `Slot.Section.CONTAINER`。`IVertexConsumer` 仅在 26.3 使用 RenderPearl 的 `VertexFormat`，从 26.1.2 起使用 `geometry.BakedQuad`。这两个判断相互独立。`VectorUtils` 在相同版本的不同加载器上使用不同的公开类型。目标名前缀决定加载器常量，NeoForge 保留 `api.utils.vec.Vector3`，其余目标保留 `api.util.vec.Vector3`。
 
-[共享源检查](../../../../gradle/shared-sources.gradle)等待主源生成，核对模板、生成目录和实际主源集。迁入时移除所有旧副本。相同的共享实现继续直接编译，单目标实现和大段平台差异留在目标目录。
+[共享源检查](../../../../gradle/shared-sources.gradle)等待主源生成，核对模板、生成目录和实际主源集。迁入时移除所有旧副本。普通公共类与条件模板从同一入口生成。单目标实现留在目标目录。
 
 ## Alternatives considered
 
-在原共享目录内写条件可以保留路径，但这些目录和目标本地源码都直接传给编译器，条件只会当作普通注释。只合并部分版本可以缩小首次变动范围，但根源码会进入所有目标。同路径的本地实现可能遮住生成文件，编译仍会成功。
+原来直接编译的公共目录不会执行条件处理。若只修改生成目录而保留公共目录的直接编译输入，会同时编译两个版本。同路径的本地实现可能遮住生成文件，编译仍会成功。
 
 ## Consequences
 

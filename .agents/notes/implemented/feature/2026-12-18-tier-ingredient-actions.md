@@ -16,7 +16,7 @@ Status: implemented
 
 [1.20.1 双端](../../../../shared/1.20.1/src/main/java/committee/nova/mods/avaritia/common/crafting/recipe/TierActionCodecs.java)兼容 KubeJS 6 的 `kubejs:actions`。其 `filter_index`、`filter_ingredient` 和 `type` 在同一层。各版本均优先使用非空的 `ingredient_actions`。例如 `[{"filter":{"index":0},"action":{"type":"damage","damage":3}}]` 表示给第一个位置的工具扣 3 点耐久。旧端替换栈用 `item` 和可选的 `nbt`，新端使用本版结果栈的 `id` 与组件。跨版本时保留各自的原料和结果语法。
 
-[替换物](../../../../src/main/java/committee/nova/mods/avaritia/common/crafting/recipe/TierActionReplacement.java)在 26.x 用物品模板。读配方时物品组件尚未绑定，提前构造真实物品会让整条配方加载失败。匹配时检查模板能否创建物品，失败时拒绝合成，结算时再生成独立栈。
+[替换物](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/common/crafting/recipe/TierActionReplacement.java)在 26.x 用物品模板。读配方时物品组件尚未绑定，提前构造真实物品会让整条配方加载失败。匹配时检查模板能否创建物品，失败时拒绝合成，结算时再生成独立栈。
 
 [同台预览](../bug-fix/2026-12-13-tier-craft-preview.md)不结算物品。Shift 先检查背包能否接收完整结果。每次取件后比较输入的数量及物品数据，若网格完全不变就终止本次快捷连取。[红石合成](2026-12-12-issue-455-redstone-crafting.md)继续按一次上升沿结算一次，堵塞时沿用原有待发逻辑。
 

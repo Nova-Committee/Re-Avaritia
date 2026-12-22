@@ -74,7 +74,9 @@ registerRoot('ae2', 'compat/src/gameTest/java-ae2')
 // Preserve the original source order for source archives and annotation processors.
 def order = groups.contains('ae2') ? ['ae2', 'common'] + (groups - 'ae2') : ['common'] + groups
 def selected = order.collectMany { group -> roots.values().findAll { it.group == group } }
-selected.each { root ->
+def templates = shared.dir('common/src/main/java')
+def direct = selected.findAll { it.dir != templates.asFile }
+direct.each { root ->
     def name = fabric26 && root.sourceSet == 'gameTest' ? 'armorTest' : root.sourceSet
     if (name != 'armorTest' || project.hasProperty('armorTests')) {
         sourceSets.getByName(name)[root.kind].srcDir(root.dir)
@@ -96,7 +98,7 @@ if ('modern' in groups) {
 def views = sourceSets.collectMany { set ->
     ['java', 'resources'].collect { kind ->
         def logical = fabric26 && set.name == 'armorTest' ? 'gameTest' : set.name
-        def inputs = selected.findAll { root ->
+        def inputs = direct.findAll { root ->
             root.sourceSet == logical && root.kind == kind && !(fabric26 && set.name == 'gameTest')
         }
         [name: set.name, kind: kind, sources: set[kind], expected: inputs*.dir.toSet()]
@@ -104,10 +106,34 @@ def views = sourceSets.collectMany { set ->
 }
 def sharedPath = shared.asFile.toPath()
 def allShared = fileTree(shared) { include '**/src/**', '**/*.java' }
-// Stonecutter can silently prefer a target-local file over a root template.
-// Check the generated files alongside shared inputs, including direct sourcesJar runs.
-def templates = rootProject.layout.projectDirectory.dir('src/main/java')
+// Stonecutter 0.9.5 prepares only *changed* files in its cache. Supply the
+// unchanged files from the same input, never the unprocessed conditional branch.
 def generatedJava = stonecutter.tasks.generatedSourcesDir.dir('main/java')
+def oldMain = rootProject.layout.projectDirectory.dir('src/main')
+def cache = stonecutter.tasks.processedCacheDir.dir('main')
+def verifyTemplateInputs = tasks.register('verifyTemplateInputs') {
+    doLast {
+        if (!oldMain.asFileTree.empty) throw new GradleException("Move root src/main into shared/common: ${oldMain}")
+        def local = sourceSets.main.java.srcDirs - generatedJava.get().asFile
+        templates.asFileTree.visit { entry ->
+            if (!entry.directory && local.any { new File(it, entry.path).isFile() }) {
+                throw new GradleException("Target shadows Stonecutter template: ${entry.path}")
+            }
+        }
+    }
+}
+tasks.matching { it.name == 'stonecutterPrepare' }.configureEach { prepare ->
+    prepare.dependsOn(verifyTemplateInputs)
+    prepare.root.set(templates.asFile.parentFile)
+    prepare.source.setFrom(templates.asFileTree)
+}
+tasks.matching { it.name == 'stonecutterGenerate' }.configureEach { generate ->
+    generate.duplicatesStrategy = DuplicatesStrategy.FAIL
+    generate.from(templates) {
+        into 'java'
+        exclude { entry -> !entry.directory && cache.get().file("java/${entry.path}").asFile.isFile() }
+    }
+}
 def validateSharedSources = tasks.register('validateSharedSources') {
     dependsOn 'stonecutterGenerate'
     doLast {
@@ -155,7 +181,7 @@ def validateSharedSources = tasks.register('validateSharedSources') {
         views.each { view ->
             def dirs = view.sources.srcDirs
             def mainJava = view.name == 'main' && view.kind == 'java'
-            if (templates.asFile in dirs || dirs.contains(generated) != mainJava) {
+            if (templates.asFile in dirs || oldMain.dir('java').asFile in dirs || dirs.contains(generated) != mainJava) {
                 throw new GradleException("Wrong Stonecutter roots in ${view.name}.${view.kind}: ${dirs}")
             }
             def actual = dirs.findAll { it.toPath().startsWith(sharedPath) } as Set

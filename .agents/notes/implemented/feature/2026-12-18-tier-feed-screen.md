@@ -10,9 +10,9 @@ Status: implemented
 
 ## Decision
 
-[四档工作台](../../../../src/main/java/committee/nova/mods/avaritia/client/screen/craft/AbstractTierCraftScreen.java)在初始化和容器更新时读取升级状态。无尽升级组件解锁后，[左签](../../../../src/main/java/committee/nova/mods/avaritia/client/screen/craft/TierFeedTab.java)才出现。[独立图标](../../../../shared/common/src/main/resources/assets/avaritia/textures/gui/machine/tier_feed_tab.png)画出向槽口落下的箭头。两列对应关和开，两行对应普通和悬停，每块 20×24，开启时下缘亮起。JEI 及接入 EMI 的目标通过 `GuiElementAccess` 读取范围。紧凑台左侧不足 20 像素时，标签移至快捷栏首格左侧。
+[四档工作台](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/client/screen/craft/AbstractTierCraftScreen.java)在初始化和容器更新时读取升级状态。无尽升级组件解锁后，[左签](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/client/screen/craft/TierFeedTab.java)才出现。[独立图标](../../../../shared/common/src/main/resources/assets/avaritia/textures/gui/machine/tier_feed_tab.png)画出向槽口落下的箭头。两列对应关和开，两行对应普通和悬停，每块 20×24，开启时下缘亮起。JEI 及接入 EMI 的目标通过 `GuiElementAccess` 读取范围。紧凑台左侧不足 20 像素时，标签移至快捷栏首格左侧。
 
-[设置页](../../../../src/main/java/committee/nova/mods/avaritia/client/screen/craft/TierFeedScreen.java)用普通 `Screen` 替换当前画面，保留工作台屏幕对象和玩家的同一个菜单。设置页没有容器槽控件。玩家死亡或失去工作台时退出失效菜单，若玩家已有新菜单则不关闭新菜单。版本签名差异放在 [Stonecutter 根源码](../architecture/2026-12-15-stonecutter-java.md)。
+[设置页](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/client/screen/craft/TierFeedScreen.java)用普通 `Screen` 替换当前画面，保留工作台屏幕对象和玩家的同一个菜单。设置页没有容器槽控件。玩家死亡或失去工作台时退出失效菜单，若玩家已有新菜单则不关闭新菜单。版本签名差异放在 [Stonecutter 公共源码](../architecture/2026-12-15-stonecutter-java.md)。
 
 [网格](../../../../shared/common/src/main/java/committee/nova/mods/avaritia/client/screen/craft/TierFeedLayout.java)按 3、5、7、9 格居中，每格 18 像素。常态只显示返回、开关、套用摆法 ×1 和更多。初次进入不选格。未配置时，菜单第 1 格起的实物以浅色预览，跳过第 0 格结果，不画堆叠数。已有规则时从菜单读取过滤物品、正上限和禁入角标。无材料时两种套用均不可点，按下时再读一次菜单。
 
