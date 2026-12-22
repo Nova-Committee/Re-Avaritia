@@ -33,20 +33,28 @@ public class TNTProEntityRender extends EntityRenderer<TNTProEntity, TntRenderSt
         float fuse = state.fuseRemainingInTicks;
         if (fuse < 10.0F) {
             float scale = 1.0F - fuse / 10.0F;
-            //? if 26.3 {
-            /*scale = Mth.clamp(scale, 0.0F, 1.0F);
-            *///?} else {
+            //? if 26.4 {
             scale = Math.clamp(scale, 0.0F, 1.0F);
-            //?}
+            //?} else {
+            /*scale = Mth.clamp(scale, 0.0F, 1.0F);
+            *///?}
             scale *= scale;
             scale *= scale;
             float finalScale = 1.0F + scale * 0.3F;
             poseStack.scale(finalScale, finalScale, finalScale);
         }
 
+        //? if <26.3 {
+        /*poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
+        *///?} else {
         poseStack.rotate(Axis.YP.rotationDegrees(-90.0F));
+        //?}
         poseStack.translate(-0.5F, -0.5F, 0.5F);
+        //? if <26.3 {
+        /*poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+        *///?} else {
         poseStack.rotate(Axis.YP.rotationDegrees(90.0F));
+        //?}
         TntMinecartRenderer.submitWhiteSolidBlock(state.blockState, poseStack, output, state.lightCoords, (int) fuse / 5 % 2 == 0, state.outlineColor);
         poseStack.popPose();
         super.submit(state, poseStack, output, cameraState);

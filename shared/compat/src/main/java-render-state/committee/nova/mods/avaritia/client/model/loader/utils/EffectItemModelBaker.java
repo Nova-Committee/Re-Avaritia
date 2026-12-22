@@ -11,18 +11,30 @@ import committee.nova.mods.avaritia.client.render.mesh.SimpleMesh;
 import committee.nova.mods.avaritia.client.render.mesh.SimpleObjMeshLoader;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.client.color.item.ItemTintSource;
+//? if 1.21.11 {
+/*import net.minecraft.client.resources.model.BlockModelRotation;
+import net.minecraft.client.renderer.item.BlockModelWrapper;
+*///?} else {
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
+//?}
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ModelRenderProperties;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelDebugName;
 import net.minecraft.client.resources.model.ResolvedModel;
+//? if 1.21.11 {
+/*import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.SpriteGetter;
+import net.minecraft.client.renderer.block.model.TextureSlots;
+*///?} else {
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.resources.model.sprite.MaterialBaker;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
+//?}
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4fc;
 import org.jspecify.annotations.Nullable;
@@ -57,7 +69,11 @@ public final class EffectItemModelBaker {
         ResolvedModel resolvedModel = baker.getModel(model);
         TextureSlots textureSlots = resolvedModel.getTopTextureSlots();
         // wrapped 是最终必须先提交的基础模型；星空/永恒等效果只作为后续特殊层叠加。
+        //? if 1.21.11 {
+        /*ItemModel wrapped = new BlockModelWrapper.Unbaked(model, tints).bake(context);
+        *///?} else {
         ItemModel wrapped = new CuboidItemModelWrapper.Unbaked(model, Optional.empty(), tints).bake(context, transformation);
+        //?}
         ModelRenderProperties properties = ModelRenderProperties.fromResolvedModel(baker, resolvedModel, textureSlots);
         // baseQuads 给 halo 脉冲层使用，effectQuads 则来自 mask 贴图，两者来源不同。
         List<BakedQuad> baseQuads = bakeBaseQuads(baker, resolvedModel, textureSlots);
@@ -78,10 +94,18 @@ public final class EffectItemModelBaker {
      * mask 贴图只烘焙覆盖层几何，不参与基础物品模型本身的烘焙。
      */
     private static List<BakedQuad> bakeEffectQuads(ModelBaker baker, ItemEffect effect, List<Identifier> masks) {
+        //? if 1.21.11 {
+        /*SpriteGetter materials = baker.sprites();
+        *///?} else {
         MaterialBaker materials = baker.materials();
+        //?}
         List<TextureAtlasSprite> sprites = new ArrayList<>(masks.size());
         for (Identifier mask : masks) {
+            //? if 1.21.11 {
+            /*sprites.add(materials.get(new Material(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS, mask), DEBUG_NAME));
+            *///?} else {
             sprites.add(materials.get(new Material(mask), DEBUG_NAME).sprite());
+            //?}
         }
         // Custom geometry writes packed UVs directly to the effect buffer. Use
         // the direct bakery so positions and atlas UVs are explicit and remain

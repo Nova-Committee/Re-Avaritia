@@ -36,11 +36,11 @@ public final class CompressedChestItemRender implements NoDataSpecialModelRender
 
     private static RenderType guiCutout(Identifier atlas) {
         return RenderType.create("avaritia_compressed_chest_gui",
-                //? if 26.3 {
-                /*RenderSetup.builder(AvaritiaShaders.COMPRESSED_CHEST_GUI)
-                *///?} else {
+                //? if 26.4 {
                 RenderSetup.builder(stage -> AvaritiaShaders.COMPRESSED_CHEST_GUI)
-                //?}
+                //?} else {
+                /*RenderSetup.builder(AvaritiaShaders.COMPRESSED_CHEST_GUI)
+                *///?}
                         .withTexture("Sampler0", atlas)
                         .useLightmap()
                         .useOverlay()
@@ -52,7 +52,11 @@ public final class CompressedChestItemRender implements NoDataSpecialModelRender
     public void submit(PoseStack poseStack, SubmitNodeCollector output, int packedLight, int packedOverlay,
                        boolean hasFoilType, int outlineColor) {
         output.submitModel(model, 0.0F, poseStack, renderType, packedLight, packedOverlay,
+                //? if <26.3 {
+                /*-1, sprites.get(CHEST_SPRITE), outlineColor, null);
+                *///?} else {
                 -1, sprites.get(CHEST_SPRITE), outlineColor);
+                //?}
     }
 
     @Override

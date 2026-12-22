@@ -62,13 +62,19 @@ public class ItemQuadBakery {
                     sprite,
                     ChunkSectionLayer.TRANSLUCENT,
                     renderType != null ? renderType : RenderTypes.itemTranslucent(sprite.atlasLocation()),
+                    //? if >=26.3 {
                     RenderTypes.itemTranslucentGlint(sprite.atlasLocation()),
                     RenderTypes.itemTranslucentGlintSpecial(sprite.atlasLocation()),
+                    //?}
                     i,
-                    null,
-                    //? if fabric {
-                    /*0
+                    //? if <26.3 {
+                    /*true,
+                    0
+                    *///?} else if fabric {
+                    /*null,
+                    0
                     *///?} else {
+                    null,
                     0,
                     true
                     //?}

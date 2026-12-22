@@ -31,15 +31,16 @@ source('fabric/src/main/java', fabric) { only ->
 source('fabric/src/main/java-components', fabric && !nbt)
 source('neoforge/src/main/java', neo) { only ->
     only(neo && !identifiers, 'C2SSetTimePacket', 'EndCraftScreen', 'NetherCraftScreen', 'SculkCraftScreen')
-    only(neo && !sections, 'CosmicRenderable')
+    only(neo && !sections, 'CosmicRenderable', 'ResourceBlock')
 }
 source('neoforge/src/main/java-transfer', transfer) { only ->
     only(neo && identifiers, 'AvaritiaRecipeMapping', 'C2SSetTimePacket', 'CrystalSpearItem',
             'ExtremeSmithingRecipe', 'InfinityChestContainer', 'InfinitySpearItem', 'NeutronRingItem',
             'NeutronWolfArmorItem', 'NoConsumeCatalystShapedRecipe', 'PersonalLevelData',
-            'PortableSelectionList', 'Quad', 'RecipeCodecs', 'ShapedTableCraftingRecipe', 'ShapelessTableCraftingRecipe')
-    only(transfer && (!identifiers || sections), 'AvaritiaLanguageProvider', 'Channel',
-            'ChestHandler', 'InfinityChestSavedData', 'ModDataAttachments')
+            'PortableSelectionList', 'Quad', 'RecipeCodecs', 'ShapedTableCraftingRecipe',
+            'ShapelessTableCraftingRecipe')
+    only(transfer && (!identifiers || sections), 'AvaritiaLanguageProvider', 'Channel', 'ChestHandler',
+            'InfinityChestSavedData', 'ModDataAttachments')
 }
 source('neoforge/src/main/java-transfer-classic', transfer && !sections)
 
@@ -55,30 +56,32 @@ source('compat/src/main/java-forge', forgeApi) { only ->
 source('compat/src/main/java-legacy-api', !neo) { only ->
     only(!transfer, 'AvaritiaEvents', 'BaseTileMenu', 'CanExtractFunction', 'CanInsertFunction',
             'ChannelInfo', 'ChannelMenuProvider', 'ChannelSelectMenuProvider', 'CompressorCrafting',
-            'EMIExclusionZones', 'EndCraftingRecipeHandler', 'ExtremeCraftingRecipeHandler',
-            'FakeSlot', 'IChannelTerminal', 'IFilters', 'InfinityChestClickSnapshotMixin',
-            'InfinityRingKeys', 'Lib', 'ModCaps', 'NetherCraftingRecipeHandler', 'NullChannel',
-            'NumberFormatUtil', 'SculkCraftingRecipeHandler', 'TierCraftMenuRecipeHandler', 'package-info')
-    only(!nbt && !transfer, 'ModSearches')
-    only(!sections, 'BaseTileEntityBlock', 'CompressedCraftTableBlock', 'DoubleCompressedCraftTableBlock', 'ModCraftTier')
+            'EMIExclusionZones', 'EndCraftingRecipeHandler', 'ExtremeCraftingRecipeHandler', 'FakeSlot',
+            'IChannelTerminal', 'IFilters', 'InfinityChestClickSnapshotMixin', 'InfinityRingKeys', 'Lib',
+            'ModCaps', 'NetherCraftingRecipeHandler', 'NullChannel', 'NumberFormatUtil',
+            'SculkCraftingRecipeHandler', 'TierCraftMenuRecipeHandler', 'package-info')
+    only(!nbt && !transfer, 'BurningArrowEntity', 'ModSearches')
+    only(!sections, 'BaseTileEntityBlock', 'CompressedCraftTableBlock', 'DoubleCompressedCraftTableBlock',
+            'ModCraftTier')
 }
 source('compat/src/main/java-render-state', !classic) { only ->
     only(pipeline, 'AcceleratorDisplayRender', 'AvaritiaItemModelRenderers', 'AvaritiaShaderUniforms',
-            'CachedFormat', 'CompressedChestItemRender', 'CompressedChestRenderer', 'CosmicRenderQueue',
-            'CosmicRenderable', 'IItemRenderer', 'InfinityChestBlockRender', 'ItemQuadBakery',
-            'LayeredEffectItemModel', 'OperationMenu', 'PerspectiveModel', 'RefinedCoalItem',
-            'RenderTypeDrawTracker', 'ShockwaveParticle', 'StarFuelItem', 'StormProEntity', 'TNTProEntityRender')
-    only(identifiers, 'AvaritiaItemModelLoaders', 'CompressorRecipe', 'EffectItemModelBaker',
-            'EndCraftScreen', 'IColored', 'InfinityChestItemRender', 'InfinityShieldRender', 'ModeWheelClient',
-            'NetherCraftScreen', 'NeutronCollectorScreen', 'SculkCraftScreen', 'TesseractRender')
-    only(identifiers && !sections, 'BaseContainerScreen', 'ExtremeCraftScreen', 'ExtremeSmithingScreen',
-            'NeutronCompressorScreen', 'TesseractChannelScreen')
-    only(!classic && !sections, 'InfinityClockScreen', 'TextureUtils')
+            'CachedFormat', 'CompressedChestRenderer', 'CosmicRenderQueue', 'CosmicRenderable',
+            'IItemRenderer', 'ItemSelectScreen', 'LayeredEffectItemModel', 'OperationMenu',
+            'PortableItemGrid', 'RefinedCoalItem', 'RenderTypeDrawTracker', 'ShockwaveParticle',
+            'StarFuelItem', 'StormProEntity', 'StringInputScreen')
+    only(identifiers, 'AvaritiaItemModelLoaders', 'CompressedChestItemRender', 'CompressorRecipe',
+            'EndCraftScreen', 'ExtremeCraftScreen', 'IColored', 'InfinityChestBlockRender',
+            'InfinityChestItemRender', 'InfinityShieldRender', 'ItemQuadBakery', 'ModeWheelClient',
+            'NetherCraftScreen', 'NeutronCollectorScreen', 'SculkCraftScreen', 'TNTProEntityRender',
+            'TesseractRender')
+    only(identifiers && !sections, 'BaseContainerScreen', 'NeutronCompressorScreen', 'TesseractChannelScreen')
+    only(!classic && !sections, 'ExtremeSmithingScreen', 'InfinityClockScreen', 'TextureUtils')
 }
 source('compat/src/main/java-components', !nbt) { only ->
     only(sections, 'AvaritiaRenderTypeHelper', 'BaseContainerScreen', 'BaseTileEntityBlock',
-            'CompressedCraftTableBlock', 'DoubleCompressedCraftTableBlock', 'ExtremeCraftScreen',
-            'ExtremeSmithingScreen', 'InfinityClockScreen', 'ModCraftTier', 'NeutronCompressorScreen',
+            'CompressedCraftTableBlock', 'DoubleCompressedCraftTableBlock', 'ExtremeSmithingScreen',
+            'InfinityClockScreen', 'ModCraftTier', 'NeutronCompressorScreen', 'NeutronRingManageScreen',
             'PortableUi', 'SideConfigScreen', 'TextureUtils')
 }
 project.ext.sharedJavaRoots = roots
