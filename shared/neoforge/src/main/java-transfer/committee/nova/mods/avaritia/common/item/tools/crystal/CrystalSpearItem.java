@@ -185,7 +185,7 @@ public class CrystalSpearItem extends Item implements ITooltip, ISwitchable {
 
             DamageSource voidDamage = target.level().damageSources().fellOutOfWorld();
 
-            //? if 26.4 {
+            //? if >=26.3 {
             target.setInvulnerableTime(0); // 重置无敌帧，防止伤害丢失
             //?} else {
             /*target.invulnerableTime = 0; // 重置无敌帧，防止伤害丢失
@@ -206,7 +206,7 @@ public class CrystalSpearItem extends Item implements ITooltip, ISwitchable {
                         LivingEntity.class, aoeBox,
                         e -> e != target && e != player && e.isAlive());
                 for (LivingEntity e : nearby) {
-                    //? if 26.4 {
+                    //? if >=26.3 {
                     e.setInvulnerableTime(0);
                     //?} else {
                     /*e.invulnerableTime = 0;

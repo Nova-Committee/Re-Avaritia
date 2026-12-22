@@ -10,7 +10,8 @@ import static committee.nova.mods.avaritia.ContractSources.MAIN_SOURCES;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JeiTooltipDeduplicationTest {
-    private static final Path MIXIN_CONFIG = Path.of("src/main/resources/avaritia.mixins.json");
+    private static final Path MIXIN_CONFIG = Path.of(System.getProperty("avaritia.test.resources"),
+            "avaritia.mixins.json");
     private static final Path MIXIN_PLUGIN_SOURCE = MAIN_SOURCES.resolve("mixin/AvaritiaMixinPlugin.java");
     private static final Path JEI_MIXIN_SOURCE = MAIN_SOURCES.resolve("mixin/compat/JeiModIdHelperMixin.java");
     private static final Path DEDUPLICATION_SOURCE = MAIN_SOURCES.resolve("compat/jei/JeiTooltipDeduplication.java");

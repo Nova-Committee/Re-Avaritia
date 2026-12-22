@@ -64,7 +64,7 @@ class SideButton extends ImageButton {
         int pMouseX = pGuiGraphics.mouseX();
         int pMouseY = pGuiGraphics.mouseY();
         float pPartialTick = pGuiGraphics.partialTicks();
-    //?} else if 26.1.2 {
+    //?} else if >=26.1.2 {
     /*public void extractContents(@NotNull GuiGraphicsExtractor pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
     *///?} else {
     /*public void renderContents(@NotNull GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick) {

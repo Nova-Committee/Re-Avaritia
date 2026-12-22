@@ -87,7 +87,7 @@ public class InfinitySwordItem extends Item implements InitEnchantItem, ISwitcha
             } else if (victim instanceof EnderDragon dragon) {
                 dragon.hurt(serverLevel, dragon.head, damageSource, ModToolTiers.INFINITY.attackDamageBonus());
             } else {
-                //? if 26.4 {
+                //? if >=26.3 {
                 victim.setInvulnerableTime(0);
                 //?} else {
                 /*victim.invulnerableTime = 0;

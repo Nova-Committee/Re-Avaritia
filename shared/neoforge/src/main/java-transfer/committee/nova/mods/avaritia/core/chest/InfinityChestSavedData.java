@@ -26,7 +26,10 @@ public final class InfinityChestSavedData extends GuardedSavedData {
             Codec.BOOL.optionalFieldOf("legacy_imported", false)
                     .forGetter(InfinityChestSavedData::legacyImported)
     ).apply(instance, InfinityChestSavedData::new)), root -> StoredInventory.channels(root, StoredChest::checkTag));
-    //? if <26.4 {
+    //? if 26.3 {
+    /*public static final SavedDataType<InfinityChestSavedData> TYPE = new SavedDataType<>(
+            Const.rl(NAME), InfinityChestSavedData::new, level -> CODEC);
+    *///?} else if 1.21.11 {
     /*public static final SavedDataType<InfinityChestSavedData> TYPE = new SavedDataType<>(
             Const.rl(NAME).getPath(), InfinityChestSavedData::new, level -> CODEC);
     *///?}
@@ -50,7 +53,7 @@ public final class InfinityChestSavedData extends GuardedSavedData {
     }
 
     private InfinityChestSavedData(ServerLevel level) {
-        //? if 26.4 {
+        //? if >=26.3 {
         super(Const.rl(NAME).withSuffix(".dat").resolveAgainst(dataDirectory(level)));
         //?} else {
         /*super(dataDirectory(level).resolve(NAME + ".dat"));

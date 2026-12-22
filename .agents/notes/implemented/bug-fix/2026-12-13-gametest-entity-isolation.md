@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-[1.21.11](../../../../targets/neoforge-1.21.11/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinitySwordGameTests.java)、[26.1.2](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinitySwordGameTests.java)和[26.3（现迁到 26.4）](../../../../targets/neoforge-26.4/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinitySwordGameTests.java)都先验证部件交互、龙本体死亡和生命值，再在内层 `finally` 用实际生成的龙对象调用 `discard()`。外层 `finally` 独立恢复配置。失败会照常传出，只有正常清理结束才报告成功。
+[1.21.11](../../../../targets/neoforge-1.21.11/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinitySwordGameTests.java)、[26.1.2](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/InfinitySwordGameTests.java)和[26.3 和 26.4](../../../../shared/neoforge/src/gameTest/java-pipeline/committee/nova/mods/avaritia/gametest/InfinitySwordGameTests.java)都先验证部件交互、龙本体死亡和生命值，再在内层 `finally` 用实际生成的龙对象调用 `discard()`。外层 `finally` 独立恢复配置。失败会照常传出，只有正常清理结束才报告成功。
 
 [26.1.2 装备场景](../../../../targets/neoforge-26.1.2/src/gameTest/java/committee/nova/mods/avaritia/gametest/NeutronEquipmentGameTests.java)每次调用新建局部列表，逐一登记本场生成的善良恶魂及护盾用狼。完成原有检查或中途抛错时，只移除列表里的实体。召唤候选、附近其他玩家和相邻测试的实体均不作为清理依据。
 

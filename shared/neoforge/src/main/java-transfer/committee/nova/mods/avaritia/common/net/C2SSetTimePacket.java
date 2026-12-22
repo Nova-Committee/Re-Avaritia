@@ -49,7 +49,7 @@ public record C2SSetTimePacket(int time) implements CustomPacketPayload {
                         Holder<DimensionType> dimensionType = level.dimensionTypeRegistration();
                         dimensionType.value().defaultClock().ifPresent(clockHolder -> {
                             if (updatedClocks.add(clockHolder)) {
-                                //? if 26.4 {
+                                //? if >=26.3 {
                                 long currentTicks = clockManager.getInstance(clockHolder).totalTicks();
                                 //?} else {
                                 /*long currentTicks = clockManager.getTotalTicks(clockHolder);

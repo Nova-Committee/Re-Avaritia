@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.level.block.BonemealSource;
 //?}
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -79,7 +79,7 @@ public class InfinityClockHandler {
             if (block instanceof BonemealableBlock growable) {
                 RandomSource random = level.getRandom();
                 for (int i = 0; i < times; i++) {
-                    //? if 26.4 {
+                    //? if >=26.3 {
                     if (!growable.isValidBonemealTarget(level, pos, state, BonemealSource.MOB)) break;
                     if (growable.isBonemealSuccess(level, random, pos, state, BonemealSource.MOB)) {
                     //?} else {
@@ -87,7 +87,7 @@ public class InfinityClockHandler {
                     if (growable.isBonemealSuccess(level, random, pos, state)) {
                     *///?}
                         try {
-                            //? if 26.4 {
+                            //? if >=26.3 {
                             growable.performBonemeal(level, random, pos, state, BonemealSource.MOB);
                             //?} else {
                             /*growable.performBonemeal(level, random, pos, state);

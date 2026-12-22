@@ -113,7 +113,7 @@ public class ItemFilterScreen extends Screen {
         int mouseY = graphics.mouseY();
         float partialTick = graphics.partialTicks();
         extractTransparentBackground(graphics);
-    //?} else if 26.1.2 {
+    //?} else if >=26.1.2 {
     /*public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         extractTransparentBackground(graphics);
     *///?} else {
@@ -134,7 +134,7 @@ public class ItemFilterScreen extends Screen {
         int mouseY = graphics.mouseY();
         float partialTick = graphics.partialTicks();
         super.extractRenderState(graphics);
-    //?} else if 26.1.2 {
+    //?} else if >=26.1.2 {
     /*public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     *///?} else {
@@ -170,7 +170,7 @@ public class ItemFilterScreen extends Screen {
     }
 
     private void openSelector() {
-        //? if 26.4 {
+        //? if >=26.3 {
         Minecraft.getInstance().gui.setScreen(new ItemSelectScreen(this, this::addItem, Items.DIRT.getDefaultInstance()));
         //?} else {
         /*Minecraft.getInstance().setScreen(new ItemSelectScreen(this, this::addItem, Items.DIRT.getDefaultInstance()));

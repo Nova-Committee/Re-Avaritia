@@ -197,7 +197,7 @@ public class MatterClusterItem extends Item {
 
     private static boolean hasShiftDown() {
         var window = Minecraft.getInstance().getWindow();
-        //? if 26.4 {
+        //? if >=26.3 {
         return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
                 || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
         //?} else {

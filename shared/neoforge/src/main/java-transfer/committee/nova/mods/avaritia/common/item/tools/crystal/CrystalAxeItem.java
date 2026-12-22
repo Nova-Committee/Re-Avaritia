@@ -10,7 +10,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.Item;
 //?} else {
 /*import net.minecraft.world.item.AxeItem;
@@ -26,14 +26,14 @@ import org.jetbrains.annotations.NotNull;
  * Date: 2022/3/31 10:25
  * Version: 1.0
  */
-//? if 26.4 {
+//? if >=26.3 {
 public class CrystalAxeItem extends Item implements ITooltip {
 //?} else {
 /*public class CrystalAxeItem extends AxeItem implements ITooltip {
 *///?}
 
     public CrystalAxeItem() {
-        //? if 26.4 {
+        //? if >=26.3 {
         super(ModItems.properties()
         //?} else {
         /*super(ModToolTiers.CRYSTAL,0, ModToolTiers.CRYSTAL.speed(),
@@ -42,7 +42,7 @@ public class CrystalAxeItem extends Item implements ITooltip {
                         .rarity(ModRarities.EPIC)
                         .stacksTo(1)
                         .fireResistant()
-                        //? if 26.4 {
+                        //? if >=26.3 {
                         .axe(ModToolTiers.CRYSTAL, 0, ModToolTiers.CRYSTAL.speed())
                         //?}
         );

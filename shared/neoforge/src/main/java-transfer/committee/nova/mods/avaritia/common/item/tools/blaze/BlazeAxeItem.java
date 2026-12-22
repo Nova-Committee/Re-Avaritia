@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
 //?} else if 26.1.2 {
@@ -49,7 +49,7 @@ import java.util.function.Consumer;
  * Date: 2022/4/2 20:00
  * Version: 1.0
  */
-//? if 26.4 {
+//? if >=26.3 {
 public class BlazeAxeItem extends Item implements ITooltip, ISwitchable, InitEnchantItem {
 //?} else {
 /*public class BlazeAxeItem extends AxeItem implements ITooltip, ISwitchable, InitEnchantItem {
@@ -57,7 +57,7 @@ public class BlazeAxeItem extends Item implements ITooltip, ISwitchable, InitEnc
     private final InitEnchantment initEnchantment = new InitEnchantment(Enchantments.FIRE_ASPECT, 10);
 
     public BlazeAxeItem() {
-        //? if 26.4 {
+        //? if >=26.3 {
         super(ModItems.properties()
         //?} else {
         /*super(ModToolTiers.BLAZE, 0, ModToolTiers.BLAZE.speed(),
@@ -67,7 +67,7 @@ public class BlazeAxeItem extends Item implements ITooltip, ISwitchable, InitEnc
                         .rarity(ModRarities.EPIC)
                         .stacksTo(1)
                         .fireResistant()
-                        //? if 26.4 {
+                        //? if >=26.3 {
                         .axe(ModToolTiers.BLAZE, 0, ModToolTiers.BLAZE.speed())
                         //?}
         );

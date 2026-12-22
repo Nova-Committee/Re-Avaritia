@@ -97,7 +97,7 @@ public final class DynamicDimensions {
             }
         }
         WorldData worldData = server.getWorldData();
-        //? if 26.1.2 {
+        //? if >=26.1.2 {
         long biomeZoomSeed = BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed());
         //?} else {
         /*long biomeZoomSeed = BiomeManager.obfuscateSeed(worldData.worldGenOptions().seed());
@@ -114,7 +114,7 @@ public final class DynamicDimensions {
                 worldData.isDebugWorld(),
                 biomeZoomSeed,
                 List.of(),
-                //? if 26.1.2 {
+                //? if >=26.1.2 {
                 true);
                 //?} else {
                 /*true,

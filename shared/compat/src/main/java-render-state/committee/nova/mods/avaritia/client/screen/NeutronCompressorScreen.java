@@ -8,7 +8,7 @@ import committee.nova.mods.avaritia.common.tile.NeutronCompressorTile;
 import committee.nova.mods.avaritia.init.handler.NetworkHandler;
 import committee.nova.mods.avaritia.init.registry.ModTooltips;
 import net.minecraft.ChatFormatting;
-//? if 26.3 {
+//? if fabric {
 /*import net.minecraft.client.Minecraft;
 *///?}
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -192,7 +192,7 @@ public class NeutronCompressorScreen extends BaseContainerScreen<NeutronCompress
     }
 
     private Component getMaterialStackDisplayName() {
-        //? if 26.3 {
+        //? if fabric {
         /*var level = Minecraft.getInstance().level;
         *///?} else {
         var level = this.getMinecraft().level;

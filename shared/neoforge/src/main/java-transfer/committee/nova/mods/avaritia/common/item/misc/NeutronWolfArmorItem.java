@@ -28,13 +28,13 @@ public class NeutronWolfArmorItem extends Item implements InitEnchantItem, Immor
     public NeutronWolfArmorItem() {
         super(ModItems.properties()
                 .wolfArmor(neutron_wolf_armor)
-                //? if 26.4 {
+                //? if >=26.3 {
                 .durability(8888)
                 //?}
                 .stacksTo(1)
                 .rarity(ModRarities.RARE)
                 .fireResistant()
-                //? if <26.4 {
+                //? if <26.3 {
                 /*.durability(8888)
                 *///?}
                 .setNoCombineRepair());

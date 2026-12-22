@@ -28,7 +28,7 @@ public class RegisterRecipesEvent extends Event {
     }
 
     public final ConditionalOps<JsonElement> makeConditionalOps() {
-        //? if 26.4 {
+        //? if >=26.3 {
         return new ConditionalOps<>(registries.createSerializationContext(JsonOps.INSTANCE), this.context);
         //?} else {
         /*return new ConditionalOps<>(registries.createSerializationContext(JsonOps.INSTANCE), getContext());

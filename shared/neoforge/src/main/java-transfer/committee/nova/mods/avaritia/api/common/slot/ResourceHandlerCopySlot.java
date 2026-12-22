@@ -18,7 +18,7 @@ public class ResourceHandlerCopySlot extends StackCopySlot {
     public ResourceHandlerCopySlot(ResourceHandler<ItemResource> handler, int handlerSlot, int xPosition, int yPosition) {
         //? if 26.4 {
         super(handlerSlot, xPosition, yPosition, Section.CONTAINER);
-        //?} else if 26.1.2 {
+        //?} else if >=26.1.2 {
         /*super(handlerSlot, xPosition, yPosition);
         *///?} else {
         /*// 1.21.11 的 StackCopySlot 构造器只接收坐标，槽位索引改由 getSlotIndex() 提供

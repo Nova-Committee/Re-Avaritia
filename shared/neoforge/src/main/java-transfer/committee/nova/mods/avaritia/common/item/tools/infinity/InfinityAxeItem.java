@@ -20,7 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
 //?} else if 26.1.2 {
@@ -46,14 +46,14 @@ import static committee.nova.mods.avaritia.util.ToolUtils.destroyTree;
  * Date: 2022/5/15 17:11
  * Version: 1.0
  */
-//? if 26.4 {
+//? if >=26.3 {
 public class InfinityAxeItem extends Item implements ISwitchable, IUndamageable, IFilterItem, ImmortalDropItem {
 //?} else {
 /*public class InfinityAxeItem extends AxeItem implements ISwitchable, IUndamageable, IFilterItem, ImmortalDropItem {
 *///?}
 
     public InfinityAxeItem() {
-        //? if 26.4 {
+        //? if >=26.3 {
         super(ModItems.properties()
         //?} else {
         /*super(ModToolTiers.INFINITY,0, ModToolTiers.INFINITY.speed(),
@@ -62,7 +62,7 @@ public class InfinityAxeItem extends Item implements ISwitchable, IUndamageable,
                         .rarity(ModRarities.COSMIC.getValue())
                         .stacksTo(1)
                         .fireResistant()
-                        //? if 26.4 {
+                        //? if >=26.3 {
                         .axe(ModToolTiers.INFINITY, 0, ModToolTiers.INFINITY.speed())
                         //?}
         );

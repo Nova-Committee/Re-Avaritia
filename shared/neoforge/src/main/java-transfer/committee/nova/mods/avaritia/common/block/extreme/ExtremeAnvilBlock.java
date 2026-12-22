@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.common.block.extreme;
 
-//? if <26.4 {
+//? if <26.3 {
 /*import com.mojang.serialization.MapCodec;
 *///?}
 import committee.nova.mods.avaritia.common.menu.ExtremeAnvilMenu;
@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * @Description:
  */
 public class ExtremeAnvilBlock extends FallingBlock{
-    //? if <26.4 {
+    //? if <26.3 {
     /*public static final MapCodec<ExtremeAnvilBlock> CODEC = simpleCodec(properties1 -> new ExtremeAnvilBlock());
     *///?}
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
@@ -74,14 +74,16 @@ public class ExtremeAnvilBlock extends FallingBlock{
                 .strength(ModResourceBlocks.NEUTRON.hardness, ModResourceBlocks.NEUTRON.resistance)
                 //? if 26.4 {
                 .sound(BlockSoundSets.ANVIL).pushReaction(PushReaction.IMMOVEABLE));
-                //?} else {
+                //?} else if 26.3 {
+                /*.sound(SoundType.ANVIL).pushReaction(PushReaction.IMMOVEABLE));
+                *///?} else {
                 /*.sound(SoundType.ANVIL).pushReaction(PushReaction.BLOCK));
                 *///?}
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    //? if <26.4 {
+    //? if <26.3 {
     /*protected @NotNull MapCodec<? extends FallingBlock> codec() {
         return CODEC;
     }

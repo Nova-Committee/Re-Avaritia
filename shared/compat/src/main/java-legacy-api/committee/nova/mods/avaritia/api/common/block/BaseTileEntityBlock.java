@@ -44,7 +44,7 @@ public abstract class BaseTileEntityBlock extends BaseBlock implements EntityBlo
         super(sound, hardness, resistance, tool);
     }
 
-    //? if 1.21.11 || 26.1.2 {
+    //? if neoforge && >=1.21.11 {
     /*public BaseTileEntityBlock(MapColor color, SoundType sound, int hardness, int resistance, boolean tool, Properties properties) {
         super(color, sound, hardness, resistance, tool, properties);
     *///?} else {

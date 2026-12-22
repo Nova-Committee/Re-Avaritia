@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "botania"
+    }
+  ],
+  "type": "avaritia:shaped_table",
+  "key": {
+    "A": "avaritia:infinity_ingot",
+    "B": "botania:rune_envy",
+    "C": "botania:rune_gluttony",
+    "D": "botania:rune_winter",
+    "E": "botania:rune_lust",
+    "F": "botania:rune_pride",
+    "G": "botania:rune_wrath",
+    "H": "botania:rune_greed",
+    "I": "botania:rune_sloth",
+    "J": "botania:infinite_fruit",
+    "K": "botania:flight_tiara",
+    "L": "botania:king_key",
+    "M": "botania:flugel_eye",
+    "N": "botania:odin_ring",
+    "O": "botania:spawner_mover",
+    "P": "botania:mana_mirror",
+    "Q": "botania:thor_ring",
+    "R": "botania:mana_tablet",
+    "S": "botania:dice",
+    "T": "botania:fabulous_pool",
+    "U": "botania:terrasteel_block"
+  },
+  "pattern": [
+    "BAAACAAAD",
+    "ATTJKLTTA",
+    "ATUUMUUTA",
+    "ANUOPOUQA",
+    "EUUPRPUUF",
+    "ASUOPOUSA",
+    "ATUUUUUTA",
+    "ATTSISTTA",
+    "GAAAHAAAA"
+  ],
+  "result": {
+    "components": {
+      "minecraft:custom_data": {
+        "creative": true,
+        "mana": 500000
+      }
+    },
+    "count": 1,
+    "id": "botania:mana_tablet"
+  },
+  "tier": 4
+}

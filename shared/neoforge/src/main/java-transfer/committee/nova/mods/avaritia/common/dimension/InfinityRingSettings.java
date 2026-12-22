@@ -95,7 +95,7 @@ public final class InfinityRingSettings {
     *///?}
     public final Map<UUID, Role> players = new LinkedHashMap<>();
     public final Set<UUID> banned = new LinkedHashSet<>();
-    //? if 26.4 {
+    //? if >=26.3 {
     Optional<BlockPos> spawn = Optional.empty();
     Optional<InfinityRingSpawnPoint> customSpawn = Optional.empty();
     //?} else if 1.21.11 {
@@ -114,7 +114,7 @@ public final class InfinityRingSettings {
         settings.access = Access.byId(access);
         settings.generateStructures = generateStructures;
         settings.mobSpawning = mobSpawning;
-        //? if 1.21.11 || 26.4 {
+        //? if 1.21.11 || >=26.3 {
         settings.spawn = spawn;
         settings.customSpawn = customSpawn;
         //?}

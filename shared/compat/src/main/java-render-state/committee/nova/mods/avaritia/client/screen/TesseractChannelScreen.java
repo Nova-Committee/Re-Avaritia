@@ -101,7 +101,7 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
         refreshChannels();
     }
 
-    //? if 26.3 {
+    //? if fabric {
     /*public void refreshChannels() {
     *///?} else {
     private void refreshChannels() {
@@ -127,7 +127,7 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
     private void openAddDialog() {
         PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.create"),
                 Component.translatable("gui.avaritia.tesseract.channel.default").getString(), 64, false,
-                //? if 26.3 {
+                //? if fabric {
                 /*input -> send(new C2SAddChannelPack(input, isShiftDown())));
                 *///?} else {
                 input -> send(new C2SAddChannelPack(menu.containerId, input, isShiftDown())));
@@ -143,7 +143,7 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
         String current = search.getValue().strip();
         PortableUi.prompt(this, Component.translatable("gui.avaritia.tesseract.channel.rename"), current.isEmpty() ? Component.translatable("gui.avaritia.tesseract.channel.default").getString() : current, 64, false, input -> {
             if (selectedType == type && selectedId == id) {
-                //? if 26.3 {
+                //? if fabric {
                 /*send(new C2SRenameChannelPack(menu.containerId, input));
                 *///?} else {
                 send(new C2SRenameChannelPack(menu.containerId, type, id, input));
@@ -197,7 +197,7 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
         //?}
     }
 
-    //? if 26.3 {
+    //? if fabric {
     /*private static void send(Object payload) {
     *///?} else {
     private static void send(net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
@@ -267,12 +267,20 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        //? if neoforge && 26.3 {
+        /*if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && search.isMouseOver(event.x(), event.y())) {
+        *///?} else {
         if (event.button() == 1 && search.isMouseOver(event.x(), event.y())) {
+        //?}
             search.setValue("");
             search.setFocused(true);
             return true;
         }
+        //? if neoforge && 26.3 {
+        /*if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && PortableLayout.contains(scrollbar, event.x(), event.y())) {
+        *///?} else {
         if (event.button() == 0 && PortableLayout.contains(scrollbar, event.x(), event.y())) {
+        //?}
             draggingScrollbar = true;
             updateScrollFromMouse(event.y());
             return true;
@@ -291,7 +299,11 @@ public final class TesseractChannelScreen extends BaseContainerScreen<TesseractC
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        //? if neoforge && 26.3 {
+        /*if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) draggingScrollbar = false;
+        *///?} else {
         if (event.button() == 0) draggingScrollbar = false;
+        //?}
         return super.mouseReleased(event);
     }
 

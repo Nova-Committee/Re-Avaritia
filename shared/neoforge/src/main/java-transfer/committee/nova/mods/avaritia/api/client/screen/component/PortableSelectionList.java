@@ -1,13 +1,13 @@
 package committee.nova.mods.avaritia.api.client.screen.component;
 
-//? if 26.4 {
+//? if >=26.3 {
 import com.mojang.blaze3d.platform.InputConstants;
 //?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import org.jetbrains.annotations.NotNull;
-//? if <26.4 {
+//? if <26.3 {
 /*import org.lwjgl.glfw.GLFW;
 *///?}
 
@@ -60,7 +60,7 @@ public abstract class PortableSelectionList<E extends ObjectSelectionList.Entry<
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         int button = event.button();
-        //? if 26.4 {
+        //? if >=26.3 {
         if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) {
         //?} else {
         /*if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) {

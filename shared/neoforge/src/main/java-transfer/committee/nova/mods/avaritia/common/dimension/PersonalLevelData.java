@@ -58,7 +58,7 @@ public final class PersonalLevelData extends DerivedLevelData {
         Holder<WorldClock> clock = personalClock.get();
         switch (settings.time) {
             case FOLLOW -> overworld.dimensionTypeRegistration().value().defaultClock().ifPresent(overworldClock -> {
-                //? if 26.4 {
+                //? if >=26.3 {
                 long overworldTicks = clocks.getInstance(overworldClock).totalTicks();
                 long personalTicks = clocks.getInstance(clock).totalTicks();
                 //?} else {
@@ -70,7 +70,7 @@ public final class PersonalLevelData extends DerivedLevelData {
                     applyClockState(clocks, clock, settings.time, overworldTicks, false, 1.0F, true);
                 }
             });
-            //? if 26.4 {
+            //? if >=26.3 {
             case DAY -> applyClockState(clocks, clock, settings.time, aligned(clocks.getInstance(clock).totalTicks(), DAY_TIME), true, 1.0F, true);
             case NIGHT -> applyClockState(clocks, clock, settings.time, aligned(clocks.getInstance(clock).totalTicks(), NIGHT_TIME), true, 1.0F, true);
             case CYCLE -> applyClockState(clocks, clock, settings.time, clocks.getInstance(clock).totalTicks(), false, 1.0F, false);

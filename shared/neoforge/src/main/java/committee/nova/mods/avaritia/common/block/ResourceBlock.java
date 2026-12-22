@@ -5,7 +5,7 @@ import committee.nova.mods.avaritia.init.registry.enums.ModResourceBlocks;
 import net.minecraft.core.BlockPos;
 //? if 1.21.1 {
 /*import net.minecraft.world.level.LevelReader;
-*///?} else if 26.1.2 {
+*///?} else if >=26.1.2 {
 import net.minecraft.world.level.BlockGetter;
 //?} else {
 /*import net.minecraft.world.level.BlockGetter;
@@ -40,7 +40,7 @@ public class ResourceBlock extends BaseBlock {
     @Override
     //? if 1.21.1 {
     /*public float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
-    *///?} else if 26.1.2 {
+    *///?} else if >=26.1.2 {
     public float getEnchantPowerBonus(@NonNull BlockState state, @NonNull BlockGetter level, @NonNull BlockPos pos) {
     //?} else {
     /*public float getEnchantPowerBonus(@NonNull BlockState state, @NonNull LevelReader level, @NonNull BlockPos pos) {

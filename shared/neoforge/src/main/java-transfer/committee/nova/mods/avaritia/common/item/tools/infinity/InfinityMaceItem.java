@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.common.item.tools.infinity;
 
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.entity.EntityTypes;
 //?}
 import committee.nova.mods.avaritia.init.registry.ModItems;
@@ -103,7 +103,7 @@ public class InfinityMaceItem extends MaceItem implements IUndamageable,InitEnch
         ItemStack itemStack = player.getItemInHand(hand);
 
         for (int i = 0; i < 3; i++) {
-            //? if 26.4 {
+            //? if >=26.3 {
             WindCharge windProjectile = EntityTypes.WIND_CHARGE.create(level, EntitySpawnReason.EVENT);
             //?} else {
             /*WindCharge windProjectile = EntityType.WIND_CHARGE.create(level, EntitySpawnReason.EVENT);

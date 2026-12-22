@@ -1,6 +1,6 @@
 ---
 name: re-avaritia-datapack
-description: Customize Re:Avaritia Java Edition on the eight Stonecutter targets from Minecraft 1.20.1 through 26.4. Use for datapack recipes, singularity definitions, the Neutron Compressor, tiered tables, and supported KubeJS, CraftTweaker or Java integrations.
+description: Customize Re:Avaritia Java Edition on the nine Stonecutter targets from Minecraft 1.20.1 through 26.4. Use for datapack recipes, singularity definitions, the Neutron Compressor, tiered tables, and supported KubeJS, CraftTweaker or Java integrations.
 ---
 
 # Customize Re:Avaritia

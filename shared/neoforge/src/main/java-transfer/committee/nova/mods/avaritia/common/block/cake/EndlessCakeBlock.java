@@ -46,7 +46,9 @@ public class EndlessCakeBlock extends BaseBlock {
     public EndlessCakeBlock() {
         //? if 26.4 {
         super(ModBlocks.properties().forceSolidOn().strength(0.5F).sound(BlockSoundSets.WOOL).pushReaction(PushReaction.POPPED));
-        //?} else {
+        //?} else if 26.3 {
+        /*super(ModBlocks.properties().forceSolidOn().strength(0.5F).sound(SoundType.WOOL).pushReaction(PushReaction.POPPED));
+        *///?} else {
         /*super(ModBlocks.properties().forceSolidOn().strength(0.5F).sound(SoundType.WOOL).pushReaction(PushReaction.DESTROY));
         *///?}
     }

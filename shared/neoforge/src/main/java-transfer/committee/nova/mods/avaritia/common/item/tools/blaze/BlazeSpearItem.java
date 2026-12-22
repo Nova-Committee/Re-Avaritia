@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.common.item.tools.blaze;
 
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.item.Item.TooltipContext;
 //?}
 import committee.nova.mods.avaritia.api.common.enchant.InitEnchantment;
@@ -95,7 +95,7 @@ public class BlazeSpearItem extends Item implements ITooltip, InitEnchantItem, I
     @Override
     public void hurtEnemy(@NotNull ItemStack stack, @NotNull LivingEntity target, @NotNull LivingEntity attacker) {
         if (attacker instanceof Player player && target.level() instanceof ServerLevel serverLevel && target.isAlive()) {
-            //? if 26.4 {
+            //? if >=26.3 {
             target.setPermanentlyInvulnerable(false);
             //?} else {
             /*target.setInvulnerable(false);
@@ -108,7 +108,7 @@ public class BlazeSpearItem extends Item implements ITooltip, InitEnchantItem, I
             float finalDamage = baseDamage * (1.0F + 0.5F * burningCount);
 
             DamageSource source = ModDamageTypes.source(player);
-            //? if 26.4 {
+            //? if >=26.3 {
             target.setInvulnerableTime(0); // 重置无敌帧，防止伤害丢失
             //?} else {
             /*target.invulnerableTime = 0; // 重置无敌帧，防止伤害丢失

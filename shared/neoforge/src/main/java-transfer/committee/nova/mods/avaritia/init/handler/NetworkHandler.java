@@ -117,7 +117,7 @@ public final class NetworkHandler {
                 new C2SChannelFilterPack.Handler());
         registrar.playToServer(C2SChannelViewPack.TYPE, C2SChannelViewPack.STREAM_CODEC,
                 new C2SChannelViewPack.Handler());
-        //? if 26.4 {
+        //? if >=26.3 {
         registrar.playToServer(C2SChannelClickPack.TYPE, C2SChannelClickPack.STREAM_CODEC, C2SChannelClickPack::handle);
         //?}
         registrar.playToServer(C2SChannelActionPack.TYPE, C2SChannelActionPack.STREAM_CODEC,

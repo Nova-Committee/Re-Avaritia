@@ -101,7 +101,7 @@ public record C2SElytraSpeedUpPacket(boolean customFlying, boolean boosting) imp
                 currentVelocity.z + forward.z * forwardSpeed
         );
         player.resetFallDistance();
-        //? if 26.4 {
+        //? if >=26.3 {
         player.syncVelocity = true;
         //?} else {
         /*player.hurtMarked = true;
@@ -133,7 +133,7 @@ public record C2SElytraSpeedUpPacket(boolean customFlying, boolean boosting) imp
         Vec3 nextVelocity = player.getDeltaMovement().lerp(targetVelocity, 0.35D);
 
         player.setDeltaMovement(nextVelocity);
-        //? if 26.4 {
+        //? if >=26.3 {
         player.syncVelocity = true;
         //?} else {
         /*player.hurtMarked = true;

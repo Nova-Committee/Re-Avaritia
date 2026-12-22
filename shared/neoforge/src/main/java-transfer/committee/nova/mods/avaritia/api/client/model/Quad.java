@@ -19,7 +19,11 @@
 package committee.nova.mods.avaritia.api.client.model;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
+*///?} else {
 import com.mojang.blaze3d.vertex.VertexFormat;
+//?}
 import committee.nova.mods.avaritia.api.client.util.TextureUtils;
 import committee.nova.mods.avaritia.api.utils.math.InterpHelper;
 import committee.nova.mods.avaritia.api.utils.math.MathUtils;
@@ -301,12 +305,12 @@ public class Quad implements IVertexProducer, IVertexConsumer {
                 quadSprite,
                 ChunkSectionLayer.TRANSLUCENT,
                 RenderTypes.itemTranslucent(quadSprite.atlasLocation()),
-                //? if 26.4 {
+                //? if >=26.3 {
                 RenderTypes.itemTranslucentGlint(quadSprite.atlasLocation()),
                 RenderTypes.itemTranslucentGlintSpecial(quadSprite.atlasLocation()),
                 //?}
                 tintIndex,
-                //? if 26.4 {
+                //? if >=26.3 {
                 diffuseLighting ? null : Direction.UP,
                 0,
                 true

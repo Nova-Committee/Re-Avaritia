@@ -1,0 +1,252 @@
+// NeoForge 26.3 and 26.4 use the same build, but different version catalogs.
+def neoLibs = extensions.getByName(project.ext.avaritiaCatalog)
+group = mod_group_id
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("**/*.bbmodel")
+    // Patterns are relative to each resource root, including generated resources.
+    exclude(".cache/**")
+}
+
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+sourceSets {
+    gameTest
+}
+
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestCompileOnly.extendsFrom compileOnly
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+}
+repositories {
+    mavenCentral()
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Aliyun Maven Central"
+                url = uri("https://maven.aliyun.com/repository/central")
+            }
+        }
+        filter {
+            includeGroup "org.junit"
+            includeGroup "org.junit.jupiter"
+            includeGroup "org.junit.platform"
+            includeGroup "org.opentest4j"
+        }
+    }
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Jared's maven"
+                url = "https://maven.blamejared.com/"
+            }
+        }
+        filter {
+            includeGroup "mezz.jei"
+            includeGroup "net.mezzdev.config"
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth Maven"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Illusive Soulworks maven"
+                url = "https://maven.theillusivec4.top/"
+            }
+        }
+        filter {
+            includeGroup "top.theillusivec4.curios"
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Curse Maven"
+                url = "https://www.cursemaven.com"
+            }
+        }
+        filter {
+            includeGroup "curse.maven"
+        }
+    }
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo sourceSets.gameTest
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        "${mod_id}_gametest" {
+            sourceSet(sourceSets.gameTest)
+        }
+    }
+
+    runs {
+        client {
+            client()
+            loadedMods = [mods."${mod_id}"]
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            if (providers.gradleProperty('uiInspect').map { it.toBoolean() }.getOrElse(false)) {
+                systemProperty 'avaritia.ui.inspect', 'true'
+                systemProperty 'avaritia.ui.inspectOutput', layout.buildDirectory.dir('ui-inspection').get().asFile.absolutePath
+                gameDirectory = layout.buildDirectory.dir('ui-preview').get().asFile
+            }
+        }
+
+        server {
+            server()
+            loadedMods = [mods."${mod_id}"]
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = layout.buildDirectory.dir('gametest').get().asFile
+            sourceSet = sourceSets.gameTest
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_gametest"]
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        serverData {
+            serverData()
+            loadedMods = [mods."${mod_id}"]
+            // Server-only generation must not prune client assets from the full pack.
+            gameDirectory.set(layout.buildDirectory.dir('run-server-data'))
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', layout.buildDirectory.dir('server-data').get().asFile.absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath,
+                    '--existing', file('../../shared/common/src/main/resources').absolutePath,
+                    '--existing', file('../../shared/neoforge/src/main/resources-pipeline').absolutePath
+        }
+
+        clientData {
+            clientData()
+            loadedMods = [mods."${mod_id}"]
+            gameDirectory.set(layout.projectDirectory.dir('run-data'))
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath,
+                    '--existing', file('../../shared/common/src/main/resources').absolutePath,
+                    '--existing', file('../../shared/neoforge/src/main/resources-pipeline').absolutePath
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+}
+
+dependencies {
+    // MixinExtras — needed by RecipeManagerMixin @Local
+    implementation neoLibs.mixinextras
+
+    // JEI (compile only, not bundled)
+    compileOnly neoLibs.jei.api
+    runtimeOnly neoLibs.jei.runtime
+
+    // Jade
+    implementation neoLibs.jade
+
+    // Curios is optional. The base runtime must also work without its slots.
+    compileOnly neoLibs.curios.neoforge
+
+    // KubeJS integration (compile only, optional at runtime)
+    compileOnly neoLibs.kubejs.neoforge
+    compileOnly neoLibs.rhino
+
+    // Equivox API: optional integration, never bundled or added to runtime.
+    compileOnly("curse.maven:equivox-1597601:9035761") { transitive = false }
+
+    // Lombok
+    compileOnly neoLibs.lombok
+    annotationProcessor neoLibs.lombok
+
+    // JUnit (test)
+    gameTestImplementation sourceSets.main.output
+
+    testImplementation platform(neoLibs.junit.bom)
+    testImplementation neoLibs.junit.api
+    testRuntimeOnly neoLibs.junit.engine
+    testRuntimeOnly neoLibs.junit.platform.launcher
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            issue_tracker          : issue_tracker,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            version = "${project.minecraft_version}-${project.version}-${project.maven_version_suffix}"
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-Xlint:-removal')
+}
+
+jar {
+    from('../../LICENSE')
+}
+
+apply from: '../../gradle/shared-sources.gradle'

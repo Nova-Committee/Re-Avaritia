@@ -1,6 +1,6 @@
 package committee.nova.mods.avaritia.init.registry;
 
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.advancements.predicates.DamageSourcePredicate;
 import net.minecraft.advancements.predicates.entity.EntityFlagsPredicate;
 import net.minecraft.advancements.predicates.entity.EntityPredicate;
@@ -21,7 +21,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.ItemTags;
-//? if 26.4 {
+//? if >=26.3 {
 import net.minecraft.world.damagesource.DamageType;
 //?}
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -53,7 +53,7 @@ public class ModEnchants {
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Enchantment> holdergetter1 = context.lookup(Registries.ENCHANTMENT);
         HolderGetter<Item> holdergetter2 = context.lookup(Registries.ITEM);
-        //? if 26.4 {
+        //? if >=26.3 {
         HolderGetter<DamageType> damageTypes = context.lookup(Registries.DAMAGE_TYPE);
         //?}
         register(
@@ -76,7 +76,7 @@ public class ModEnchants {
                                 DamageImmunity.INSTANCE,
                                 DamageSourceCondition.hasDamageSource(
                                         DamageSourcePredicate.Builder.damageType()
-                                                //? if 26.4 {
+                                                //? if >=26.3 {
                                                 .tag(TagPredicate.is(damageTypes, DamageTypeTags.BURN_FROM_STEPPING))
                                                 .tag(TagPredicate.isNot(damageTypes, DamageTypeTags.BYPASSES_INVULNERABILITY))
                                                 //?} else {
@@ -99,7 +99,7 @@ public class ModEnchants {
                                                         BlockPredicate.unobstructed()
                                                 )
                                         ),
-                                        //? if 26.4 {
+                                        //? if >=26.3 {
                                         BlockStateProvider.holderOf(Blocks.FROSTED_ICE),
                                         //?} else {
                                         /*BlockStateProvider.simple(Blocks.FROSTED_ICE),
