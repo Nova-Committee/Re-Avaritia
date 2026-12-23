@@ -1,179 +1,117 @@
-name: Build and test
-
+name: Version cleanup 22834
+run-name: "22834 ${{ inputs.mode }}"
 on:
-  pull_request:
-  push:
-    branches: [main, 'pilot/stonecutter']
-    tags: ['v[0-9]*']
   workflow_dispatch:
-
-permissions:
-  contents: read
-
+    inputs:
+      mode:
+        description: Check or withdraw the nine previous wheel revisions
+        type: choice
+        options: [preview, withdraw]
+        required: true
+        default: preview
+      confirm:
+        description: Manifest confirmation
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: retire-revisions-22834
+  cancel-in-progress: false
 jobs:
-  targets:
+  revisions:
+    if: >-
+      github.repository == 'Nova-Committee/Re-Avaritia' && github.ref == 'refs/heads/ops/retire-revisions-22834' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == '1' &&
+      ((inputs.mode == 'preview' && inputs.confirm == 'PREVIEW') ||
+      (inputs.mode == 'withdraw' && inputs.confirm == 'WITHDRAW-22834-ec6ec8a7963a68ab'))
     runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.matrix.outputs.value }}
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Read build targets
-        id: matrix
-        run: echo "value=$(./scripts/build-targets.sh --matrix)" >> "$GITHUB_OUTPUT"
-
-  build:
-    name: ${{ matrix.target }}
-    needs: targets
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Set up Java 21 for NeoForm Runtime
-        if: matrix.target == 'forge-1.20.1'
-        id: neoform
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Set up compiler JDK
-        if: matrix.toolchain_jdk != 25
-        id: toolchain
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.toolchain_jdk }}
-      - name: Set up Gradle JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Build and test
+      - name: Confirm nine exact version identities
         env:
-          BUILD_TARGET: ${{ matrix.target }}
-          TOOLCHAIN_JDK: ${{ matrix.toolchain_jdk }}
-          TOOLCHAIN_HOME: ${{ steps.toolchain.outputs.path }}
-          AVARITIA_JAVA21_HOME: ${{ steps.neoform.outputs.path }}
+          MODE: ${{ inputs.mode }}
+          RELEASE_AUTH: ${{ inputs.mode == 'withdraw' && secrets.MODRINTH_TOKEN || '' }}
+        shell: python
         run: |
-          if [[ -n "$TOOLCHAIN_HOME" ]]; then
-            export "AVARITIA_JAVA${TOOLCHAIN_JDK}_HOME=$TOOLCHAIN_HOME"
-          fi
-          ./gradlew -Ptarget="$BUILD_TARGET" build --no-daemon --max-workers=2
-      - name: Archive JARs
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}-jars
-          path: targets/${{ matrix.target }}/build/libs/Re-Avaritia-${{ matrix.target }}-*.jar
-          if-no-files-found: error
-          overwrite: true
-      - name: Archive test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}-tests
-          path: targets/${{ matrix.target }}/build/test-results/test/TEST-*.xml
-          overwrite: true
+          import hashlib, json, os, time, urllib.request, urllib.error
 
-  prepare-release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.stage.outputs.version }}
-      targets: ${{ steps.stage.outputs.targets }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: '*-jars'
-          path: release-input
-      - name: Verify and stage the main JARs
-        id: stage
-        run: python scripts/prepare-release.py "$GITHUB_REF_NAME" release-input release-assets >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-assets
-          path: release-assets/
-          if-no-files-found: error
-          overwrite: true
+          def check(ok, why):
+              if not ok:
+                  raise SystemExit(why)
 
-  github-release:
-    needs: prepare-release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: github-release-${{ github.ref }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-assets
-          path: release-assets
-      - name: Publish the unified GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: bash scripts/publish-github-release.sh "$GITHUB_REF_NAME" release-assets
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
 
-  publish-platforms:
-    name: ${{ matrix.platform }} / ${{ matrix.target.target }}
-    needs: prepare-release
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [curseforge, modrinth]
-        target: ${{ fromJSON(needs.prepare-release.outputs.targets) }}
-    env:
-      MC_VERSION: ${{ matrix.target.game_version }}
-      MOD_LOADER: ${{ matrix.target.loader }}
-      RELEASE_PLATFORM: ${{ matrix.platform }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.target.target }}-jars
-          path: release-input
-      - name: Verify the selected JAR
-        env:
-          JAR_NAME: ${{ matrix.target.filename }}
-          JAR_SHA256: ${{ matrix.target.sha256 }}
-        run: printf '%s  release-input/%s\n' "$JAR_SHA256" "$JAR_NAME" | sha256sum --check --strict
-      - name: Verify the platform credential and version catalog
-        env:
-          MODRINTH_TOKEN: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
-          CURSEFORGE_TOKEN: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
-        run: bash scripts/check-release-platform.sh "$RELEASE_PLATFORM" "$MC_VERSION" "$MOD_LOADER"
-      - name: Publish one loader and Minecraft version
-        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
-        with:
-          modrinth-id: QeB3NRC5
-          modrinth-token: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
-          curseforge-id: '623969'
-          curseforge-token: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
-          files: release-input/${{ matrix.target.filename }}
-          name: Re:Avaritia ${{ needs.prepare-release.outputs.version }} (${{ matrix.target.target }})
-          version: ${{ needs.prepare-release.outputs.version }}+${{ matrix.target.target }}
-          version-type: release
-          loaders: ${{ matrix.target.loader }}
-          game-versions: ${{ matrix.target.game_version }}
-          game-version-filter: none
-          changelog: Release notes at https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
-          retry-attempts: 1
-          fail-mode: fail
+          opener = urllib.request.build_opener(NoRedirect())
+          project = 're-avaritia'
+          api = 'https://api.modrinth.com/v2/'
+          key = os.environ.pop('RELEASE_AUTH', '')
+          mode = os.environ['MODE']
+          check(mode in ('preview', 'withdraw') and bool(key) == (mode == 'withdraw'), 'authorization mode mismatch')
+          check(os.environ['GITHUB_REPOSITORY'] == 'Nova-Committee/Re-Avaritia', 'unexpected repository')
+          check(os.environ['GITHUB_REF'] == 'refs/heads/ops/retire-revisions-22834', 'unexpected ref')
+          check(os.environ['GITHUB_RUN_ATTEMPT'] == '1' and os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch', 'unexpected event')
+          check(time.time() < 1798038000, 'authorization window closed')
+          pins = {
+              "5wqozwtb": "5c197f22ac89ae3dd18ee1822e6d492d26dcb58e4484d45eea2855de8069db40",
+              "ZylM2onS": "2ea7bfde261e9c9cd183c64a229c1ff0d4a18f27fecbcafef74578c2169812d7",
+              "pHEY7xKd": "c552eb91778078fd6271363a95e7ead1b75c0841140810d069c8473ad4c1abf2",
+              "bBHhynxR": "c9099f479e8d2f276db3fee2e2e5e7c4c811a3f92372ad0e8a8142da332d7694",
+              "catTYUId": "6cdc9fb48eeab3cf03ddfd58c5e427699e15deaa8c5b427d27535c86f16715d6",
+              "TLj0IgoA": "5daf01382080d871571ec88cb78f75b9dd98f450c61c5810a9b55bfb542aedd6",
+              "iSsz6zgf": "b6cf50900ed7677b73ad16adc6bb8738c6c9fae195149bc4e2074279aa0b3eb6",
+              "nwGHvzCL": "adec6223a992d52805767681395b4f7d68d1ff14c65c8ed2ff00c9075a88cc46",
+              "nhJ6XTM0": "e2c46744a98589e391dd5881cd9f97841bd11dedd2bce519c357d3331796c9b6"
+          }
+          check(len(pins) == 9 and len(set(pins.values())) == 9, 'invalid manifest')
+
+          def call(path, method='GET'):
+              headers = {'User-Agent': 'Nova-Committee/Re-Avaritia 1.4.6.r2', 'Cache-Control': 'no-cache'}
+              if method == 'DELETE':
+                  check(mode == 'withdraw' and path in {'version/' + i for i in pins}, 'target outside manifest')
+                  headers['Authorization'] = key
+              else:
+                  check(method == 'GET', 'unexpected method')
+                  path += '?_=' + str(time.time_ns())
+              req = urllib.request.Request(api + path, headers=headers, method=method)
+              try:
+                  with opener.open(req, timeout=20) as r:
+                      return r.status, json.load(r) if method == 'GET' else None
+              except urllib.error.HTTPError as exc:
+                  if exc.code == 401:
+                      try:
+                          reason = json.load(exc).get('description', '').lower()
+                          print('Missing scope:', 'scope' in reason, 'Permission denied:', 'permission' in reason, flush=True)
+                      except ValueError:
+                          print('No JSON details')
+                  return exc.code, None
+
+          def identity(v):
+              f, = v['files']
+              values = [v[k] for k in ('project_id', 'id', 'name', 'version_number', 'version_type', 'changelog', 'status', 'game_versions', 'loaders')]
+              values += [f[k] for k in ('id', 'primary', 'filename', 'size', 'hashes')]
+              return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+          status, listing = call('project/' + project + '/version')
+          check(status == 200, 'catalog unavailable')
+          ids = {v['id']: v for v in listing}
+          check(len(ids) == len(listing) and set(pins) <= ids.keys(), 'unexpected catalog')
+          for i, expected in pins.items():
+              status, obj = call('version/' + i)
+              check(status == 200 and identity(obj) == identity(ids[i]) == expected, 'revision metadata mismatch')
+              check(obj['id'] == i and obj['name'].endswith(' · 轮盘优化 r2') and obj['version_number'].startswith('1.4.6+') and obj['version_number'].endswith('.r2'), 'not the specified edition')
+              print('Checked', i, obj['files'][0]['filename'], flush=True)
+          if mode == 'withdraw':
+              for i, expected in pins.items():
+                  status, obj = call('version/' + i)
+                  check(status == 200 and identity(obj) == expected, 'version changed')
+                  code, _ = call('version/' + i, 'DELETE')
+                  print('Withdraw', i, code, flush=True)
+                  check(code == 204, 'stop after non-204')
+                  code, _ = call('version/' + i)
+                  print('Read', i, code, flush=True)
+                  check(code == 404, 'confirm catalog before any further operation')
+              code, after = call('project/' + project + '/version')
+              check(code == 200 and {v['id'] for v in after} == set(ids) - set(pins), 'unexpected final catalog')
+              print('Retained', len(after), flush=True)
