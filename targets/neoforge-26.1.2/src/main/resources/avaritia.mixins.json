@@ -23,6 +23,7 @@
   "client": [
     "client.ModeWheelKeyboardMixin",
     "client.ModeWheelFocusMixin",
+    "client.ModeWheelTextureMixin",
     "client.ModeWheelSwapMixin",
     "client.ModeWheelUseMixin",
     "client.InfinityChestClickSnapshotMixin",
