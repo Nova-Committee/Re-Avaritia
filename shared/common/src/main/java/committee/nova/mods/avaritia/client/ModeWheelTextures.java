@@ -57,6 +57,7 @@ public final class ModeWheelTextures {
                 // These managers pass the worker result straight to apply, with no discard hook
                 // for an abandoned reload. Only keep the most recent unclaimed native image.
                 private final ModeWheelPending<TextureContents> pending = new ModeWheelPending<>(TextureContents::close);
+                private boolean uploading;
 
                 @Override
                 public TextureContents loadContents(ResourceManager resources) {
@@ -64,16 +65,22 @@ public final class ModeWheelTextures {
                 }
 
                 @Override
-                public void apply(TextureContents contents) {
+                public synchronized void apply(TextureContents contents) {
                     if (!pending.claim(contents)) return;
                     long start = System.nanoTime();
-                    super.apply(contents);
+                    uploading = true;
+                    try {
+                        super.apply(contents);
+                    } finally {
+                        uploading = false;
+                    }
                     uploaded(count, start);
                 }
 
                 @Override
-                public void close() {
-                    pending.discard();
+                public synchronized void close() {
+                    // Vanilla doLoad calls close() to replace only the previous GPU texture.
+                    if (!uploading) pending.discard();
                     super.close();
                 }
             });

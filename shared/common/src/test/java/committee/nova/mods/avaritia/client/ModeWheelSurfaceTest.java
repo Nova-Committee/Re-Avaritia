@@ -118,6 +118,21 @@ class ModeWheelSurfaceTest {
     }
 
     @Test
+    void workerQueuedBeforeCloseCannotReopenTheTexture() throws Exception {
+        var released = new ArrayList<String>();
+        var pending = new ModeWheelPending<String>(released::add);
+        var queued = new java.util.concurrent.FutureTask<>(() -> pending.prepare(() -> "queued"));
+        pending.prepare(() -> "ready");
+        pending.discard();
+        queued.run();
+        assertEquals(java.util.List.of("ready", "queued"), released);
+        assertFalse(pending.claim(queued.get()));
+        assertFalse(pending.claim("ready"));
+        pending.discard();
+        assertEquals(2, released.size());
+    }
+
+    @Test
     void everyReachablePageHasAnAtlas() {
         var counts = new HashSet<Integer>();
         for (var item : ModeWheelCatalog.items().values()) {

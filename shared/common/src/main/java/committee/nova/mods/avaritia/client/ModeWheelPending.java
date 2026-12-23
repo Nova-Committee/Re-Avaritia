@@ -7,15 +7,16 @@ import java.util.function.Supplier;
 final class ModeWheelPending<T> {
     private final Consumer<T> release;
     private long generation;
+    private boolean closed;
     private T ready;
 
     ModeWheelPending(Consumer<T> release) { this.release = release; }
 
     T prepare(Supplier<T> worker) {
-        long ticket = discard();
+        long ticket = advance();
         T result = worker.get();
         synchronized (this) {
-            if (ticket == generation) ready = result;
+            if (!closed && ticket == generation) ready = result;
             else release.accept(result);
         }
         return result;
@@ -27,7 +28,12 @@ final class ModeWheelPending<T> {
         return true;
     }
 
-    synchronized long discard() {
+    synchronized void discard() {
+        closed = true;
+        advance();
+    }
+
+    private synchronized long advance() {
         if (ready != null) {
             release.accept(ready);
             ready = null;
