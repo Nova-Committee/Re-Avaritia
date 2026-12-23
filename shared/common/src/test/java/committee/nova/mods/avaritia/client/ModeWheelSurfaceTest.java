@@ -1,5 +1,6 @@
 package committee.nova.mods.avaritia.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import committee.nova.mods.avaritia.common.mode.ModeWheelCatalog;
 import committee.nova.mods.avaritia.common.mode.ModeWheelMath;
 import org.junit.jupiter.api.Test;
@@ -7,7 +8,12 @@ import org.junit.jupiter.api.Test;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -18,18 +24,112 @@ class ModeWheelSurfaceTest {
     private static final int[] COUNTS = {2, 3, 4, 6};
     private static final long MS = 1_000_000L;
 
-    private static BufferedImage atlas(int count) throws IOException {
-        String file = "/assets/avaritia/textures/gui/mode_wheel_" + count + ".png";
-        try (var stream = ModeWheelSurfaceTest.class.getResourceAsStream(file);
-             var metadata = ModeWheelSurfaceTest.class.getResourceAsStream(file + ".mcmeta")) {
-            assertNotNull(stream, file);
-            assertNotNull(metadata, file);
-            assertTrue(new String(metadata.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("\"blur\": true"));
-            var texture = ImageIO.read(stream);
+    @org.junit.jupiter.api.io.TempDir static Path output;
+    private static final Map<Integer, BufferedImage> IMAGES = new HashMap<>();
+    private static final String PREFIX = "/assets/avaritia/textures/gui/mode_wheel_";
+
+    private static NativeImage layer(String name) throws IOException {
+        try (var stream = ModeWheelSurfaceTest.class.getResourceAsStream(PREFIX + name + ".png")) {
+            assertNotNull(stream, name);
+            return NativeImage.read(stream);
+        }
+    }
+
+    private static synchronized BufferedImage atlas(int count) throws IOException {
+        if (IMAGES.containsKey(count)) return IMAGES.get(count);
+        try (var disk = layer(String.valueOf(count)); var arc = layer(count + "_arc");
+             var metadata = ModeWheelSurfaceTest.class.getResourceAsStream(PREFIX + count + ".png.mcmeta");
+             var pixels = ModeWheelTextures.assemble(count, disk, arc, true)) {
+            assertNotNull(metadata);
+            String filter = new String(metadata.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(filter.contains("\"blur\": true") && filter.contains("\"clamp\": true"));
+            var file = output.resolve(count + ".png");
+            pixels.writeToFile(file);
+            var texture = ImageIO.read(file.toFile());
             assertEquals(WIDTH, texture.getWidth());
             assertEquals(HEIGHT, texture.getHeight());
+            IMAGES.put(count, texture);
             return texture;
         }
+    }
+
+    @Test
+    void runtimeSheetsMatchPublished146RgbaIncludingTransparentPixels() throws Exception {
+        var expected = Map.of(
+                2, "38152442770c895cca807e48bbf4d5e55dbcf8bfe69069f74533439d4aad5dd0",
+                3, "251c7973215f78e0f5bcfa06421d7b9eba4435932341d3e3156baab0fe04969c",
+                4, "59a2e9e86c78eb4381dcb62a7cceaab6476a411056048201eae9456124411efa",
+                6, "c842582697ba154e89cd97a5e77fcf177288ef5ba9e90be8ac213ac5a1cb1e14");
+        for (int count : COUNTS) {
+            var image = atlas(count);
+            var digest = MessageDigest.getInstance("SHA-256");
+            byte[] row = new byte[WIDTH * 4];
+            for (int y = 0; y < HEIGHT; y++) {
+                for (int x = 0; x < WIDTH; x++) {
+                    int argb = image.getRGB(x, y);
+                    row[x * 4] = (byte) (argb >> 16);
+                    row[x * 4 + 1] = (byte) (argb >> 8);
+                    row[x * 4 + 2] = (byte) argb;
+                    row[x * 4 + 3] = (byte) (argb >>> 24);
+                }
+                digest.update(row);
+            }
+            assertEquals(expected.get(count), HexFormat.of().formatHex(digest.digest()), "wheel " + count);
+        }
+    }
+
+    @Test
+    void fallbackKeepsDiskAndArcAndOmitsEveryRaisedFrame() throws IOException {
+        for (int count : COUNTS) {
+            try (var disk = layer(String.valueOf(count)); var arc = layer(count + "_arc");
+                 var flat = ModeWheelTextures.assemble(count, disk, arc, false)) {
+                assertThrows(IOException.class, () -> ModeWheelTextures.assemble(count, arc, disk, true));
+                var file = output.resolve("flat-" + count + ".png");
+                flat.writeToFile(file);
+                var image = ImageIO.read(file.toFile());
+                var full = atlas(count);
+                for (int y = 0; y < HEIGHT; y++) for (int x = 0; x < WIDTH; x++) {
+                    int cell = y / (2 * HALF) * 8 + x / HALF;
+                    assertEquals(cell < 2 || cell == ARC ? full.getRGB(x, y) : 0, image.getRGB(x, y));
+                }
+            }
+        }
+    }
+
+    @Test
+    void supersededOrClosedReloadCannotPublishOrReleaseAnImageTwice() {
+        var released = new ArrayList<String>();
+        var pending = new ModeWheelPending<String>(released::add);
+        var stale = pending.prepare(() -> {
+            pending.prepare(() -> "new");
+            return "old";
+        });
+        assertFalse(pending.claim(stale));
+        assertTrue(pending.claim("new"));
+        assertFalse(pending.claim("new"));
+        pending.prepare(() -> "abandoned");
+        var late = pending.prepare(() -> {
+            pending.discard();
+            return "late";
+        });
+        assertFalse(pending.claim(late));
+        pending.discard();
+        assertEquals(java.util.List.of("old", "abandoned", "late"), released);
+    }
+
+    @Test
+    void workerQueuedBeforeCloseCannotReopenTheTexture() throws Exception {
+        var released = new ArrayList<String>();
+        var pending = new ModeWheelPending<String>(released::add);
+        var queued = new java.util.concurrent.FutureTask<>(() -> pending.prepare(() -> "queued"));
+        pending.prepare(() -> "ready");
+        pending.discard();
+        queued.run();
+        assertEquals(java.util.List.of("ready", "queued"), released);
+        assertFalse(pending.claim(queued.get()));
+        assertFalse(pending.claim("ready"));
+        pending.discard();
+        assertEquals(2, released.size());
     }
 
     @Test

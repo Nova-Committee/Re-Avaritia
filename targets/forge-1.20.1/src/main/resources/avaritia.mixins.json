@@ -27,6 +27,7 @@
   "client": [
     "ModeWheelKeyboardMixin",
     "ModeWheelFocusMixin",
+    "ModeWheelTextureMixin",
     "ModeWheelSwapMixin",
     "ModeWheelUseMixin",
     "InfinityChestClickSnapshotMixin",
