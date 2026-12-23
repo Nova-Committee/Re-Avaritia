@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file，ChangeLog 
 
 ## v1.4.6
 
+**本次为 1.4.6 同版本重发（r2），每个安装包比首发版小约 1.27 MB。** 模式轮盘保留原分辨率的底盘和选中弧线，客户端在加载或重载资源时异步生成并缓存悬停动画。轮盘外观和操作方式保持不变。已安装首发版的玩家请用对应的 r2 文件替换旧包，两个文件不要同时保留。
+
 本次新增 Minecraft **26.4 的 Fabric 和 NeoForge 版**，同时保留 **26.3 的 Fabric 和 NeoForge 版**。请按游戏版本和加载器选用一个安装包。
 
 | 加载器 | Minecraft 版本 |
