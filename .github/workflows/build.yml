@@ -34,7 +34,7 @@ jobs:
   select:
     if: >-
       github.repository == 'Nova-Committee/Re-Avaritia' && github.event_name == 'workflow_dispatch' &&
-      github.ref == 'refs/heads/ops/publish-22849' && github.run_attempt == '1'
+      github.ref == 'refs/heads/ops/publish-22849-rest' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -43,10 +43,14 @@ jobs:
       - id: pick
         env:
           BATCH: ${{ inputs.target }}
+          DESTINATION: ${{ inputs.platform }}
           ALL_TARGETS: '["fabric-1.20.1","fabric-26.3","fabric-26.4","forge-1.20.1","neoforge-1.21.1","neoforge-1.21.11","neoforge-26.1.2","neoforge-26.3","neoforge-26.4"]'
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$DESTINATION" == curseforge ]]; then
+            ALL_TARGETS=$(jq -c 'map(select(. != "neoforge-1.21.11"))' <<< "$ALL_TARGETS")
+          fi
           jq -cer --arg batch "$BATCH" '
             if $batch == "all" then . elif index($batch) != null then [$batch] else error("invalid target") end
           ' <<< "$ALL_TARGETS" | sed 's/^/targets=/' >> "$GITHUB_OUTPUT"
@@ -56,6 +60,7 @@ jobs:
     name: '${{ inputs.platform }} / ${{ matrix.target }}'
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         target: ${{ fromJSON(needs.select.outputs.targets) }}
     runs-on: ubuntu-latest
@@ -86,7 +91,7 @@ jobs:
           import urllib.request
 
           REPO = 'Nova-Committee/Re-Avaritia'
-          BRANCH = 'ops/publish-22849'
+          BRANCH = 'ops/publish-22849-rest'
           REF = 'refs/heads/' + BRANCH
           TAG = '1.4.6.r2'
           SOURCE = '2569d9ce0727aef218873ee9bbc3ae9d8e9f6a46'
@@ -220,7 +225,7 @@ jobs:
           def history(read):
               # Refuse truncated or inconsistent history. The coordinator also checks the durable submission ledger.
               rows = []
-              endpoint = '/actions/workflows/build.yml/runs?event=workflow_dispatch&branch=ops%2Fpublish-22849&per_page=100&page='
+              endpoint = '/actions/workflows/build.yml/runs?event=workflow_dispatch&branch=ops%2Fpublish-22849-rest&per_page=100&page='
               for page in range(1,11):
                   data = read(endpoint + str(page))
                   if page == 1:
@@ -274,6 +279,7 @@ jobs:
                       and env['GITHUB_WORKFLOW_REF']==REPO+'/.github/workflows/build.yml@'+REF,'wrong context or rerun')
               mode,pl,batch,t=env['MODE'],env['PLATFORM'],env['BATCH'],env['TARGET']
               require(mode in ('preview','publish') and pl in PLATFORMS and t in TARGETS and batch in ('all',t),'bad selection')
+              require((pl,t) != ('curseforge','neoforge-1.21.11'), 'already submitted as 10551601')
               return mode,pl,batch,t
 
 
@@ -307,7 +313,15 @@ jobs:
               release=api('/releases/tags/'+TAG)
               data=verify_assets(release,lambda n,s:read_url(download_url(n),s),t)
               require(api('/git/ref/heads/'+BRANCH)['object']['sha']==env['GITHUB_SHA'],'operations branch moved')
-              check_dispatch(env,history(api),int(dt.datetime.now(dt.timezone.utc).timestamp()))
+              import time
+              for attempt in range(12):
+                  runs = history(api)
+                  current = next((r for r in runs if r['id']==int(env['GITHUB_RUN_ID'])), None)
+                  if current and current['status']=='in_progress' and current['display_title']==title(mode,pl,batch):
+                      break
+                  print('Awaiting current run metadata', attempt, current['status'] if current else 'missing')
+                  time.sleep(3)
+              check_dispatch(env,runs,int(dt.datetime.now(dt.timezone.utc).timestamp()))
               jar=filename(t);pin=PINS[t]
               out=Path('payload');out.mkdir()
               with (out/jar).open('xb') as f:f.write(data)
