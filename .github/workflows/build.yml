@@ -1,179 +1,505 @@
 name: Build and test
-
-on:
-  pull_request:
-  push:
-    branches: [main, 'pilot/stonecutter']
-    tags: ['v[0-9]*']
+run-name: '1.4.6.r2 ${{ inputs.mode }} ${{ inputs.platform }} ${{ inputs.target }}'
+'on':
   workflow_dispatch:
-
+    inputs:
+      mode:
+        description: Preview first, then publish once
+        type: choice
+        options: [preview, publish]
+        default: preview
+        required: true
+      platform:
+        description: One destination
+        type: choice
+        options: [modrinth, curseforge]
+        required: true
+      target:
+        description: All nine targets or exactly one
+        type: choice
+        options: ["all", "fabric-1.20.1", "fabric-26.3", "fabric-26.4", "forge-1.20.1", "neoforge-1.21.1", "neoforge-1.21.11", "neoforge-26.1.2", "neoforge-26.3", "neoforge-26.4"]
+        required: true
+      confirm:
+        description: PREVIEW or exact publish confirmation after receipt review
+        type: string
+        default: PREVIEW
+        required: true
 permissions:
   contents: read
-
+  actions: read
+concurrency:
+  group: publish-22849-${{ inputs.platform }}
+  cancel-in-progress: false
 jobs:
-  targets:
+  select:
+    if: >-
+      github.repository == 'Nova-Committee/Re-Avaritia' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/ops/publish-22849' && github.run_attempt == '1'
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     outputs:
-      matrix: ${{ steps.matrix.outputs.value }}
+      targets: ${{ steps.pick.outputs.targets }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Read build targets
-        id: matrix
-        run: echo "value=$(./scripts/build-targets.sh --matrix)" >> "$GITHUB_OUTPUT"
-
-  build:
-    name: ${{ matrix.target }}
-    needs: targets
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Set up Java 21 for NeoForm Runtime
-        if: matrix.target == 'forge-1.20.1'
-        id: neoform
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Set up compiler JDK
-        if: matrix.toolchain_jdk != 25
-        id: toolchain
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.toolchain_jdk }}
-      - name: Set up Gradle JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Build and test
+      - id: pick
         env:
-          BUILD_TARGET: ${{ matrix.target }}
-          TOOLCHAIN_JDK: ${{ matrix.toolchain_jdk }}
-          TOOLCHAIN_HOME: ${{ steps.toolchain.outputs.path }}
-          AVARITIA_JAVA21_HOME: ${{ steps.neoform.outputs.path }}
+          BATCH: ${{ inputs.target }}
+          ALL_TARGETS: '["fabric-1.20.1","fabric-26.3","fabric-26.4","forge-1.20.1","neoforge-1.21.1","neoforge-1.21.11","neoforge-26.1.2","neoforge-26.3","neoforge-26.4"]'
+        shell: bash
         run: |
-          if [[ -n "$TOOLCHAIN_HOME" ]]; then
-            export "AVARITIA_JAVA${TOOLCHAIN_JDK}_HOME=$TOOLCHAIN_HOME"
-          fi
-          ./gradlew -Ptarget="$BUILD_TARGET" build --no-daemon --max-workers=2
-      - name: Archive JARs
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}-jars
-          path: targets/${{ matrix.target }}/build/libs/Re-Avaritia-${{ matrix.target }}-*.jar
-          if-no-files-found: error
-          overwrite: true
-      - name: Archive test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}-tests
-          path: targets/${{ matrix.target }}/build/test-results/test/TEST-*.xml
-          overwrite: true
-
-  prepare-release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.stage.outputs.version }}
-      targets: ${{ steps.stage.outputs.targets }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: '*-jars'
-          path: release-input
-      - name: Verify and stage the main JARs
-        id: stage
-        run: python scripts/prepare-release.py "$GITHUB_REF_NAME" release-input release-assets >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-assets
-          path: release-assets/
-          if-no-files-found: error
-          overwrite: true
-
-  github-release:
-    needs: prepare-release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: github-release-${{ github.ref }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-assets
-          path: release-assets
-      - name: Publish the unified GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: bash scripts/publish-github-release.sh "$GITHUB_REF_NAME" release-assets
-
-  publish-platforms:
-    name: ${{ matrix.platform }} / ${{ matrix.target.target }}
-    needs: prepare-release
-    runs-on: ubuntu-latest
+          set -euo pipefail
+          jq -cer --arg batch "$BATCH" '
+            if $batch == "all" then . elif index($batch) != null then [$batch] else error("invalid target") end
+          ' <<< "$ALL_TARGETS" | sed 's/^/targets=/' >> "$GITHUB_OUTPUT"
+  one:
+    needs: select
+    if: github.run_attempt == '1'
+    name: '${{ inputs.platform }} / ${{ matrix.target }}'
     strategy:
       fail-fast: false
       matrix:
-        platform: [curseforge, modrinth]
-        target: ${{ fromJSON(needs.prepare-release.outputs.targets) }}
-    env:
-      MC_VERSION: ${{ matrix.target.game_version }}
-      MOD_LOADER: ${{ matrix.target.loader }}
-      RELEASE_PLATFORM: ${{ matrix.platform }}
+        target: ${{ fromJSON(needs.select.outputs.targets) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.target.target }}-jars
-          path: release-input
-      - name: Verify the selected JAR
+      - name: Verify release, tag, pinned bytes and dispatch history
+        id: gate
+        shell: bash
         env:
-          JAR_NAME: ${{ matrix.target.filename }}
-          JAR_SHA256: ${{ matrix.target.sha256 }}
-        run: printf '%s  release-input/%s\n' "$JAR_SHA256" "$JAR_NAME" | sha256sum --check --strict
-      - name: Verify the platform credential and version catalog
+          READ_ONLY: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          PLATFORM: ${{ inputs.platform }}
+          BATCH: ${{ inputs.target }}
+          TARGET: ${{ matrix.target }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          """Shared by the offline inspector and the generated read-only Actions step."""
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          REPO = 'Nova-Committee/Re-Avaritia'
+          BRANCH = 'ops/publish-22849'
+          REF = 'refs/heads/' + BRANCH
+          TAG = '1.4.6.r2'
+          SOURCE = '2569d9ce0727aef218873ee9bbc3ae9d8e9f6a46'
+          SUM_SIZE = 947
+          PINS = {
+            "fabric-1.20.1": {
+              "loader": "fabric",
+              "game": "1.20.1",
+              "bytes": 4294963,
+              "sha256": "6c377e8b33651aa3b71f32617f01679dba2e685d6c982392e0189420c8159b5f"
+            },
+            "fabric-26.3": {
+              "loader": "fabric",
+              "game": "26.3",
+              "bytes": 4485557,
+              "sha256": "9847b07c43d01b658e4cee14cf2808cb638c8574532e3ff567030efca203c41c"
+            },
+            "fabric-26.4": {
+              "loader": "fabric",
+              "game": "26.4",
+              "bytes": 4495154,
+              "sha256": "4d410f1fe42e9163f074f59b4050adc773643adcc286567755fe3aa9bc62ef5a"
+            },
+            "forge-1.20.1": {
+              "loader": "forge",
+              "game": "1.20.1",
+              "bytes": 4976164,
+              "sha256": "a5b0e1f9061a4ba158489bc55171e426bd0d4603f87beeb82f7e91f1ad4e6741"
+            },
+            "neoforge-1.21.1": {
+              "loader": "neoforge",
+              "game": "1.21.1",
+              "bytes": 4367036,
+              "sha256": "80e4ea53c5e913d877e0d34ab78f3d97374c7db8a9bc2a9e3125122b8c1c3543"
+            },
+            "neoforge-1.21.11": {
+              "loader": "neoforge",
+              "game": "1.21.11",
+              "bytes": 4579634,
+              "sha256": "f621d087d329a56f9f022793b92fda90191b8a7a322e57131c770129cea34d9c"
+            },
+            "neoforge-26.1.2": {
+              "loader": "neoforge",
+              "game": "26.1.2",
+              "bytes": 4644535,
+              "sha256": "384bb0cb8f4c441018f3588fe97814207162fc75e8771366d9d729475a116636"
+            },
+            "neoforge-26.3": {
+              "loader": "neoforge",
+              "game": "26.3",
+              "bytes": 4626578,
+              "sha256": "24368169e96f3c2ac30933db27462df81d1e076ac379482ddb397cdc5bb66f60"
+            },
+            "neoforge-26.4": {
+              "loader": "neoforge",
+              "game": "26.4",
+              "bytes": 4638396,
+              "sha256": "35d32832df314cd0ae7ea2359b02fb5de864c6c855fdcab179d8a3bc081e4e68"
+            }
+          }
+          PAGE = 'https://github.com/' + REPO + '/releases/tag/' + TAG
+          API = 'https://api.github.com/repos/' + REPO
+          WORKFLOW = 433370530
+          SUMS = 'SHA256SUMS.txt'
+          TARGETS = ('fabric-1.20.1','fabric-26.3','fabric-26.4','forge-1.20.1',
+                     'neoforge-1.21.1','neoforge-1.21.11','neoforge-26.1.2','neoforge-26.3','neoforge-26.4')
+          PLATFORMS = ('modrinth','curseforge')
+
+
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+
+
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+
+
+          def filename(target):
+              require(target in TARGETS, 'unknown target')
+              return 'Re-Avaritia-' + target + '-1.4.6.r2.jar'
+
+
+          def manifest(data):
+              entries = {}
+              for line in data.decode('ascii').splitlines(keepends=True):
+                  require(re.fullmatch(r'[0-9a-f]{64}  [a-zA-Z0-9.-]+\n', line), 'bad checksum line')
+                  name = line[66:-1]
+                  require(name not in entries, 'duplicate filename')
+                  entries[name] = line[:64]
+              require(set(entries) == set(map(filename,TARGETS)) and len(set(entries.values())) == 9,
+                      'expected nine distinct main JARs')
+              return entries
+
+
+          def download_url(name):
+              require(name in [SUMS, *map(filename, TARGETS)], 'not a release payload')
+              return 'https://github.com/' + REPO + '/releases/download/' + TAG + '/' + name
+
+
+          class Redirects(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  u = urllib.parse.urlsplit(newurl)
+                  require(req.host == 'github.com' and u.scheme == 'https' and u.netloc in
+                          ('release-assets.githubusercontent.com','objects.githubusercontent.com'), 'unexpected redirect')
+                  return urllib.request.Request(newurl, headers={'User-Agent':'Re-Avaritia-r2'})
+
+
+          def read_url(url, maximum, auth=False):
+              headers = {'User-Agent':'Re-Avaritia-r2', 'Cache-Control':'no-cache'}
+              if auth:
+                  require(url.startswith(API + '/'), 'unexpected API host')
+                  headers['Authorization'] = 'Bearer ' + os.environ['READ_ONLY']
+              try:
+                  with urllib.request.build_opener(Redirects()).open(urllib.request.Request(url,headers=headers), timeout=30) as r:
+                      data = r.read(maximum+1)
+                      require(r.status == 200 and len(data) <= maximum, 'oversized or incomplete response')
+                      return data
+              except (OSError,urllib.error.URLError) as err:
+                  raise ValueError('GET failed: ' + str(getattr(err,'code',type(err).__name__))) from None
+
+
+          def api(path):
+              return json.loads(read_url(API + path, 8_000_000, True))
+
+
+          def title(mode, platform, target):
+              return '1.4.6.r2 ' + mode + ' ' + platform + ' ' + target
+
+
+          def history(read):
+              # Refuse truncated or inconsistent history. The coordinator also checks the durable submission ledger.
+              rows = []
+              endpoint = '/actions/workflows/build.yml/runs?event=workflow_dispatch&branch=ops%2Fpublish-22849&per_page=100&page='
+              for page in range(1,11):
+                  data = read(endpoint + str(page))
+                  if page == 1:
+                      count = data['total_count']
+                  require(count == data['total_count'] and 0 < count < 1000, 'unreliable history count')
+                  rows.extend(data['workflow_runs'])
+                  if len(rows) >= count:
+                      break
+              require(len(rows) == len({r['id'] for r in rows}) == count, 'incomplete dispatch history')
+              for r in rows:
+                  require(r['workflow_id'] == WORKFLOW and r['event'] == 'workflow_dispatch' and
+                          r['head_branch'] == BRANCH and r['repository']['full_name'] == REPO, 'wrong run identity')
+              return rows
+
+
+
+          def verify_tag(read):
+              obj=read('/git/ref/tags/'+TAG)
+              require(obj['ref']=='refs/tags/'+TAG,'wrong tag')
+              obj=obj['object']
+              if obj['type']=='tag':
+                  require(re.fullmatch('[0-9a-f]{40}',obj['sha']),'invalid tag object')
+                  tag=read('/git/tags/'+obj['sha'])
+                  require(tag['tag']==TAG and tag['sha']==obj['sha'],'wrong annotated tag')
+                  obj=tag['object']
+              require(obj['type']=='commit' and obj['sha']==SOURCE,'wrong release commit')
+
+
+          def verify_assets(release,fetch,t):
+              require(release['tag_name']==TAG and release['html_url']==PAGE and release['published_at']
+                      and release['draft'] is False and release['prerelease'] is False
+                      and release['body'] in ('',None),'wrong release or notes')
+              assets={x['name']:x for x in release['assets']}
+              require(len(release['assets'])==len(assets)==10 and set(assets)=={SUMS,*map(filename,TARGETS)},'wrong asset set')
+              for name,x in assets.items():
+                  require(x['state']=='uploaded' and x['browser_download_url']==download_url(name),'not a public release asset')
+              for target,pin in PINS.items():
+                  x=assets[filename(target)]
+                  require(x['size']==pin['bytes'] and x['digest']=='sha256:'+pin['sha256'],'wrong JAR metadata '+target)
+              sums=fetch(SUMS,SUM_SIZE)
+              require(len(sums)==SUM_SIZE==assets[SUMS]['size'] and assets[SUMS]['digest']=='sha256:'+sha(sums),'bad checksum asset')
+              require(manifest(sums)=={filename(k):p['sha256'] for k,p in PINS.items()},'checksum set mismatch')
+              b=fetch(filename(t),PINS[t]['bytes'])
+              require(len(b)==PINS[t]['bytes'] and sha(b)==PINS[t]['sha256'],'download mismatch')
+              return b
+
+
+          def scope(env):
+              require(env['GITHUB_EVENT_NAME']=='workflow_dispatch' and env['GITHUB_REPOSITORY']==REPO
+                      and env['GITHUB_REF']==REF and env['GITHUB_RUN_ATTEMPT']=='1'
+                      and env['GITHUB_WORKFLOW_REF']==REPO+'/.github/workflows/build.yml@'+REF,'wrong context or rerun')
+              mode,pl,batch,t=env['MODE'],env['PLATFORM'],env['BATCH'],env['TARGET']
+              require(mode in ('preview','publish') and pl in PLATFORMS and t in TARGETS and batch in ('all',t),'bad selection')
+              return mode,pl,batch,t
+
+
+          def check_dispatch(env,runs,now):
+              mode,pl,batch,t=scope(env)
+              current=int(env['GITHUB_RUN_ID']); by_id={x['id']:x for x in runs}; here=by_id[current]
+              require(len(by_id)==len(runs) and here['head_sha']==env['GITHUB_SHA'] and here['display_title']==title(mode,pl,batch)
+                      and here['run_attempt']==1 and here['status']=='in_progress','unconfirmed current run')
+              if mode=='preview':
+                  require(env['CONFIRM']=='PREVIEW','invalid preview')
+                  return
+              choices=('all',*TARGETS)
+              known={title(m,p,x) for m in ('preview','publish') for p in PLATFORMS for x in choices}
+              overlap={title('publish',pl,x) for x in choices if batch=='all' or x in ('all',batch)}
+              for r in runs:
+                  require(r['display_title'] in known,'unrecognised dispatch record')
+                  require(r['id']==current or r['display_title'] not in overlap,'overlap with earlier or concurrent publish, reconcile first')
+              match=re.fullmatch(r'PUBLISH 1\.4\.6\.r2 ([a-z]+) ([a-z0-9.\-]+) ([1-9][0-9]{5,19}) ([a-f0-9]{40}) NO_PRIOR_OR_PENDING',env['CONFIRM'])
+              require(match and match[1]==pl and match[2]==batch and match[4]==env['GITHUB_SHA'],'explicit confirmation required')
+              dry=by_id[int(match[3])]
+              require(dry['display_title']==title('preview',pl,batch) and dry['head_sha']==env['GITHUB_SHA'] and dry['run_attempt']==1
+                      and dry['conclusion']=='success' and dry['status']=='completed','wrong preview')
+              ended=dt.datetime.fromisoformat(dry['updated_at'].replace('Z','+00:00')).timestamp()
+              require(0<=now-ended<=3600,'expired preview')
+
+
+          def run():
+              env=os.environ
+              mode,pl,batch,t=scope(env)
+              verify_tag(api)
+              release=api('/releases/tags/'+TAG)
+              data=verify_assets(release,lambda n,s:read_url(download_url(n),s),t)
+              require(api('/git/ref/heads/'+BRANCH)['object']['sha']==env['GITHUB_SHA'],'operations branch moved')
+              check_dispatch(env,history(api),int(dt.datetime.now(dt.timezone.utc).timestamp()))
+              jar=filename(t);pin=PINS[t]
+              out=Path('payload');out.mkdir()
+              with (out/jar).open('xb') as f:f.write(data)
+              require(sha((out/jar).read_bytes())==pin['sha256'],'disk mismatch')
+              print(mode,pl,t,jar,sha(data),'source',SOURCE,'release',release['id'])
+              with open(env['GITHUB_OUTPUT'],'a') as f:
+                  for k,v in [('loader',pin['loader']),('game',pin['game']),('file','payload/'+jar),('digest',sha(data)),('allowed',mode)]:
+                      print(k+'='+v,file=f)
+
+          run()
+          PY
+      - name: Check modrinth catalog before upload
+        if: success() && steps.gate.outputs.allowed == 'publish' && inputs.platform == 'modrinth'
+        shell: bash
         env:
-          MODRINTH_TOKEN: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
-          CURSEFORGE_TOKEN: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
-        run: bash scripts/check-release-platform.sh "$RELEASE_PLATFORM" "$MC_VERSION" "$MOD_LOADER"
-      - name: Publish one loader and Minecraft version
-        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          GAME: ${{ steps.gate.outputs.game }}
+          LOADER: ${{ steps.gate.outputs.loader }}
+          FILE: ${{ steps.gate.outputs.file }}
+          DIGEST: ${{ steps.gate.outputs.digest }}
+        run: |
+          set -euo pipefail
+          bash -s -- modrinth "$GAME" "$LOADER" <<'CATALOG'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          platform=$1
+          game=$2
+          loader=$3
+
+          case "$platform" in
+              modrinth) token=${MODRINTH_TOKEN:-}; secret=MODRINTH_TOKEN ;;
+              curseforge) token=${CURSEFORGE_TOKEN:-}; secret=CURSEFORGE_TOKEN ;;
+              *) printf 'Unknown release platform: %s\n' "$platform" >&2; exit 2 ;;
+          esac
+
+          if [[ -z "$token" ]]; then
+              printf '::error::%s %s %s requires the %s repository secret. No file was uploaded.\n' "$platform" "$game" "$loader" "$secret" >&2
+              exit 1
+          fi
+
+          check_catalog() {
+              case "$platform" in
+                  modrinth)
+                      local api=https://api.modrinth.com/v2/tag
+                      local agent='Nova-Committee/Re-Avaritia (GitHub Actions release)'
+                      curl -fsS --max-time 30 -A "$agent" "$api/game_version" |
+                          jq -e --arg game "$game" 'any(.[]; .version == $game)' >/dev/null || return 1
+                      curl -fsS --max-time 30 -A "$agent" "$api/loader" |
+                          jq -e --arg loader "$loader" 'any(.[]; .name == $loader and (.supported_project_types | index("mod")))' >/dev/null
+                      ;;
+                  curseforge)
+                      local api=https://minecraft.curseforge.com/api/game
+                      local types
+                      types=$(printf 'X-Api-Token: %s\n' "$token" | curl -fsS --max-time 30 -H @- "$api/version-types?cache=true") || return 1
+                      printf 'X-Api-Token: %s\n' "$token" | curl -fsS --max-time 30 -H @- "$api/versions?cache=true" |
+                          jq -e --argjson types "$types" --arg game "$game" --arg loader "$loader" '
+                              def ids($prefix): $types | map(select(.slug | startswith($prefix)) | .id);
+                              ids("minecraft") as $games | ids("modloader") as $loaders |
+                              any(.[]; .gameVersionTypeID as $id | ($games | index($id)) != null and .name == $game)
+                              and any(.[]; .gameVersionTypeID as $id | ($loaders | index($id)) != null
+                                  and (.name | ascii_downcase | gsub("[^a-z0-9]"; "")) == $loader)
+                          ' >/dev/null
+                      ;;
+              esac
+          }
+
+          if ! check_catalog; then
+              printf '::error::Could not verify exact support on %s for Minecraft %s and %s. Check the catalog or API error above. No file was uploaded.\n' "$platform" "$game" "$loader" >&2
+              exit 1
+          fi
+          printf 'Verified %s catalog support for Minecraft %s and %s.\n' "$platform" "$game" "$loader"
+          CATALOG
+          printf '%s  %s\n' "$DIGEST" "$FILE" | sha256sum --check --strict -
+      - name: Submit modrinth once
+        if: success() && steps.gate.outputs.allowed == 'publish' && inputs.platform == 'modrinth'
+        id: send_modrinth
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
         with:
-          modrinth-id: QeB3NRC5
-          modrinth-token: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
-          curseforge-id: '623969'
-          curseforge-token: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
-          files: release-input/${{ matrix.target.filename }}
-          name: Re:Avaritia ${{ needs.prepare-release.outputs.version }} (${{ matrix.target.target }})
-          version: ${{ needs.prepare-release.outputs.version }}+${{ matrix.target.target }}
+          modrinth-id: 'QeB3NRC5'
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-featured: false
+          modrinth-unfeature-mode: none
+          files: ${{ steps.gate.outputs.file }}
+          name: 'Re:Avaritia 1.4.6.r2 (${{ matrix.target }})'
+          version: '1.4.6.r2'
           version-type: release
-          loaders: ${{ matrix.target.loader }}
-          game-versions: ${{ matrix.target.game_version }}
+          loaders: ${{ steps.gate.outputs.loader }}
+          game-versions: ${{ steps.gate.outputs.game }}
           game-version-filter: none
-          changelog: Release notes at https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          changelog: ''
           retry-attempts: 1
           fail-mode: fail
+      - name: Record modrinth acknowledgement
+        if: success() && steps.gate.outputs.allowed == 'publish' && inputs.platform == 'modrinth'
+        shell: bash
+        env:
+          RECEIPT: ${{ steps.send_modrinth.outputs.modrinth-version }}
+          DIGEST: ${{ steps.gate.outputs.digest }}
+          FILE: ${{ steps.gate.outputs.file }}
+        run: |
+          set -euo pipefail
+          [[ "$RECEIPT" =~ ^[a-zA-Z0-9]+$ ]] || { echo 'Unknown result. Do not resend.'; exit 1; }
+          printf 'Submitted, awaiting verification: modrinth %s %s %s\n' "$RECEIPT" "$FILE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check curseforge catalog before upload
+        if: success() && steps.gate.outputs.allowed == 'publish' && inputs.platform == 'curseforge'
+        shell: bash
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          GAME: ${{ steps.gate.outputs.game }}
+          LOADER: ${{ steps.gate.outputs.loader }}
+          FILE: ${{ steps.gate.outputs.file }}
+          DIGEST: ${{ steps.gate.outputs.digest }}
+        run: |
+          set -euo pipefail
+          bash -s -- curseforge "$GAME" "$LOADER" <<'CATALOG'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          platform=$1
+          game=$2
+          loader=$3
+
+          case "$platform" in
+              modrinth) token=${MODRINTH_TOKEN:-}; secret=MODRINTH_TOKEN ;;
+              curseforge) token=${CURSEFORGE_TOKEN:-}; secret=CURSEFORGE_TOKEN ;;
+              *) printf 'Unknown release platform: %s\n' "$platform" >&2; exit 2 ;;
+          esac
+
+          if [[ -z "$token" ]]; then
+              printf '::error::%s %s %s requires the %s repository secret. No file was uploaded.\n' "$platform" "$game" "$loader" "$secret" >&2
+              exit 1
+          fi
+
+          check_catalog() {
+              case "$platform" in
+                  modrinth)
+                      local api=https://api.modrinth.com/v2/tag
+                      local agent='Nova-Committee/Re-Avaritia (GitHub Actions release)'
+                      curl -fsS --max-time 30 -A "$agent" "$api/game_version" |
+                          jq -e --arg game "$game" 'any(.[]; .version == $game)' >/dev/null || return 1
+                      curl -fsS --max-time 30 -A "$agent" "$api/loader" |
+                          jq -e --arg loader "$loader" 'any(.[]; .name == $loader and (.supported_project_types | index("mod")))' >/dev/null
+                      ;;
+                  curseforge)
+                      local api=https://minecraft.curseforge.com/api/game
+                      local types
+                      types=$(printf 'X-Api-Token: %s\n' "$token" | curl -fsS --max-time 30 -H @- "$api/version-types?cache=true") || return 1
+                      printf 'X-Api-Token: %s\n' "$token" | curl -fsS --max-time 30 -H @- "$api/versions?cache=true" |
+                          jq -e --argjson types "$types" --arg game "$game" --arg loader "$loader" '
+                              def ids($prefix): $types | map(select(.slug | startswith($prefix)) | .id);
+                              ids("minecraft") as $games | ids("modloader") as $loaders |
+                              any(.[]; .gameVersionTypeID as $id | ($games | index($id)) != null and .name == $game)
+                              and any(.[]; .gameVersionTypeID as $id | ($loaders | index($id)) != null
+                                  and (.name | ascii_downcase | gsub("[^a-z0-9]"; "")) == $loader)
+                          ' >/dev/null
+                      ;;
+              esac
+          }
+
+          if ! check_catalog; then
+              printf '::error::Could not verify exact support on %s for Minecraft %s and %s. Check the catalog or API error above. No file was uploaded.\n' "$platform" "$game" "$loader" >&2
+              exit 1
+          fi
+          printf 'Verified %s catalog support for Minecraft %s and %s.\n' "$platform" "$game" "$loader"
+          CATALOG
+          printf '%s  %s\n' "$DIGEST" "$FILE" | sha256sum --check --strict -
+      - name: Submit curseforge once
+        if: success() && steps.gate.outputs.allowed == 'publish' && inputs.platform == 'curseforge'
+        id: send_curseforge
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
+        with:
+          curseforge-id: '623969'
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: ${{ steps.gate.outputs.file }}
+          name: 'Re:Avaritia 1.4.6.r2 (${{ matrix.target }})'
+          version: '1.4.6.r2'
+          version-type: release
+          loaders: ${{ steps.gate.outputs.loader }}
+          game-versions: ${{ steps.gate.outputs.game }}
+          game-version-filter: none
+          changelog: ''
+          retry-attempts: 1
+          fail-mode: fail
+      - name: Record curseforge acknowledgement
+        if: success() && steps.gate.outputs.allowed == 'publish' && inputs.platform == 'curseforge'
+        shell: bash
+        env:
+          RECEIPT: ${{ steps.send_curseforge.outputs.curseforge-version }}
+          DIGEST: ${{ steps.gate.outputs.digest }}
+          FILE: ${{ steps.gate.outputs.file }}
+        run: |
+          set -euo pipefail
+          [[ "$RECEIPT" =~ ^[1-9][0-9]*$ ]] || { echo 'Unknown result. Do not resend.'; exit 1; }
+          printf 'Submitted, awaiting verification: curseforge %s %s %s\n' "$RECEIPT" "$FILE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
