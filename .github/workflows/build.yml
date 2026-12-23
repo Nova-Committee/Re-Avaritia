@@ -60,7 +60,7 @@ jobs:
     name: '${{ inputs.platform }} / ${{ matrix.target }}'
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 6
       matrix:
         target: ${{ fromJSON(needs.select.outputs.targets) }}
     runs-on: ubuntu-latest
@@ -283,11 +283,11 @@ jobs:
               return mode,pl,batch,t
 
 
-          def check_dispatch(env,runs,now):
+          def check_dispatch(env,runs,now,executing=None):
               mode,pl,batch,t=scope(env)
               current=int(env['GITHUB_RUN_ID']); by_id={x['id']:x for x in runs}; here=by_id[current]
               require(len(by_id)==len(runs) and here['head_sha']==env['GITHUB_SHA'] and here['display_title']==title(mode,pl,batch)
-                      and here['run_attempt']==1 and here['status']=='in_progress','unconfirmed current run')
+                      and here['run_attempt']==1 and (here['status']=='in_progress' or (here['status']=='queued' and executing and active_job(executing,here,env))),'unconfirmed current run')
               if mode=='preview':
                   require(env['CONFIRM']=='PREVIEW','invalid preview')
                   return
@@ -306,6 +306,11 @@ jobs:
               require(0<=now-ended<=3600,'expired preview')
 
 
+          def active_job(job, current, env):
+              return (job['status']=='in_progress' and job['conclusion'] is None and
+                      job['run_id']==current['id'] and job['run_attempt']==1 and
+                      job['head_sha']==env['GITHUB_SHA'] and job['name']==env['PLATFORM']+' / '+env['TARGET'])
+
           def run():
               env=os.environ
               mode,pl,batch,t=scope(env)
@@ -314,14 +319,21 @@ jobs:
               data=verify_assets(release,lambda n,s:read_url(download_url(n),s),t)
               require(api('/git/ref/heads/'+BRANCH)['object']['sha']==env['GITHUB_SHA'],'operations branch moved')
               import time
+              executing = None
               for attempt in range(12):
                   runs = history(api)
                   current = next((r for r in runs if r['id']==int(env['GITHUB_RUN_ID'])), None)
+                  if current and current['status']=='queued' and current['conclusion'] is None:
+                      jobs = api('/actions/runs/'+str(current['id'])+'/jobs?per_page=100')
+                      own = [j for j in jobs['jobs'] if j['name']==pl+' / '+t]
+                      if len(own)==1 and active_job(own[0], current, env):
+                          executing = own[0]
+                          break
                   if current and current['status']=='in_progress' and current['display_title']==title(mode,pl,batch):
                       break
                   print('Awaiting current run metadata', attempt, current['status'] if current else 'missing')
                   time.sleep(3)
-              check_dispatch(env,runs,int(dt.datetime.now(dt.timezone.utc).timestamp()))
+              check_dispatch(env,runs,int(dt.datetime.now(dt.timezone.utc).timestamp()),executing)
               jar=filename(t);pin=PINS[t]
               out=Path('payload');out.mkdir()
               with (out/jar).open('xb') as f:f.write(data)
