@@ -67,13 +67,11 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
     @Override
     public boolean matches(@NotNull Container input, @NotNull Level level) {
         if (getTierFromSize(input.getContainerSize()) < getTier()) return false;
-        // 如果是默认组，需要特殊处理（包含所有奇点）
-        if ("default".equals(group)) {
-            return matchesSingularityRecipe(input);
-        } else {
-            // 对于非默认组，使用标准的无形合成匹配
-            return matchesStandardRecipe(input);
-        }
+        if (!"default".equals(group)) return matchesStandardRecipe(input);
+        if (!matchesSingularityRecipe(input)) return false;
+        // 父类按展开后的配料给脚本余物分配槽位，专服首次合成前可能没有查看器读取过配料。
+        getIngredients();
+        return true;
     }
 
     /**

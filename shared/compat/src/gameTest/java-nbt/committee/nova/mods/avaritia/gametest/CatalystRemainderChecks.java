@@ -29,6 +29,12 @@ final class CatalystRemainderChecks {
         for (int i = 0; i < 80; i++) {
             helper.assertTrue(remaining.get(i).isEmpty(), "unexpected catalyst remainder at slot " + i);
         }
+        var scripted = new InfinityCatalystCraftRecipe(new ResourceLocation("avaritia_gametest", "scripted"),
+                "default", ingredients, 1);
+        scripted.setTransformers((index, stack) -> index == 0 ? new ItemStack(Items.GLASS_BOTTLE) : ItemStack.EMPTY);
+        helper.assertTrue(scripted.matches(grid, helper.getLevel()), "scripted catalyst should match");
+        helper.assertTrue(scripted.getRemainingItems(grid).get(80).is(Items.GLASS_BOTTLE),
+                "declared remainder must apply before a viewer requests ingredients");
         helper.succeed();
     }
 }
