@@ -66,7 +66,12 @@ public final class AvaritiaMEStorage implements MEStorage {
         if (amount <= 0) return 0L;
         Object storage = storageIdentity();
         if (storage instanceof ServerChestHandler chest && key instanceof AEItemKey item && Ae2Keys.acceptsChestItem(item)) {
-            var template = item.getReadOnlyStack();
+            //? if forge {
+            var template = item.toStack();
+            if (!java.util.Objects.equals(item.getTag(), template.hasTag() ? template.getTag() : null)) return 0L;
+            //?} else {
+            /*var template = item.getReadOnlyStack();
+            *///?}
             return extract ? chest.extractItem(template, amount, simulate) : chest.insertItem(template, amount, simulate);
         }
         if (storage instanceof ServerChannel channel) {

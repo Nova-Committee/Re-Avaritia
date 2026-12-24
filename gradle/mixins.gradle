@@ -1,0 +1,186 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.util.jar.JarFile
+
+// Ordered production registrations. Optional dependencies are selected by the plugin at runtime.
+def groups = project.ext.sharedGroups
+def fabric = 'fabric' in groups
+def legacy = 'nbt' in groups
+def transfer = 'transfer' in groups
+def forge = project.name == 'forge-1.20.1'
+def configName = 'avaritia.mixins.json'
+def base = 'committee.nova.mods.avaritia.init.mixins'
+def storage = ['compat.ae2.DelegatingMEInventoryAccess', 'compat.ae2.MEInventoryHandlerAccess',
+               'compat.ae2.NetworkStorageMixin']
+def common = []
+def client = ['ModeWheelKeyboardMixin', 'ModeWheelFocusMixin', 'ModeWheelTextureMixin',
+              'ModeWheelSwapMixin', 'ModeWheelUseMixin']
+client << (transfer ? 'client.InfinityChestClickSnapshotMixin' : 'InfinityChestClickSnapshotMixin')
+
+if (fabric) {
+    common += ['GiveDisplayMixin', 'NaturalSpawnerMixin', 'EnchantmentHelperMixin']
+    common += legacy ? ['FrostWalkerEnchantmentMixin'] : ['HorseArmorLocationMixin', 'HorseArmorFrostWalkerMixin']
+    common += ['ItemMixin', 'ItemStackMixin', 'LivingEntityShieldMixin', 'NetherWartBlockMixin', 'PlayerMixin',
+               'ServerPlayerGameModeAccessor', 'DimensionMinecraftServerMixin', 'DimensionPlayerListMixin',
+               'DimensionServerLevelMixin', 'DimensionServerPlayerMixin', 'DimensionServerGameModeMixin']
+    if (legacy) common << 'DimensionItemStackMixin'
+    common += ['DimensionBucketItemAccessor', 'DimensionMobBucketItemAccessor', 'StorageServerLifecycleMixin',
+               'StoragePlayerListMixin', 'StorageHopperMixin', 'StoragePlantSupportMixin', 'StorageSugarCaneMixin',
+               'StorageCactusMixin', 'NetworkServerPacketListenerMixin', 'NetworkServerPlayerMixin',
+               'SingularityServerResourcesMixin', 'SingularityPlayerListMixin', 'SingularityIngredientMixin']
+    if (legacy) common << 'RegistryBootstrapMixin'
+    common << 'RegistryBuiltinPackSourceMixin'
+    common += legacy ? ['RegistryRecipeConditionsMixin', 'RegistryLootTypeConditionsMixin',
+                        'RegistryLootManagerConditionsMixin'] : ['RegistryResourceLifecycleMixin']
+    common << 'RegistryRarityNamesMixin'
+    if (legacy) common << 'RegistryToolTierMixin'
+    common << 'GameplayLivingEntityMixin'
+    if (legacy) common << 'GameplayShieldDamageInvoker'
+    common += ['GameplayPlayerMixin', 'GameplayGameModeMixin', 'GameplayServerMixin', 'GameplayCommandsMixin',
+               'GameplayEnderManMixin', 'GameplayPiglinAiMixin']
+    if (legacy) common << 'GameplayFurnaceMixin'
+    common += ['GameplayProjectileMixin', 'GameplayImpactOverrideMixin', 'GameplayServerPlayerMixin',
+               'GameplayPlayerListMixin', 'GameplaySkeletonLootMixin', 'GameplayEntityLootMixin',
+               'GameplayItemEntityMixin', 'GameplayAnvilMixin', 'GameplayEnchantmentMenuMixin',
+               'GameplayEnchantmentTableBlockMixin']
+    if (!legacy) common += ['LivingEntitySpearMarkMixin', 'ApplyExhaustionMixin']
+
+    client += legacy ? ['ItemRendererMixin', 'LocalPlayerMixin', 'PlayerRendererMixin'] : ['LocalPlayerMixin']
+    client += ['DimensionClientGameModeMixin', 'StorageClientConnectionMixin', 'NetworkClientPacketListenerMixin',
+               'SingularityClientPackSourceMixin', 'GameplayItemTooltipMixin']
+    if (legacy) client << 'GameplayItemPropertiesAccessor'
+    client += ['GameplayLocalPlayerMixin', 'ClientMinecraftMixin']
+    if (legacy) {
+        client += ['ClientOptionsMixin', 'ClientLayerDefinitionsMixin', 'ClientParticleEngineMixin',
+                   'ClientTextureAtlasMixin', 'ClientGameRendererMixin', 'ClientBlockModelDeserializerMixin',
+                   'ClientModelBakerMixin', 'ClientGuiMixin', 'ClientHorseArmorAccessor', 'ClientHorseArmorValueMixin',
+                   'ClientScreenEffectMixin', 'ClientFogMixin', 'ClientPlayerRendererMixin', 'ClientLevelRendererMixin',
+                   'ClientItemRendererMixin', 'ClientScreenMixin', 'ClientKeyboardMixin', 'ClientMouseMixin',
+                   'ClientItemTooltipMixin', 'ClientCreativeInventoryMixin', 'ClientBlockModelMixin']
+    } else {
+        client += ['ClientMouseMixin', 'ClientLayerDefinitionsMixin', 'ClientTextureAtlasMixin', 'ClientAtlasManagerMixin',
+                   'ClientPlayerRendererMixin', 'ClientFirstPersonHandsAndItemsRendererMixin',
+                   'ClientFirstPersonHandsAndItemsMixin', 'ClientAvatarRendererMixin', 'ClientGuiEntityRendererMixin',
+                   'RenderTypeMixin', 'PreparedRenderTypeMixin', 'RenderSystemMixin']
+    }
+} else if (transfer) {
+    common += ['NaturalSpawnerMixin', 'EnchantmentHelperMixin', 'HorseArmorLocationMixin', 'HorseArmorFrostWalkerMixin',
+               'IItemStackExtensionMixin', 'ItemMixin', 'ItemStackMixin', 'NetherWartBlockMixin', 'PlayerMixin',
+               'ServerPlayerDeathMixin', 'RecipeManagerMixin', 'accessor.MappedRegistryAccessor',
+               'accessor.ServerPlayerGameModeAccessor', 'ApplyExhaustionMixin', 'GiveDisplayMixin']
+    client += ['compat.JeiModIdHelperMixin', 'client.RenderPassMixin', 'client.RenderSystemMixin', 'client.RenderTypeMixin']
+} else {
+    common << 'GiveDisplayMixin'
+    common += storage
+    if (forge) {
+        common += ['compat.ae2.NetworkIterationMixin', 'EnderEyeItemMixin', 'EnchantmentHelperMixin',
+                   'FrostWalkerEnchantmentMixin', 'ImmortalDropMixin', 'ItemMixin', 'ItemStackMixin',
+                   'LivingEntityShieldMixin', 'NaturalSpawnerMixin', 'NetherWartBlockMixin', 'PlayerMixin',
+                   'RecipeManagerMixin', 'ReloadableServerResourcesMixin', 'ServerPlayerDeathMixin',
+                   'ServerPlayerGameModeAccessor']
+        client += ['ClientHorseArmorAccessor', 'ClientHorseArmorValueMixin']
+    } else {
+        common += ['NaturalSpawnerMixin', 'EnchantmentHelperMixin', 'IItemStackExtensionMixin', 'ItemMixin',
+                   'ItemStackMixin', 'LivingEntityShieldMixin', 'NetherWartBlockMixin', 'PlayerMixin',
+                   'ServerPlayerDeathMixin', 'RecipeManagerMixin', 'WolfMixin', 'ReloadableServerResourcesMixin',
+                   'accessor.MappedRegistryAccessor']
+    }
+    client += ['ItemRendererMixin', 'LocalPlayerMixin', 'PlayerRendererMixin']
+}
+common += ['BlackHoleDisplayAccess', 'BlackHoleBlockDisplayAccess']
+// Previously appended by getMixins() after the static lists were prepared.
+if (project.name == 'neoforge-26.1.2') common += storage
+
+def config = [required: true, minVersion: '0.8', package: base,
+              compatibilityLevel: legacy ? 'JAVA_17' : fabric ? 'JAVA_25' : 'JAVA_21',
+              mixins: common, client: client, injectors: [defaultRequire: 1]]
+if (!fabric || legacy) config.plugin = 'committee.nova.mods.avaritia.init.AvaritiaMixinPlugin'
+// Only the two 1.20.1 toolchains remap release names. Plugin selection is independent.
+def refmapNamespace = forge ? 'searge' : fabric && legacy ? 'named:intermediary' : null
+if (refmapNamespace) config.refmap = 'avaritia.refmap.json'
+def json = JsonOutput.prettyPrint(JsonOutput.toJson(config)) + '\n'
+def generated = layout.buildDirectory.dir('generated/mixin-config')
+def generate = tasks.register('generateMixinConfig') {
+    inputs.property('config', json)
+    outputs.dir(generated)
+    doLast {
+        generated.get().file(configName).asFile.setText(json, 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(generate)
+
+// Check both the development output and the distributable (after remapping on Fabric 1.20.1).
+def mixinPath = base.replace('.', '/') + '/'
+def classNames = (common + client).collect { mixinPath + it.replace('.', '/') + '.class' }
+def verify = { String label, List paths, Closure text ->
+    def require = { boolean valid, String message ->
+        if (!valid) throw new GradleException("${label}: ${message}")
+    }
+    def configs = paths.findAll { it.endsWith('mixins.json') }
+    require(configs == [configName], "unexpected Mixin configs ${configs}")
+    def parsed = new JsonSlurper().parseText(text(configName))
+    require(parsed == config, 'Mixin registrations, order, side or options differ from the production list')
+    require(classNames.toSet().size() == classNames.size(), 'duplicate Mixin registration')
+    def actual = paths.findAll { it.startsWith(mixinPath) && it.endsWith('.class') && !it.contains('$') }
+    require(actual.sort() == classNames.sort(false), "missing ${classNames - actual}, unregistered ${actual - classNames}")
+    require(!paths.any { it.startsWith('committee/nova/mods/avaritia/mixin/') || it.contains('/gametest/') },
+            'legacy Mixin or GameTest leaked into production')
+    if (config.plugin) require(paths.contains(config.plugin.replace('.', '/') + '.class'), 'missing selection plugin')
+    if (fabric) {
+        require(new JsonSlurper().parseText(text('fabric.mod.json')).mixins == [configName], 'incorrect Fabric registration')
+    } else if (!forge) {
+        def metadata = text('META-INF/neoforge.mods.toml')
+        require(metadata.readLines().count { it.trim() == '[[mixins]]' } == 1 &&
+                metadata.readLines().count { it.trim() == 'config = "avaritia.mixins.json"' } == 1,
+                'incorrect NeoForge registration')
+    }
+}
+def mainOutput = sourceSets.main.output
+def archiveTask = forge ? 'reobfJar' : fabric && legacy ? 'remapJar' : 'jar'
+def archive = tasks.named(archiveTask).flatMap { it.archiveFile }
+def verifyMixins = tasks.register('verifyMixins') {
+    group = 'verification'
+    description = 'Check production Mixin resources, loader declarations and compiled classes.'
+    inputs.files(mainOutput, archive)
+    doLast {
+        def files = [:]
+        mainOutput.asFileTree.visit { e ->
+            if (!e.directory) {
+                if (files.put(e.path, e.file) != null) throw new GradleException("Duplicate main output: ${e.path}")
+            }
+        }
+        verify('main', files.keySet().toList(), { files[it].getText('UTF-8') })
+        // Inspect named development classes before remapping can obscure client references.
+        def clientClasses = client.collect { mixinPath + it.replace('.', '/') + '.class' } as Set
+        files.each { path, file ->
+            if (!path.endsWith('.class')) return
+            def bytes = new String(file.bytes, 'ISO-8859-1')
+            if (bytes.contains('Lorg/spongepowered/asm/mixin/Mixin;') != (path in classNames)) {
+                throw new GradleException("Unregistered Mixin or missing annotation: ${path}")
+            }
+            if (path in classNames && !(path in clientClasses) && (bytes.contains('net/minecraft/client/') ||
+                    bytes.contains('com/mojang/blaze3d/') || path.startsWith(mixinPath + 'client/') ||
+                    path.endsWith('/JeiModIdHelperMixin.class'))) {
+                throw new GradleException("Client hook on the common side: ${path}")
+            }
+        }
+        new JarFile(archive.get().asFile).withCloseable { jar ->
+            verify(jar.name, jar.entries().toList()*.name, { jar.getInputStream(jar.getJarEntry(it)).getText('UTF-8') })
+            def declaration = jar.manifest?.mainAttributes?.getValue('MixinConfigs')
+            if (declaration != (forge ? configName : null)) throw new GradleException("Incorrect MixinConfigs: ${declaration}")
+            def refmaps = jar.entries().toList()*.name.findAll { it.endsWith('refmap.json') }
+            if (refmaps != (refmapNamespace ? [config.refmap] : [])) {
+                throw new GradleException("${jar.name}: expected refmap ${config.refmap}, found ${refmaps}")
+            }
+            if (refmapNamespace) {
+                def refmap = new JsonSlurper().parse(jar.getInputStream(jar.getJarEntry(config.refmap)))
+                def mappings = refmap.mappings
+                if (!(mappings instanceof Map) || mappings.isEmpty() || refmap.data?.get(refmapNamespace) != mappings ||
+                        !mappings.every { owner, members -> owner + '.class' in classNames && members instanceof Map && !members.isEmpty() }) {
+                    throw new GradleException("${jar.name}: invalid ${refmapNamespace} mappings in ${config.refmap}")
+                }
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn verifyMixins }

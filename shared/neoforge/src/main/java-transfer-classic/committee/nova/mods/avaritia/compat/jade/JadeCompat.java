@@ -44,7 +44,7 @@ import java.text.DecimalFormat;
 public class JadeCompat implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(CollectorComponentProvider.INSTANCE, NeutronCollectorBlock.class);
+        registration.registerBlockDataProvider(CollectorDataProvider.INSTANCE, NeutronCollectorBlock.class);
     }
 
     @Override
@@ -56,10 +56,16 @@ public class JadeCompat implements IWailaPlugin {
         registration.registerEntityComponent(SpearMarkComponentProvider.INSTANCE, LivingEntity.class);
     }
 
-    public enum CollectorComponentProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+    private static final Identifier COLLECTOR_ID = Identifier.fromNamespaceAndPath(Const.MOD_ID, "neutron_collector");
+    private static final String PROGRESS = "avaritia_collector_progress";
+
+    public enum CollectorDataProvider implements IServerDataProvider<BlockAccessor> {
         INSTANCE;
 
-        private static final String PROGRESS = "avaritia_collector_progress";
+        @Override
+        public Identifier getUid() {
+            return COLLECTOR_ID;
+        }
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
@@ -67,6 +73,10 @@ public class JadeCompat implements IWailaPlugin {
                 data.putInt(PROGRESS, collector.data.get(0));
             }
         }
+    }
+
+    public enum CollectorComponentProvider implements IBlockComponentProvider {
+        INSTANCE;
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -86,7 +96,7 @@ public class JadeCompat implements IWailaPlugin {
 
         @Override
         public Identifier getUid() {
-            return Const.rl("neutron_collector");
+            return COLLECTOR_ID;
         }
     }
 

@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia;
 import committee.nova.mods.avaritia.compat.curios.AvaritiaCuriosPlugin;
 import committee.nova.mods.avaritia.core.singularity.SingularityReloadListener;
 //? if 26.1.2 {
+import committee.nova.mods.avaritia.init.AvaritiaMixinPlugin;
 import committee.nova.mods.avaritia.init.compat.ae2.Ae2Compatibility;
 //?}
 import committee.nova.mods.avaritia.init.config.ModConfig;
@@ -55,7 +56,7 @@ public class Avaritia {
     private void constructMod(final FMLConstructModEvent event)
     {
         //? if 26.1.2 {
-        if (ModList.get().isLoaded("ae2")) {
+        if (ModList.get().isLoaded("ae2") && AvaritiaMixinPlugin.supportsStorage()) {
             Ae2Compatibility.install(MOD_EVENT_BUS);
         }
         //?}

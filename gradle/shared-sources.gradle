@@ -55,6 +55,7 @@ registerRoot('components', 'compat/src/test/java-components')
 registerRoot('classic', 'compat/src/main/resources-classic', 'assets/avaritia/shaders/core/compressed_chest_gui_legacy.fsh')
 registerRoot('forge-api', 'compat/src/gameTest/java-ae2')
 registerRoot('fabric', 'fabric/src/test/java')
+registerRoot('fabric', 'fabric/src/gameTest/resources', 'avaritia.gametest.mixins.json')
 registerRoot('fabric-components', 'fabric/src/test/java-components')
 registerRoot('transfer', 'neoforge/src/main/resources-transfer')
 registerRoot('transfer', 'neoforge/src/test/java-transfer')
@@ -68,8 +69,11 @@ registerRoot('neo-pipeline', 'neoforge/src/gameTest/resources-pipeline')
 def order = ['common'] + groups + (fabric26 ? ['fabric-components'] : [])
 if (neo && 'pipeline' in groups) order += 'neo-pipeline'
 def direct = order.collectMany { group -> roots.values().findAll { it.group == group } }
+def selectedSet = { root ->
+    fabric26 && root.sourceSet == 'gameTest' && root.kind == 'java' ? 'armorTest' : root.sourceSet
+}
 direct.each { root ->
-    def name = fabric26 && root.sourceSet == 'gameTest' ? 'armorTest' : root.sourceSet
+    def name = selectedSet(root)
     if (name != 'armorTest' || project.hasProperty('armorTests')) {
         sourceSets.getByName(name)[root.kind].srcDir(root.dir)
     }
@@ -104,9 +108,8 @@ if ('components' in groups) {
 
 def views = sourceSets.collectMany { set ->
     ['java', 'resources'].collect { kind ->
-        def logical = fabric26 && set.name == 'armorTest' ? 'gameTest' : set.name
         def inputs = direct.findAll { root ->
-            root.sourceSet == logical && root.kind == kind && !(fabric26 && set.name == 'gameTest')
+            selectedSet(root) == set.name && root.kind == kind
         }
         [name: set.name, kind: kind, sources: set[kind], expected: inputs*.dir.toSet()]
     }
@@ -151,7 +154,7 @@ def verifyTemplateInputs = tasks.register('verifyTemplateInputs') {
         }
         def pkg = 'committee/nova/mods/avaritia/'
         ['api/client/model/IVertexConsumer.java', 'api/client/util/VectorUtils.java',
-         'common/menu/TierCraftInputSlot.java', 'mixin/BlackHoleDisplayAccess.java'].each { name ->
+         'common/menu/TierCraftInputSlot.java', 'init/mixins/BlackHoleDisplayAccess.java'].each { name ->
             if (!origins.containsKey(pkg + name)) throw new GradleException("Missing Stonecutter template: ${name}")
         }
     }
@@ -269,3 +272,5 @@ tasks.withType(Jar).configureEach {
     if (name in ['sourcesJar', 'apiJar']) dependsOn(validateSharedSources)
 }
 tasks.withType(Javadoc).configureEach { dependsOn(validateSharedSources) }
+
+apply from: rootProject.file('gradle/mixins.gradle')

@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "committee.nova.mods.avaritia.gametest.mixins",
-  "compatibilityLevel": "JAVA_17",
-  "mixins": ["GameTestArgumentBootstrapMixin"],
-  "injectors": {"defaultRequire": 1}
-}

@@ -51,7 +51,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 | 适用范围 | 编辑位置与示例 |
 | --- | --- |
-| 九端通用 | [common](../shared/common/src/main/java/) 同时存放普通类和条件模板。相同实现只写一份，例如 [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java)。[BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) 只切换两处 `@Invoker` 的名称。 |
+| 九端通用 | [common](../shared/common/src/main/java/) 同时存放普通类和条件模板。相同实现只写一份，例如 [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java)。[BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/init/mixins/BlackHoleDisplayAccess.java) 只切换两处 `@Invoker` 的名称。 |
 | 一个加载器的多个目标 | [fabric](../shared/fabric/src/) 的标准 Java 根覆盖三端，`java-components` 供两个使用物品组件的目标。[neoforge](../shared/neoforge/src/) 的标准根覆盖五端，`java-transfer` 供使用事务式转移接口的四端。`java-pipeline` 供 26.3 和 26.4 共用。`java-transfer-classic` 默认供 1.21.11 和 26.1.2 使用，26.3 仍用旧接口的类由 `only` 选入。 |
 | 跨加载器的部分目标 | [compat](../shared/compat/src/) 按物品 NBT、组件、渲染接口、Forge 系接口和旧公共 API 选择独立实现。查看主源规则中的 `only` 例外。它只改变同一根里指定文件的范围，文件名在该根中必须唯一。 |
 | 单个目标 | [targets](../targets/) 各自保留本地实现、构建脚本、元数据、资源和独有测试。直接编译的 Java 和测试根里不写预处理指令。 |
@@ -61,6 +61,14 @@ export JAVA_HOME=/path/to/jdk-25
 运行 `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:validateSharedSources` 检查实际生成文件。`stageSharedJava` 把选中的文件同步到目标的 `build/shared-input/main/java/`。`stonecutterPrepare` 只缓存发生转换的文件，`stonecutterGenerate` 合并缓存和原样文件。编译、IDE 和源码包从 `build/generated/stonecutter/main/java/` 读取共享结果，注释里可能保留未启用的分支。修改原件后重新生成并刷新 Gradle 项目，生成目录和整个 `shared` 目录都无需手工标记。排查行号时看对应目标的生成结果。
 
 资源、单测和游戏测试按独立源集选取。[公共资源](../shared/common/src/main/resources/) 保留内嵌资源包的运行路径。AE2 公共游戏测试只进入 Forge 1.20.1 和 NeoForge 1.21.1。Fabric 26.x 用 `-ParmorTests` 接入 `armorTest`。Fabric 26.x 的 EMI、KubeJS 和 CraftTweaker 以及 NeoForge 1.21.11 的 KubeJS 和 Equivox 保留源码并排除编译。NeoForge 的源码断言从 `collectContractSources` 获取本地和生成文件，包含保留的可选联动，去掉注释以免误读未生效的分支。
+
+## Mixin 注册
+
+在[统一清单](../gradle/mixins.gradle)中按目标和运行侧登记类，保留有依赖关系的先后顺序。主源使用 `committee.nova.mods.avaritia.init.mixins` 包，插件和业务类放在包外。每个目标的 `generateMixinConfig` 生成一份 `avaritia.mixins.json`，开发运行和正式包读取同一资源。`check` 会运行 `verifyMixins`，对照主输出、正式包、加载器声明及类名。Fabric 的[测试清单](../shared/fabric/src/gameTest/resources/avaritia.gametest.mixins.json)只供 `gameTest` 使用。
+
+只有两个 1.20.1 目标生成并声明 refmap。`verifyMixins` 核对正式包中的实际映射，Forge 使用 `searge`，Fabric 使用 `named:intermediary`。NeoForge 和 Fabric 26.x 的开发与发行名称一致，省去 refmap，NeoForge 仍使用加载插件筛选联动。
+
+向第三方类注入时，先在插件里判断运行侧、依赖是否安装及目标签名。关联注册使用同一判定。升级时用最小依赖、兼容版本和签名不匹配的夹具分别验证，并触发目标类首次加载，例如创建 AE2 存储网络。
 
 ## 数据生成
 

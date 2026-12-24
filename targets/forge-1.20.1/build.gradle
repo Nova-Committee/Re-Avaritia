@@ -241,8 +241,7 @@ configurations {
  */
 Map<String, String> commonSystemProperties = [
         'forge.logging.console.level': 'debug',
-        "mixin.debug.export": "true",
-        "mixin.config":"${mod_id}.mixins.json"
+        "mixin.debug.export": "true"
 ]
 
 legacyForge {
@@ -363,7 +362,7 @@ jar {
     from('../../LICENSE')
     manifest {
         attributes([
-                "MixinConfigs"          : "${mod_id}.mixins.json,${mod_id}.black_hole_legacy.mixins.json"
+                "MixinConfigs"          : "${mod_id}.mixins.json"
         ])
     }
 }

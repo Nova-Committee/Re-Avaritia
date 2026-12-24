@@ -23,6 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "appeng.me.storage.NetworkStorage", remap = false)
 abstract class NetworkStorageMixin {
+    @Unique
+    private static final String TRANSFER = "(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;"
+            + "Lappeng/api/networking/security/IActionSource;)J";
+
     @WrapOperation(method = "getAvailableStacks(Lappeng/api/stacks/KeyCounter;)V", at = @At(value = "INVOKE",
             target = "Lappeng/api/storage/MEStorage;getAvailableStacks(Lappeng/api/stacks/KeyCounter;)V", remap = false))
     private void avaritia$mergeStorageBusViews(MEStorage mount, KeyCounter out, Operation<Void> original,
@@ -45,15 +49,15 @@ abstract class NetworkStorageMixin {
         if (contents.get() != null) contents.get().finish(out);
     }
 
-    @WrapOperation(method = "insert", at = @At(value = "INVOKE", remap = false,
-            target = "Lappeng/api/storage/MEStorage;insert(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Lappeng/api/networking/security/IActionSource;)J"))
+    @WrapOperation(method = "insert" + TRANSFER, at = @At(value = "INVOKE", remap = false,
+            target = "Lappeng/api/storage/MEStorage;insert" + TRANSFER))
     private long avaritia$quoteInsert(MEStorage mount, AEKey key, long amount, Actionable mode, IActionSource source,
             Operation<Long> original, @Share("avaritia$filled") LocalRef<StorageQuote> filled) {
         return avaritia$quoteOnce(mount, key, amount, mode, source, original, filled, true);
     }
 
-    @WrapOperation(method = "extract", at = @At(value = "INVOKE", remap = false,
-            target = "Lappeng/api/storage/MEStorage;extract(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;Lappeng/api/networking/security/IActionSource;)J"))
+    @WrapOperation(method = "extract" + TRANSFER, at = @At(value = "INVOKE", remap = false,
+            target = "Lappeng/api/storage/MEStorage;extract" + TRANSFER))
     private long avaritia$simulateExtractOnce(MEStorage mount, AEKey key, long amount, Actionable mode, IActionSource source,
             Operation<Long> original, @Share("avaritia$extracted") LocalRef<StorageQuote> seen) {
         return avaritia$quoteOnce(mount, key, amount, mode, source, original, seen, false);

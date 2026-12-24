@@ -33,7 +33,7 @@ class RecentProjectileAndMiningParityTest {
     @Test
     void interruptedSpecialBlockMiningRestoresOriginalBlock() throws IOException {
         String handler = compact(read("init/handler/InfinityHandler.java"));
-        String accessor = compact(read("mixin/accessor/ServerPlayerGameModeAccessor.java"));
+        String accessor = compact(read("init/mixins/accessor/ServerPlayerGameModeAccessor.java"));
         String mixinConfig = compact(Files.readString(MIXIN_CONFIG));
 
         assertAll(

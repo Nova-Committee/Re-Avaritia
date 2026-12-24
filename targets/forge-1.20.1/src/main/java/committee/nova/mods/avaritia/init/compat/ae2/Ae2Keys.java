@@ -17,13 +17,12 @@ final class Ae2Keys {
     }
 
     static boolean acceptsChestItem(AEItemKey key) {
-        var stack = key.getReadOnlyStack();
-        // The legacy chest persists ordinary tags. AE2's explicit item-and-tag factory excludes ForgeCaps.
-        return key.equals(AEItemKey.of(stack.getItem(), stack.getTag()));
+        // Reject ForgeCaps before constructing a stack. Transfer also checks the resulting tag (e.g. Damage:0).
+        return key.equals(AEItemKey.of(key.getItem(), key.getTag()));
     }
 
     static boolean isPlainItem(AEItemKey key) {
-        return key.equals(AEItemKey.of(key.getReadOnlyStack().getItem()));
+        return key.equals(AEItemKey.of(key.getItem()));
     }
 
     static boolean isPlainFluid(AEFluidKey key) {
