@@ -100,7 +100,7 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
         }
         boolean[] found = new boolean[singularityCount];
 
-        // 检查每个输入物品：要么匹配奇点，要么匹配 originalInputs
+        List<ItemStack> standardInputs = new ArrayList<>(originalInputs.size());
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
             if (stack.isEmpty()) continue;
@@ -119,20 +119,7 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
                 }
             }
 
-            // 如果没有匹配奇点，检查是否匹配 originalInputs
-            if (!matched) {
-                for (Ingredient ingredient : this.originalInputs) {
-                    if (ingredient.test(stack)) {
-                        matched = true;
-                        break;
-                    }
-                }
-            }
-
-            // 如果有物品既不匹配奇点也不匹配 originalInputs，返回false
-            if (!matched) {
-                return false;
-            }
+            if (!matched) standardInputs.add(stack);
         }
 
         // 验证所有奇点都被放置
@@ -140,7 +127,7 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
             if (!b) return false;
         }
 
-        return true;
+        return IngredientAssignment.matches(originalInputs, standardInputs, Ingredient::test);
     }
 
     /**
