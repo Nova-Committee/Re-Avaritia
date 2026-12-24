@@ -12,7 +12,6 @@ import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -82,10 +81,7 @@ public record ExtremeCraftingTableCategory(ITierCraftingRecipe recipe) implement
             widgets.addSlot(EmiStack.of(output), 164, 70).large(true).recipeContext(this).drawBack(false);
         } else if (recipe instanceof ShapelessTableCraftingRecipe) {
             shapelessRecipe(widgets, inputs);
-            var result = widgets.addSlot(EmiStack.of(output), 164, 70).large(true).recipeContext(this).drawBack(false);
-            if (recipe instanceof InfinityCatalystCraftRecipe catalyst && "default".equals(catalyst.getGroup())) {
-                result.appendTooltip(Component.translatable("recipe.avaritia.return_singularities"));
-            }
+            widgets.addSlot(EmiStack.of(output), 164, 70).large(true).recipeContext(this).drawBack(false);
         }
     }
 
@@ -94,10 +90,7 @@ public record ExtremeCraftingTableCategory(ITierCraftingRecipe recipe) implement
             for (int j = 0; j < 9; j++) {
                 int index = j + (i * 9);
                 if (index < inputs.size()) {
-                    var input = widgetHolder.addSlot(EmiIngredient.of(inputs.get(index)), j * 18 + 2, i * 18 + 2).drawBack(false);
-                    if (recipe instanceof InfinityCatalystCraftRecipe catalyst && catalyst.returnsSingularity(index)) {
-                        input.appendTooltip(Component.translatable("recipe.avaritia.return_singularities"));
-                    }
+                    widgetHolder.addSlot(EmiIngredient.of(inputs.get(index)), j * 18 + 2, i * 18 + 2).drawBack(false);
                 }
             }
         }

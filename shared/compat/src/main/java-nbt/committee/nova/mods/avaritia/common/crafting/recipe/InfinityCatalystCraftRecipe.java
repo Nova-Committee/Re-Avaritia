@@ -16,10 +16,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 //? if forge {
 /*import net.minecraftforge.common.util.RecipeMatcher;
-import net.minecraftforge.items.IItemHandler;
-*///?} else {
-import committee.nova.mods.avaritia.api.common.wrapper.ItemHandler;
-//?}
+*///?}
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -60,10 +57,6 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
             INGREDIENTS_LOADED.put(this, true);
         }
         return super.getIngredients();
-    }
-
-    public boolean returnsSingularity(int inputIndex) {
-        return "default".equals(group) && inputIndex >= originalInputs.size();
     }
 
     @Override
@@ -159,31 +152,6 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
                *///?} else {
                RecipeIngredients.matches(inputs, this.originalInputs);
                //?}
-    }
-
-    @Override
-    //? if forge {
-    /*public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull IItemHandler inv) {
-    *///?} else {
-    public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull ItemHandler inv) {
-    //?}
-        var remaining = super.getRemainingItems(inv);
-
-        if ("default".equals(group)) {
-            var templates = SingularityTemplates.get(singularity -> singularity.getIngredient() != Ingredient.EMPTY);
-            for (int i = 0; i < remaining.size(); i++) {
-                var stack = inv.getStackInSlot(i);
-                if (stack.isEmpty()) continue;
-                for (var template : templates) {
-                    if (ItemStack.isSameItemSameTags(stack, template)) {
-                        remaining.set(i, template.copyWithCount(1));
-                        break;
-                    }
-                }
-            }
-        }
-
-        return remaining;
     }
 
     @Override

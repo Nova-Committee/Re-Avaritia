@@ -94,26 +94,19 @@ public class ExtremeCraftingTableCategory implements IRecipeCategory<ITierCrafti
             }
             builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(output);
         } else if (recipe instanceof ShapelessTableCraftingRecipe) {
-            var catalyst = recipe instanceof InfinityCatalystCraftRecipe value ? value : null;
-            shapelessRecipe(builder, inputs, catalyst);
-            var result = builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(output);
-            if (catalyst != null && "default".equals(catalyst.getGroup())) {
-                result.addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.translatable("recipe.avaritia.return_singularities")));
-            }
+            shapelessRecipe(builder, inputs);
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(output);
         }
         builder.moveRecipeTransferButton(170, 120);
     }
 
-    private void shapelessRecipe(@NotNull IRecipeLayoutBuilder builder, NonNullList<Ingredient> inputs, InfinityCatalystCraftRecipe catalyst) {
+    private void shapelessRecipe(@NotNull IRecipeLayoutBuilder builder, NonNullList<Ingredient> inputs) {
         for (int i = 0; i < 9; i++) {
             for (int j = 0; j < 9; j++) {
                 int index = j + (i * 9);
 
                 if (index < inputs.size()) {
-                    var input = builder.addSlot(RecipeIngredientRole.INPUT, j * 18 + 2, i * 18 + 2).addIngredients(inputs.get(index));
-                    if (catalyst != null && catalyst.returnsSingularity(index)) {
-                        input.addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.translatable("recipe.avaritia.return_singularities")));
-                    }
+                    builder.addSlot(RecipeIngredientRole.INPUT, j * 18 + 2, i * 18 + 2).addIngredients(inputs.get(index));
                 }
             }
         }
