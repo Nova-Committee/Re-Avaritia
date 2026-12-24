@@ -18,6 +18,8 @@ Fabric 1.20.1 允许只装 Loader。[轮盘键](../../../../targets/fabric-1.20.
 
 [统一清单](../../../../gradle/mixins.gradle)按目标生成生产资源。一个配置只能指定一个 Mixin 包根，因此把原两套入口的注入类集中到 `init.mixins`，保持加载插件、事件和业务类在外。运行和归档都使用生成资源。黑洞和 GiveDisplay 按原顺序并入，NeoForge 26.1.2 先前动态追加的 AE2 项排在静态项之后。Fabric 的[测试配置](../../../../shared/fabric/src/gameTest/resources/avaritia.gametest.mixins.json)只加入 `gameTest`，26.x 的原生场景仍归 `armorTest`。维护者应同时校对目标选源和侧别，`verifyMixins` 比较编译类、配置内容及实际装包声明。
 
+插件筛选和名称转换分别决定。Forge 与 Fabric 1.20.1 各自生成并打包实际映射，构建检查声明、文件及命名空间。其余目标开发和发行使用相同名称。NeoForge 保留插件用于选择可选注入，移除指向不存在文件的声明，避免加载器在每次启动时警告。空文件不能证明名称转换正确。
+
 ## Alternatives considered
 
 把包根扩大到整个业务包会让普通类进入 Mixin 的保留范围。只排除未声明的 JSON 可以减少归档条目，仍需同步多个加载入口和插件动态列表。按磁盘文件自动发现类还会把空壳和错误侧别带回产品。

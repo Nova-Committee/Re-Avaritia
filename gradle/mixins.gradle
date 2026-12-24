@@ -94,10 +94,10 @@ if (project.name == 'neoforge-26.1.2') common += storage
 def config = [required: true, minVersion: '0.8', package: base,
               compatibilityLevel: legacy ? 'JAVA_17' : fabric ? 'JAVA_25' : 'JAVA_21',
               mixins: common, client: client, injectors: [defaultRequire: 1]]
-if (!fabric || legacy) {
-    config.plugin = 'committee.nova.mods.avaritia.init.AvaritiaMixinPlugin'
-    config.refmap = 'avaritia.refmap.json'
-}
+if (!fabric || legacy) config.plugin = 'committee.nova.mods.avaritia.init.AvaritiaMixinPlugin'
+// Only the two 1.20.1 toolchains remap release names. Plugin selection is independent.
+def refmapNamespace = forge ? 'searge' : fabric && legacy ? 'named:intermediary' : null
+if (refmapNamespace) config.refmap = 'avaritia.refmap.json'
 def json = JsonOutput.prettyPrint(JsonOutput.toJson(config)) + '\n'
 def generated = layout.buildDirectory.dir('generated/mixin-config')
 def generate = tasks.register('generateMixinConfig') {
@@ -168,7 +168,18 @@ def verifyMixins = tasks.register('verifyMixins') {
             verify(jar.name, jar.entries().toList()*.name, { jar.getInputStream(jar.getJarEntry(it)).getText('UTF-8') })
             def declaration = jar.manifest?.mainAttributes?.getValue('MixinConfigs')
             if (declaration != (forge ? configName : null)) throw new GradleException("Incorrect MixinConfigs: ${declaration}")
-            if (legacy && !jar.getJarEntry(config.refmap)) throw new GradleException("Missing refmap: ${jar.name}")
+            def refmaps = jar.entries().toList()*.name.findAll { it.endsWith('refmap.json') }
+            if (refmaps != (refmapNamespace ? [config.refmap] : [])) {
+                throw new GradleException("${jar.name}: expected refmap ${config.refmap}, found ${refmaps}")
+            }
+            if (refmapNamespace) {
+                def refmap = new JsonSlurper().parse(jar.getInputStream(jar.getJarEntry(config.refmap)))
+                def mappings = refmap.mappings
+                if (!(mappings instanceof Map) || mappings.isEmpty() || refmap.data?.get(refmapNamespace) != mappings ||
+                        !mappings.every { owner, members -> owner + '.class' in classNames && members instanceof Map && !members.isEmpty() }) {
+                    throw new GradleException("${jar.name}: invalid ${refmapNamespace} mappings in ${config.refmap}")
+                }
+            }
         }
     }
 }

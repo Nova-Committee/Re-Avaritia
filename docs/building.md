@@ -66,6 +66,8 @@ Resources, unit tests and game tests have separate roots. [Common resources](../
 
 Register hooks in the [ordered list](../gradle/mixins.gradle) by target and side. Keep Mixins under `committee.nova.mods.avaritia.init.mixins` and the plugin and game logic outside that package. Each target's `generateMixinConfig` writes one `avaritia.mixins.json` shared by development runs and the release JAR. `check` runs `verifyMixins` to compare main output, release contents, loader metadata and class names. Fabric uses a separate [test configuration](../shared/fabric/src/gameTest/resources/avaritia.gametest.mixins.json) only in `gameTest`.
 
+Only the two 1.20.1 targets generate and declare a refmap. `verifyMixins` checks the packaged mappings against the `searge` namespace on Forge and `named:intermediary` on Fabric. NeoForge and Fabric 26.x use the same names in development and release and must omit the refmap. Keep the selection plugin on NeoForge.
+
 For third-party hooks, check the side, installed mods and target signatures in the plugin. Gate related registrations on the same decision. Test upgrades with minimal dependencies, supported versions and an incompatible signature fixture. Trigger the target class, for example by creating an AE2 storage network.
 
 ## Data generation

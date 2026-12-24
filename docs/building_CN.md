@@ -66,6 +66,8 @@ export JAVA_HOME=/path/to/jdk-25
 
 在[统一清单](../gradle/mixins.gradle)中按目标和运行侧登记类，保留有依赖关系的先后顺序。主源使用 `committee.nova.mods.avaritia.init.mixins` 包，插件和业务类放在包外。每个目标的 `generateMixinConfig` 生成一份 `avaritia.mixins.json`，开发运行和正式包读取同一资源。`check` 会运行 `verifyMixins`，对照主输出、正式包、加载器声明及类名。Fabric 的[测试清单](../shared/fabric/src/gameTest/resources/avaritia.gametest.mixins.json)只供 `gameTest` 使用。
 
+只有两个 1.20.1 目标生成并声明 refmap。`verifyMixins` 核对正式包中的实际映射，Forge 使用 `searge`，Fabric 使用 `named:intermediary`。NeoForge 和 Fabric 26.x 的开发与发行名称一致，省去 refmap，NeoForge 仍使用加载插件筛选联动。
+
 向第三方类注入时，先在插件里判断运行侧、依赖是否安装及目标签名。关联注册使用同一判定。升级时用最小依赖、兼容版本和签名不匹配的夹具分别验证，并触发目标类首次加载，例如创建 AE2 存储网络。
 
 ## 数据生成
