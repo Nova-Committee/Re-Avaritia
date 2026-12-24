@@ -67,8 +67,8 @@ public final class AvaritiaMEStorage implements MEStorage {
         Object storage = storageIdentity();
         if (storage instanceof ServerChestHandler chest && key instanceof AEItemKey item && Ae2Keys.acceptsChestItem(item)) {
             //? if forge {
-            // AE2 15.0 has toStack() but no cached read-only view.
             var template = item.toStack();
+            if (!java.util.Objects.equals(item.getTag(), template.hasTag() ? template.getTag() : null)) return 0L;
             //?} else {
             /*var template = item.getReadOnlyStack();
             *///?}

@@ -45,6 +45,25 @@ public final class Ae2StorageGameTests {
                     var first = itemWithCaps(variant, 14);
                     var second = itemWithCaps(variant, 27);
                     var source = IActionSource.empty();
+                    var bare = AEItemKey.of(Items.DIAMOND_PICKAXE);
+                    var actual = AEItemKey.of(new ItemStack(Items.DIAMOND_PICKAXE));
+                    helper.assertTrue(!bare.equals(actual) && AEItemKey.of(bare.toStack()).equals(actual),
+                            "building a stack normalizes a bare tool to Damage:0");
+                    helper.assertTrue(chest.insert(bare, 11, Actionable.SIMULATE, source) == 0
+                                    && chest.insert(bare, 11, Actionable.MODULATE, source) == 0
+                                    && chest.getAvailableStacks().get(bare) == 0 && chest.getAvailableStacks().get(actual) == 0,
+                            "a bare tool must not create stock under another AE2 key");
+                    helper.assertTrue(chest.insert(actual, 13, Actionable.SIMULATE, source) == 13
+                                    && chest.insert(actual, 13, Actionable.MODULATE, source) == 13
+                                    && chest.getAvailableStacks().get(actual) == 13 && chest.getAvailableStacks().get(bare) == 0,
+                            "a default tool keeps its real key and exact amount");
+                    helper.assertTrue(chest.extract(bare, 7, Actionable.SIMULATE, source) == 0
+                                    && chest.extract(bare, 7, Actionable.MODULATE, source) == 0
+                                    && chest.getAvailableStacks().get(actual) == 13
+                                    && chest.extract(actual, 13, Actionable.SIMULATE, source) == 13
+                                    && chest.extract(actual, 13, Actionable.MODULATE, source) == 13
+                                    && chest.getAvailableStacks().get(actual) == 0,
+                            "only the listed tool key can quote and debit the real stock");
                     helper.assertTrue(!first.equals(second), "ForgeCaps produces distinct AE keys");
                     for (var key : new AEItemKey[]{first, second}) {
                         helper.assertTrue(chest.insert(key, 1, Actionable.MODULATE, source) == 0

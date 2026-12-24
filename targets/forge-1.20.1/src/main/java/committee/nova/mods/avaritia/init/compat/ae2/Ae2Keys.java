@@ -17,7 +17,7 @@ final class Ae2Keys {
     }
 
     static boolean acceptsChestItem(AEItemKey key) {
-        // The legacy chest persists ordinary tags. AE2's explicit item-and-tag factory excludes ForgeCaps.
+        // Reject ForgeCaps before constructing a stack. Transfer also checks the resulting tag (e.g. Damage:0).
         return key.equals(AEItemKey.of(key.getItem(), key.getTag()));
     }
 
