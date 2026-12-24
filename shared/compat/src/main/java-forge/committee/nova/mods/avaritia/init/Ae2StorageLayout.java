@@ -22,6 +22,7 @@ enum Ae2StorageLayout {
     static Ae2StorageLayout inspect(MixinTargets classes) throws IOException, ClassNotFoundException {
         var storage = classes.api("appeng.api.storage.MEStorage", true);
         publicMethod(classes.api("appeng.api.config.Actionable", false), "isSimulate", "()Z", false);
+        checkStorageKeys(classes);
         var network = classes.api("appeng.me.storage.NetworkStorage", false);
         var wrapper = classes.read("appeng.me.storage.DelegatingMEInventory");
         var handler = classes.read("appeng.me.storage.MEInventoryHandler");
@@ -40,16 +41,63 @@ enum Ae2StorageLayout {
         return detect(network);
     }
 
+    // Key conversion and counters are linked lazily, after the bus has already exposed its storage.
+    private static void checkStorageKeys(MixinTargets classes) throws IOException, ClassNotFoundException {
+        classes.api("appeng.api.networking.security.IActionSource", true);
+        classes.api("appeng.api.stacks.AEKey", false);
+        var counter = classes.api("appeng.api.stacks.KeyCounter", false);
+        publicMethod(counter, "<init>", "()V", false);
+        publicMethod(counter, "isEmpty", "()Z", false);
+        publicMethod(counter, "iterator", "()Ljava/util/Iterator;", false);
+        publicMethod(counter, "addAll", LIST, false);
+        publicMethod(counter, "get", "(Lappeng/api/stacks/AEKey;)J", false);
+        publicMethod(counter, "add", "(Lappeng/api/stacks/AEKey;J)V", false);
+        publicMethod(counter, "set", "(Lappeng/api/stacks/AEKey;J)V", false);
+
+        var item = classes.api("appeng.api.stacks.AEItemKey", false);
+        var fluid = classes.api("appeng.api.stacks.AEFluidKey", false);
+        //? if 26.1.2 {
+        /*checkResourceKey(item, "Lnet/neoforged/neoforge/transfer/item/ItemResource;");
+        checkResourceKey(fluid, "Lnet/neoforged/neoforge/transfer/fluid/FluidResource;");
+        *///?} else {
+        publicMethod(item, "getId", "()Lnet/minecraft/resources/ResourceLocation;", false);
+        publicMethod(fluid, "getId", "()Lnet/minecraft/resources/ResourceLocation;", false);
+        publicMethod(item, "of", "(Lnet/minecraft/world/level/ItemLike;)Lappeng/api/stacks/AEItemKey;", true);
+        publicMethod(fluid, "of", "(Lnet/minecraft/world/level/material/Fluid;)Lappeng/api/stacks/AEFluidKey;", true);
+        //? if forge {
+        publicMethod(item, "getItem", "()Lnet/minecraft/world/item/Item;", false);
+        publicMethod(item, "getTag", "()Lnet/minecraft/nbt/CompoundTag;", false);
+        publicMethod(item, "toStack", "()Lnet/minecraft/world/item/ItemStack;", false);
+        publicMethod(item, "of", "(Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/nbt/CompoundTag;)Lappeng/api/stacks/AEItemKey;", true);
+        publicMethod(fluid, "hasTag", "()Z", false);
+        //?} else {
+        /*publicMethod(item, "getReadOnlyStack", "()Lnet/minecraft/world/item/ItemStack;", false);
+        publicMethod(item, "of", "(Lnet/minecraft/world/item/ItemStack;)Lappeng/api/stacks/AEItemKey;", true);
+        publicMethod(fluid, "toStack", "(I)Lnet/neoforged/neoforge/fluids/FluidStack;", false);
+        *///?}
+        //?}
+    }
+
+    //? if 26.1.2 {
+    /*private static void checkResourceKey(ClassNode key, String resource) throws IOException {
+        publicMethod(key, "toResource", "()" + resource, false);
+        publicMethod(key, "of", "(" + resource + ")L" + key.name + ";", true);
+    }
+    *///?}
+
     static Ae2StorageLayout detect(ClassNode network) throws IOException {
         var listing = method(network, "getAvailableStacks", LIST, false);
         boolean iteration = false, surface = false, readsGuard = false, writesGuard = false;
         for (var instruction : listing.instructions) {
             if (instruction instanceof MethodInsnNode call && call.owner.equals(network.name)) {
                 if (call.name.equals("diveIteration")) {
-                    if (!call.desc.equals(MODE + "Z") || call.getOpcode() != Opcodes.INVOKEVIRTUAL) return UNSUPPORTED;
+                    if (iteration || !call.desc.equals(MODE + "Z") || call.getOpcode() != Opcodes.INVOKEVIRTUAL) return UNSUPPORTED;
                     iteration = true;
                 }
-                if (call.name.equals("surface") && call.desc.equals(MODE + "V")) surface = true;
+                if (call.name.equals("surface") && call.desc.equals(MODE + "V")) {
+                    if (!iteration || surface || call.getOpcode() != Opcodes.INVOKEVIRTUAL) return UNSUPPORTED;
+                    surface = true;
+                }
             }
             if (instruction instanceof FieldInsnNode field && field.owner.equals(network.name)
                     && field.name.equals("mountsInUse") && field.desc.equals("Z")) {

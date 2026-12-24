@@ -5,6 +5,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 
 import java.io.IOException;
 
@@ -43,11 +44,50 @@ class Ae2StorageLayoutTest {
     }
 
     @Test
+    void oldItemKeysRemainUsableWithoutReadOnlyStack() throws Exception {
+        assertEquals(Ae2StorageLayout.PASS, Ae2StorageLayout.inspect(name -> {
+            var type = read(name);
+            type.methods.removeIf(method -> method.name.equals("getReadOnlyStack"));
+            return type;
+        }));
+        for (String owner : new String[]{"Ae2Keys", "AvaritiaMEStorage"}) {
+            var type = read("committee.nova.mods.avaritia.init.compat.ae2." + owner);
+            for (var method : type.methods) {
+                for (var instruction : method.instructions) {
+                    if (instruction instanceof MethodInsnNode call && call.owner.equals("appeng/api/stacks/AEItemKey")) {
+                        assertNotEquals("getReadOnlyStack", call.name, owner);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void missingTransferMethodsBlockRegistration() {
+        for (String member : new String[]{"toStack", "getTag", "of", "iterator", "add", "get", "set", "hasTag"}) {
+            var failure = assertThrows(IOException.class, () -> Ae2StorageLayout.inspect(name -> {
+                var type = read(name);
+                type.methods.removeIf(method -> method.name.equals(member));
+                return type;
+            }));
+            assertTrue(failure.getMessage().contains("." + member + "("), member);
+        }
+    }
+
+    @Test
     void passBasedListingNeedsTheExactShadow() throws IOException {
         var type = network();
         assertEquals(Ae2StorageLayout.PASS, Ae2StorageLayout.detect(type));
         type.methods.stream().filter(m -> m.name.equals("diveList")).findFirst().orElseThrow().desc = "()Z";
         assertThrows(IOException.class, () -> Ae2StorageLayout.detect(type));
+    }
+
+    @Test
+    void ambiguousIterationCallsAreNotReplayed() throws IOException {
+        var type = network();
+        var code = type.methods.stream().filter(m -> m.name.equals("getAvailableStacks")).findFirst().orElseThrow().instructions;
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "diveIteration", "(Lappeng/api/config/Actionable;)Z"));
+        assertEquals(Ae2StorageLayout.UNSUPPORTED, Ae2StorageLayout.detect(type));
     }
 
     @Test
