@@ -35,6 +35,19 @@ final class CatalystRemainderChecks {
         helper.assertTrue(scripted.matches(grid, helper.getLevel()), "scripted catalyst should match");
         helper.assertTrue(scripted.getRemainingItems(grid).get(80).is(Items.GLASS_BOTTLE),
                 "declared remainder must apply before a viewer requests ingredients");
+        var customInputs = NonNullList.<Ingredient>create();
+        customInputs.add(Ingredient.of(Items.BRICK));
+        customInputs.add(Ingredient.of(Items.CLAY_BALL));
+        var custom = new InfinityCatalystCraftRecipe(new ResourceLocation("avaritia_gametest", "custom"),
+                "custom", customInputs, 6);
+        custom.setTransformers((index, stack) -> index == 0 ? stack.copy() : ItemStack.EMPTY);
+        var reversed = new SimpleContainer(81);
+        reversed.setItem(1, new ItemStack(Items.CLAY_BALL));
+        reversed.setItem(77, new ItemStack(Items.BRICK));
+        helper.assertTrue(custom.matches(reversed, helper.getLevel()), "custom catalyst should match");
+        var customRemaining = custom.getRemainingItems(reversed);
+        helper.assertTrue(customRemaining.get(1).isEmpty() && customRemaining.get(77).is(Items.BRICK),
+                "custom catalyst lost its declared remainder on the first craft");
         helper.succeed();
     }
 }
