@@ -42,12 +42,12 @@ class ExtremeSmithingRecipeTest {
 
         NonNullList<Ingredient> inputs = recipe.getIngredients();
 
-        assertEquals(3, inputs.size());
+        assertEquals(5, inputs.size());
         assertTrue(inputs.get(0).test(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)));
         assertTrue(inputs.get(1).test(new ItemStack(Items.DIAMOND_CHESTPLATE)));
-        // The three addition slots share one multi-item ingredient since 26.3.
+        // A single predicate passed by a script remains valid in each slot.
         assertTrue(inputs.get(2).test(new ItemStack(Items.NETHER_STAR)));
-        assertTrue(inputs.get(2).test(new ItemStack(Items.END_CRYSTAL)));
-        assertTrue(inputs.get(2).test(new ItemStack(Items.ELYTRA)));
+        assertTrue(inputs.get(3).test(new ItemStack(Items.END_CRYSTAL)));
+        assertTrue(inputs.get(4).test(new ItemStack(Items.ELYTRA)));
     }
 }

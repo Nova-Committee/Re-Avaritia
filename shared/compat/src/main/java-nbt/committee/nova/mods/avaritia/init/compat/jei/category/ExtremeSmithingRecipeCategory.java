@@ -19,11 +19,9 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
 
 /**
  * @Project: Avaritia
@@ -80,14 +78,10 @@ public class ExtremeSmithingRecipeCategory implements IRecipeCategory<ExtremeSmi
         builder.addSlot(RecipeIngredientRole.INPUT, 45, 23)
                 .addIngredients(recipe.base);
 
-        builder.addSlot(RecipeIngredientRole.INPUT, 45, 5)
-                .addIngredients(Ingredient.of(Arrays.stream(recipe.additions.getItems()).toList().get(0)));
-        builder.addSlot(RecipeIngredientRole.INPUT, 63, 23)
-                .addIngredients(Ingredient.of(Arrays.stream(recipe.additions.getItems()).toList().get(1)));
-        builder.addSlot(RecipeIngredientRole.INPUT, 45, 41)
-                .addIngredients(Ingredient.of(Arrays.stream(recipe.additions.getItems()).toList().get(2)));
-
-
+        var additions = recipe.getAdditionIngredients();
+        builder.addSlot(RecipeIngredientRole.INPUT, 63, 23).addIngredients(additions.get(1));
+        builder.addSlot(RecipeIngredientRole.INPUT, 45, 5).addIngredients(additions.get(0));
+        builder.addSlot(RecipeIngredientRole.INPUT, 45, 41).addIngredients(additions.get(2));
         builder.addSlot(RecipeIngredientRole.OUTPUT, 117, 23)
                 .addItemStack(getResultItem(recipe));
         builder.moveRecipeTransferButton(160, 68);

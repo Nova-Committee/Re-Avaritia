@@ -63,13 +63,12 @@ public class ExtremeSmithingRecipeCategory implements IRecipeCategory<RecipeHold
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, @NotNull RecipeHolder<ExtremeSmithingRecipe> recipeHolder, @NotNull IFocusGroup focuses) {
         var recipe = recipeHolder.value();
-        // 26.3 的 Ingredient 是 holderSet 包装，没有 CompoundIngredient 可拆；
-        // 三个附加槽位共享同一个 additions 成分，与菜单的 acceptsAddition 校验语义一致。
         builder.addSlot(RecipeIngredientRole.INPUT, 27, 23).add(recipe.template);
         builder.addSlot(RecipeIngredientRole.INPUT, 45, 23).add(recipe.base);
-        builder.addSlot(RecipeIngredientRole.INPUT, 63, 23).add(recipe.additions);
-        builder.addSlot(RecipeIngredientRole.INPUT, 45, 5).add(recipe.additions);
-        builder.addSlot(RecipeIngredientRole.INPUT, 45, 41).add(recipe.additions);
+        var additions = recipe.getAdditionIngredients();
+        builder.addSlot(RecipeIngredientRole.INPUT, 63, 23).add(additions.get(1));
+        builder.addSlot(RecipeIngredientRole.INPUT, 45, 5).add(additions.get(0));
+        builder.addSlot(RecipeIngredientRole.INPUT, 45, 41).add(additions.get(2));
         builder.addSlot(RecipeIngredientRole.OUTPUT, 117, 23).add(getResultItem(recipe));
         builder.moveRecipeTransferButton(160, 68);
     }
@@ -85,6 +84,6 @@ public class ExtremeSmithingRecipeCategory implements IRecipeCategory<RecipeHold
     @Override
     public boolean isHandled(@NotNull RecipeHolder<ExtremeSmithingRecipe> recipeHolder) {
         var recipe = recipeHolder.value();
-        return !recipe.template.isEmpty() && !recipe.base.isEmpty() && !recipe.additions.isEmpty();
+        return !recipe.isIncomplete();
     }
 }

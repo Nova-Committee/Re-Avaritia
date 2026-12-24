@@ -11,7 +11,6 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 
 import java.util.Collection;
-import java.util.List;
 
 @RecipeTypeMapper(requiredMods = "projecte")
 public final class AvaritiaExtremeSmithingMapper extends BaseRecipeTypeMapper {
@@ -46,8 +45,7 @@ public final class AvaritiaExtremeSmithingMapper extends BaseRecipeTypeMapper {
     @Override
     protected Collection<Ingredient> getIngredients(Recipe<?> recipe) {
         return recipe instanceof ExtremeSmithingRecipe smithingRecipe
-                ? List.of(smithingRecipe.template, smithingRecipe.base,
-                        smithingRecipe.additions, smithingRecipe.additions, smithingRecipe.additions)
+                ? smithingRecipe.getIngredients()
                 : super.getIngredients(recipe);
     }
 }
