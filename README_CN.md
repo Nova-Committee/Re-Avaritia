@@ -24,7 +24,7 @@ Re:Avaritia 是 [Avaritia（无尽贪婪）](https://www.mcmod.cn/class/505.html
 ## 许可
 
 - 代码: [MIT](LICENSE)
-- 贴图资源：**All Rights Reserved（ARR，保留所有权利）**。贴图所有者：**MHanHanBing**。未经作者事先书面许可，不得复制、再分发、修改或用于整合包。所有者保留对未经授权的使用追究法律责任的权利。
+- 贴图资源：**All Rights Reserved（ARR，保留所有权利）**。贴图所有者：**MHanHanBing**。任何人均可将本模组加入整合包，在其中使用随附贴图，并随本模组一同复制和分发这些贴图，无需另行授权。除此之外，未经作者事先书面许可，不得复制、再分发或修改贴图。所有者保留对未经授权的使用追究法律责任的权利。
 
 ## 其他 Avaritia 项目
 * [Avaritia (1.1x)](https://www.curseforge.com/minecraft/mc-mods/avaritia-1-10)

@@ -24,7 +24,7 @@ Re:Avaritia is an unofficial recreation of Avaritia, with extreme crafting, neut
 ## License
 
 - Code: [MIT](LICENSE)
-- Texture resources: **All Rights Reserved (ARR)**. Texture owner: **MHanHanBing**. Without prior written permission from the author, these resources may not be copied, redistributed, modified, or used in modpacks. The owner reserves the right to pursue legal liability for unauthorized use.
+- Texture resources: **All Rights Reserved (ARR)**. Texture owner: **MHanHanBing**. Anyone may include this mod in a modpack, use its bundled textures within that modpack, and copy and distribute those textures together with this mod without separate authorization. Otherwise, the textures may not be copied, redistributed, or modified without the author's prior written permission. The owner reserves the right to pursue legal liability for unauthorized use.
 
 ## Related Avaritia projects
 * [Avaritia (1.1x)](https://www.curseforge.com/minecraft/mc-mods/avaritia-1-10)
