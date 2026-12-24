@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -65,5 +67,24 @@ class ExtremeSmithingRecipeTest {
         assertTrue(recipe.matches(input, null));
         input.setItem(4, new ItemStack(Items.GOLD_INGOT));
         assertFalse(recipe.matches(input, null));
+    }
+
+    @Test
+    void potionFollowsItsRequirementWhenMoved() {
+        var json = JsonParser.parseString("""
+                {"template":{"item":"minecraft:paper"}, "base":{"item":"minecraft:stick"},
+                 "addition":[{"item":"minecraft:potion"},{"item":"minecraft:gold_ingot"},{"item":"minecraft:diamond"}],
+                 "potion":"minecraft:swiftness", "result":{"item":"minecraft:beacon"}}
+                """).getAsJsonObject();
+        var recipe = new ExtremeSmithingRecipe.Serializer().fromJson(new ResourceLocation("test", "potion"), json);
+        var input = new SimpleContainer(new ItemStack(Items.PAPER), new ItemStack(Items.STICK),
+                new ItemStack(Items.DIAMOND), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.POTION));
+        assertFalse(recipe.matches(input, null));
+        for (var wrong : java.util.List.of(Potions.WATER, Potions.POISON, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS)) {
+            input.setItem(4, PotionUtils.setPotion(new ItemStack(Items.POTION), wrong));
+            assertFalse(recipe.matches(input, null));
+        }
+        input.setItem(4, recipe.potionAddition());
+        assertTrue(recipe.matches(input, null));
     }
 }

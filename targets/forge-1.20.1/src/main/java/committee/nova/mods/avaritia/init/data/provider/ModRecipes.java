@@ -23,7 +23,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -639,9 +638,10 @@ public class ModRecipes extends RecipeProvider implements IConditionBuilder {
         ModExtremeSmithingRecipeBuilder.smithing(
                         Ingredient.of(ModItems.upgrade_smithing_template.get()),
                         Ingredient.of(Items.DIAMOND_HORSE_ARMOR),
-                        CompoundIngredient.of(Ingredient.of(PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.SWIFTNESS)), Ingredient.of(ModItems.enhancement_core.get()), Ingredient.of(Items.BLUE_ICE)),
+                        CompoundIngredient.of(Ingredient.of(Items.POTION), Ingredient.of(ModItems.enhancement_core.get()), Ingredient.of(Items.BLUE_ICE)),
                         RecipeCategory.MISC,
                         ModItems.neutron_horse_armor.get().asItem())
+                .potion(Potions.SWIFTNESS)
                 .unlockedBy("has_item", has(ModItems.upgrade_smithing_template.get()))
                 .save(consumer);
 

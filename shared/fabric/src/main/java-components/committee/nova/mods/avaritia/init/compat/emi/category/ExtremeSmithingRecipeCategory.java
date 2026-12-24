@@ -36,7 +36,10 @@ public record ExtremeSmithingRecipeCategory(ExtremeSmithingRecipe recipe) implem
 
     @Override
     public List<EmiIngredient> getInputs() {
-        return this.recipe.getIngredients().stream().map(EmiIngredient::of).toList();
+        var inputs = new java.util.ArrayList<>(recipe.getIngredients().stream().map(EmiIngredient::of).toList());
+        var potion = recipe.potionAddition();
+        if (!potion.isEmpty()) inputs.set(2, EmiStack.of(potion));
+        return inputs;
     }
 
     @Override
@@ -61,7 +64,7 @@ public record ExtremeSmithingRecipeCategory(ExtremeSmithingRecipe recipe) implem
         widgets.addTexture(TEXTURE, 1, 1);
         widgets.addSlot(EmiIngredient.of(recipe.template), 27, 23).drawBack(false);
         widgets.addSlot(EmiIngredient.of(recipe.base), 45, 23).drawBack(false);
-        widgets.addSlot(EmiIngredient.of(recipe.getAdditionIngredients().get(0)), 45, 5).drawBack(false);
+        widgets.addSlot(getInputs().get(2), 45, 5).drawBack(false);
         widgets.addSlot(EmiIngredient.of(recipe.getAdditionIngredients().get(1)), 63, 23).drawBack(false);
         widgets.addSlot(EmiIngredient.of(recipe.getAdditionIngredients().get(2)), 45, 41).drawBack(false);
         widgets.addSlot(EmiStack.of(getResultItem(recipe)), 117, 23).recipeContext(this).drawBack(false);

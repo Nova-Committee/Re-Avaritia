@@ -14,6 +14,7 @@
   "base": {
     "item": "minecraft:netherite_nautilus_armor"
   },
+  "potion": "minecraft:water_breathing",
   "result": {
     "item": "avaritia:neutron_nautilus_armor"
   },

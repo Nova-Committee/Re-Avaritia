@@ -67,7 +67,10 @@ public class ExtremeSmithingRecipeCategory implements IRecipeCategory<RecipeHold
         builder.addSlot(RecipeIngredientRole.INPUT, 45, 23).add(recipe.base);
         var additions = recipe.getAdditionIngredients();
         builder.addSlot(RecipeIngredientRole.INPUT, 63, 23).add(additions.get(1));
-        builder.addSlot(RecipeIngredientRole.INPUT, 45, 5).add(additions.get(0));
+        var top = builder.addSlot(RecipeIngredientRole.INPUT, 45, 5);
+        var potion = recipe.potionAddition();
+        if (potion.isEmpty()) top.add(additions.get(0));
+        else top.add(potion);
         builder.addSlot(RecipeIngredientRole.INPUT, 45, 41).add(additions.get(2));
         builder.addSlot(RecipeIngredientRole.OUTPUT, 117, 23).add(getResultItem(recipe));
         builder.moveRecipeTransferButton(160, 68);

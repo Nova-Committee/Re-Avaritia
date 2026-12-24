@@ -11,11 +11,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * @Project: Avaritia
@@ -28,6 +33,7 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
     public final Ingredient template;
     public final Ingredient base;
     private final List<Ingredient> additions;
+    private final Optional<Potion> potion;
     public final ItemStack result;
 
     public ExtremeSmithingRecipe(ResourceLocation pId, Ingredient pTemplate, Ingredient pBase, Ingredient additions, ItemStack pResult) {
@@ -35,6 +41,12 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
     }
 
     public ExtremeSmithingRecipe(ResourceLocation pId, Ingredient pTemplate, Ingredient pBase, List<Ingredient> additions, ItemStack pResult) {
+        this(pId, pTemplate, pBase, additions, pResult, Optional.empty());
+    }
+
+    private ExtremeSmithingRecipe(ResourceLocation pId, Ingredient pTemplate, Ingredient pBase, List<Ingredient> additions, ItemStack pResult,
+                                  Optional<Potion> potion) {
+        this.potion = potion;
         if (additions.size() != 3) throw new IllegalArgumentException("Expected three smithing additions");
         this.id = pId;
         this.template = pTemplate;
@@ -47,11 +59,23 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
         return additions;
     }
 
+    /** The optional potion constraint belongs to the first declaration, regardless of physical slot. */
+    public ItemStack potionAddition() {
+        return potion.map(value -> PotionUtils.setPotion(new ItemStack(Items.POTION), value)).orElse(ItemStack.EMPTY);
+    }
+
+    private boolean accepts(int index, ItemStack stack) {
+        if (!additions.get(index).test(stack)) return false;
+        if (index != 0 || potion.isEmpty()) return true;
+        return stack.is(Items.POTION) && PotionUtils.getPotion(stack) == potion.get()
+                && PotionUtils.getCustomEffects(stack).isEmpty();
+    }
+
     @Override
     public boolean matches(Container pContainer, @NotNull Level pLevel) {
         return this.template.test(pContainer.getItem(0)) && this.base.test(pContainer.getItem(1))
-                && IngredientAssignment.matches(getAdditionIngredients(),
-                        List.of(pContainer.getItem(2), pContainer.getItem(3), pContainer.getItem(4)), Ingredient::test);
+                && IngredientAssignment.matches(List.of(0, 1, 2),
+                        List.of(pContainer.getItem(2), pContainer.getItem(3), pContainer.getItem(4)), this::accepts);
     }
 
     @Override
@@ -82,7 +106,7 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
 
     @Override
     public boolean isAdditionIngredient(@NotNull ItemStack pStack) {
-        return getAdditionIngredients().stream().anyMatch(ingredient -> ingredient.test(pStack));
+        return accepts(0, pStack) || accepts(1, pStack) || accepts(2, pStack);
     }
 
     @Override
@@ -137,7 +161,13 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
             *///?} else {
             ItemStack itemstack = RecipeIngredients.resultFromJson(GsonHelper.getAsJsonObject(pSerializedRecipe, "result"));
             //?}
-            return new ExtremeSmithingRecipe(pRecipeId, ingredient, ingredient1, requirements, itemstack);
+            Optional<Potion> potion = Optional.empty();
+            if (pSerializedRecipe.has("potion")) {
+                ResourceLocation key = new ResourceLocation(GsonHelper.getAsString(pSerializedRecipe, "potion"));
+                potion = BuiltInRegistries.POTION.getOptional(key);
+                if (potion.isEmpty()) throw new com.google.gson.JsonSyntaxException("Unknown potion: " + key);
+            }
+            return new ExtremeSmithingRecipe(pRecipeId, ingredient, ingredient1, requirements, itemstack, potion);
         }
 
         @Override
@@ -147,7 +177,8 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
             var requirements = List.of(Ingredient.fromNetwork(pBuffer), Ingredient.fromNetwork(pBuffer),
                     Ingredient.fromNetwork(pBuffer));
             ItemStack itemstack = pBuffer.readItem();
-            return new ExtremeSmithingRecipe(pRecipeId, ingredient, ingredient1, requirements, itemstack);
+            return new ExtremeSmithingRecipe(pRecipeId, ingredient, ingredient1, requirements, itemstack,
+                    pBuffer.readOptional(buf -> buf.readById(BuiltInRegistries.POTION)));
         }
 
         @Override
@@ -156,6 +187,7 @@ public class ExtremeSmithingRecipe implements SmithingRecipe {
             pRecipe.base.toNetwork(pBuffer);
             pRecipe.additions.forEach(ingredient -> ingredient.toNetwork(pBuffer));
             pBuffer.writeItem(pRecipe.result);
+            pBuffer.writeOptional(pRecipe.potion, (buf, value) -> buf.writeId(BuiltInRegistries.POTION, value));
         }
     }
 }

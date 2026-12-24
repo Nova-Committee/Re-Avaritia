@@ -14,6 +14,7 @@
   "base": {
     "tag": "minecraft:harnesses"
   },
+  "potion": "minecraft:slow_falling",
   "result": {
     "item": "avaritia:neutron_harness"
   },
