@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.entity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.GameRules;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import committee.nova.mods.avaritia.init.registry.ModEntities;
 import committee.nova.mods.avaritia.init.registry.ModDamageTypes;
 import committee.nova.mods.avaritia.init.registry.ModSounds;
@@ -30,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.UUID;
 
 public class GapingVoidEntity extends Entity {
+    private static final boolean HAS_INTERACTION_EVENTS = FabricLoader.getInstance().isModLoaded("fabric-events-interaction-v0");
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(GapingVoidEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTIVITY = SynchedEntityData.defineId(GapingVoidEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> EVAPORATION = SynchedEntityData.defineId(GapingVoidEntity.class, EntityDataSerializers.INT);
@@ -159,8 +161,16 @@ public class GapingVoidEntity extends Entity {
 
     boolean mayDetach(ServerLevel level, BlockPos pos, BlockState state) {
         Player player = owner(level);
-        return player == null ? ownerId == null : level.mayInteract(player, pos)
-                && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, null);
+        if (player == null) return ownerId == null;
+        if (!level.mayInteract(player, pos)) return false;
+        return !HAS_INTERACTION_EVENTS || BreakEvents.allow(level, player, pos, state);
+    }
+
+    // Keep Fabric's optional event types out of the entity loaded on a Loader-only server.
+    private static final class BreakEvents {
+        static boolean allow(ServerLevel level, Player player, BlockPos pos, BlockState state) {
+            return PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, null);
+        }
     }
 
     boolean isInWorldBorder(ServerLevel level, BlockPos pos) {

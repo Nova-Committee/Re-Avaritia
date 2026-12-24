@@ -14,7 +14,6 @@ import committee.nova.mods.avaritia.common.net.client.NetworkClientPackets;
 import committee.nova.mods.avaritia.client.shader.AvaritiaShaders;
 import committee.nova.mods.avaritia.init.registry.*;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -36,7 +35,6 @@ public final class AvaritiaModClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         NetworkClientPackets.initialize();
-        KeyBindingHelper.registerKeyBinding(ModeWheelClient.KEY);
         ClientPacketProxy.infinityRingOpen = InfinityRingControlScreen::open;
         ClientPacketProxy.infinityRingSpawn = InfinityRingControlScreen::acceptSpawn;
         ClientPacketProxy.updateDimensions = InfinityRingClient::applyDimensions;
