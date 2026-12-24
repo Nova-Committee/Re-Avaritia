@@ -62,6 +62,7 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
 
     @Override
     public boolean matches(@NotNull CraftingInput input, @NotNull Level level) {
+        if (getTierFromSize(input.size()) < getTier()) return false;
         // 如果是默认组，需要特殊处理（包含所有奇点）
         if ("default".equals(group)) {
             return matchesSingularityRecipe(input);

@@ -17,8 +17,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,9 +29,8 @@ import java.util.Optional;
  * @Description:
  */
 public class ExtremeSmithingMenu extends ItemCombinerMenu {
-    @Nullable
-    private RecipeHolder<ExtremeSmithingRecipe> selectedRecipe;
     private final Level level;
+    private Object recipeSource;
     private final List<RecipeHolder<ExtremeSmithingRecipe>> recipes;
 
     public ExtremeSmithingMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
@@ -41,12 +40,37 @@ public class ExtremeSmithingMenu extends ItemCombinerMenu {
     public ExtremeSmithingMenu(int pContainerId, Inventory pPlayerInventory, ContainerLevelAccess access) {
         super(ModMenus.extreme_smithing_table.get(), pContainerId, pPlayerInventory, access);
         this.level = pPlayerInventory.player.level();
-        this.recipes = this.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.EXTREME_SMITHING_RECIPE.get());
+        this.recipes = new ArrayList<>(this.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.EXTREME_SMITHING_RECIPE.get()));
+        this.recipeSource = currentSource();
+    }
+
+    private Object currentSource() {
+        return level.getRecipeManager();
+    }
+
+    // The slot predicates close over this list. Refresh it in place on datapack reload.
+    private boolean refreshRecipes() {
+        Object current = currentSource();
+        if (current == recipeSource) return false;
+        recipes.clear();
+        recipes.addAll(level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.EXTREME_SMITHING_RECIPE.get()));
+        recipeSource = current;
+        slotsChanged(inputSlots);
+        return true;
     }
 
     @Override
-    protected boolean mayPickup(@NotNull Player pPlayer, boolean pHasStack) {
-        return this.selectedRecipe != null && this.selectedRecipe.value().matches(this.createRecipeInput(), this.level);
+    public void broadcastChanges() {
+        if (level != null) refreshRecipes();
+        super.broadcastChanges();
+    }
+
+    @Override
+    protected boolean mayPickup(Player player, boolean hasStack) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel)) return hasStack;
+        ItemStack preview = resultSlots.getItem(0);
+        if (!refreshRecipes()) createResult();
+        return hasStack && !preview.isEmpty() && ItemStack.matches(preview, resultSlots.getItem(0));
     }
 
     @Override
@@ -77,17 +101,17 @@ public class ExtremeSmithingMenu extends ItemCombinerMenu {
     public void createResult() {
         ExtremeSmithingRecipeInput smithingrecipeinput = this.createRecipeInput();
         List<RecipeHolder<ExtremeSmithingRecipe>> list = this.level.getRecipeManager().getRecipesFor(ModRecipeTypes.EXTREME_SMITHING_RECIPE.get(), smithingrecipeinput, this.level);
-        if (list.isEmpty()) {
-            this.resultSlots.setItem(0, ItemStack.EMPTY);
-        } else {
+        if (!list.isEmpty()) {
             RecipeHolder<ExtremeSmithingRecipe> recipeholder = list.get(0);
             ItemStack itemstack = recipeholder.value().assemble(smithingrecipeinput, this.level.registryAccess());
             if (itemstack.isItemEnabled(this.level.enabledFeatures())) {
-                this.selectedRecipe = recipeholder;
                 this.resultSlots.setRecipeUsed(recipeholder);
                 this.resultSlots.setItem(0, itemstack);
+                return;
             }
         }
+        this.resultSlots.setRecipeUsed(null);
+        this.resultSlots.setItem(0, ItemStack.EMPTY);
     }
 
     @Override

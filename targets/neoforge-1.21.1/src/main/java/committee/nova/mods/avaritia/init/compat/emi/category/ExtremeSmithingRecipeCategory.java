@@ -14,12 +14,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
 import java.util.List;
 
 public record ExtremeSmithingRecipeCategory(RecipeHolder<ExtremeSmithingRecipe> recipe) implements EmiRecipe {
@@ -64,9 +62,9 @@ public record ExtremeSmithingRecipeCategory(RecipeHolder<ExtremeSmithingRecipe> 
         widgets.addTexture(TEXTURE, 1, 1);
         widgets.addSlot(EmiIngredient.of(recipe.value().template), 27, 23).drawBack(false);
         widgets.addSlot(EmiIngredient.of(recipe.value().base), 45, 23).drawBack(false);
-        widgets.addSlot(EmiIngredient.of(Ingredient.of(Arrays.stream(recipe.value().additions.getItems()).toList().get(0))), 45, 5).drawBack(false);
-        widgets.addSlot(EmiIngredient.of(Ingredient.of(Arrays.stream(recipe.value().additions.getItems()).toList().get(1))), 63, 23).drawBack(false);
-        widgets.addSlot(EmiIngredient.of(Ingredient.of(Arrays.stream(recipe.value().additions.getItems()).toList().get(2))), 45, 41).drawBack(false);
+        widgets.addSlot(EmiIngredient.of(recipe.value().getAdditionIngredients().get(0)), 45, 5).drawBack(false);
+        widgets.addSlot(EmiIngredient.of(recipe.value().getAdditionIngredients().get(1)), 63, 23).drawBack(false);
+        widgets.addSlot(EmiIngredient.of(recipe.value().getAdditionIngredients().get(2)), 45, 41).drawBack(false);
         widgets.addSlot(EmiStack.of(getResultItem(recipe.value())), 117, 23).recipeContext(this).drawBack(false);
     }
 

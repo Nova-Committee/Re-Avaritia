@@ -7,7 +7,6 @@ import committee.nova.mods.avaritia.common.crafting.input.ExtremeSmithingRecipeI
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModRecipeSerializers;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -29,7 +28,6 @@ import net.neoforged.neoforge.common.crafting.CompoundIngredient;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
  * @Project: Avaritia
@@ -56,9 +54,8 @@ public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput>
     @Override
     public boolean matches(@NotNull ExtremeSmithingRecipeInput input, @NotNull Level level) {
         return this.template.test(input.getItem(0)) && this.base.test(input.getItem(1))
-                && this.additions.test(input.getItem(2))
-                && this.additions.test(input.getItem(3))
-                && this.additions.test(input.getItem(4));
+                && IngredientAssignment.matches(getAdditionIngredients(),
+                        List.of(input.getItem(2), input.getItem(3), input.getItem(4)), Ingredient::test);
     }
 
     @Override
@@ -82,25 +79,22 @@ public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput>
         return this.base.test(pStack);
     }
     public boolean isAdditionIngredient(@NotNull ItemStack pStack) {
-        return this.additions.test(pStack);
+        return getAdditionIngredients().stream().anyMatch(ingredient -> ingredient.test(pStack));
     }
 
     public @NotNull NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
-
         ingredients.add(this.template);
         ingredients.add(this.base);
-
-        ingredients.addAll(this.getAdditionIngredients());
-
+        ingredients.addAll(getAdditionIngredients());
         return ingredients;
     }
 
     public List<Ingredient> getAdditionIngredients() {
-        if (this.additions.getCustomIngredient() instanceof CompoundIngredient compound) {
-            return compound.children().stream().limit(3).toList();
+        if (this.additions.getCustomIngredient() instanceof CompoundIngredient compound && compound.children().size() == 3) {
+            return compound.children();
         }
-        return List.of(this.additions);
+        return java.util.Collections.nCopies(3, this.additions);
     }
 
     @Override
@@ -149,8 +143,7 @@ public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput>
     }
 
     public boolean isIncomplete() {
-        return Stream.of(this.template, this.base, this.additions).anyMatch(Ingredient::isEmpty)
-                || this.getAdditionIngredients().size() < 3;
+        return getIngredients().stream().anyMatch(Ingredient::isEmpty);
     }
 
     private static final MapCodec<ExtremeSmithingRecipe> CODEC = RecordCodecBuilder.mapCodec(

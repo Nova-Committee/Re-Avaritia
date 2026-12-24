@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.common.ingredient;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import committee.nova.mods.avaritia.init.registry.ModDataComponents;
 import committee.nova.mods.avaritia.init.registry.ModIngredients;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +29,9 @@ public record StackIngredient(ItemStack item) implements ICustomIngredient {
     public static final StreamCodec<RegistryFriendlyByteBuf, StackIngredient> STREAM_CODEC = ItemStack.STREAM_CODEC.map(StackIngredient::new, StackIngredient::item);
     @Override
     public boolean test(@NotNull ItemStack stack) {
-        return ItemStack.isSameItem(stack, this.item);
+        if (!ItemStack.isSameItem(stack, this.item)) return false;
+        var required = item.get(ModDataComponents.SINGULARITY_ID);
+        return required == null || required.equals(stack.get(ModDataComponents.SINGULARITY_ID));
     }
 
     @Override

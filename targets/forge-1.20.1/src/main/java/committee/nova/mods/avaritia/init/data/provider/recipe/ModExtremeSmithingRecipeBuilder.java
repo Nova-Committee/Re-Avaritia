@@ -12,6 +12,7 @@ import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -32,6 +33,7 @@ public class ModExtremeSmithingRecipeBuilder implements RecipeBuilder {
     private final Ingredient base;
     private final Ingredient additions;
     private final Item result;
+    private Potion potion;
     private final Advancement.Builder advancement = Advancement.Builder.recipeAdvancement();
 
     public ModExtremeSmithingRecipeBuilder(Ingredient pTemplate, Ingredient pBase, Ingredient pAddition, RecipeCategory pCategory, Item pResult) {
@@ -44,6 +46,11 @@ public class ModExtremeSmithingRecipeBuilder implements RecipeBuilder {
 
     public static ModExtremeSmithingRecipeBuilder smithing(Ingredient pTemplate, Ingredient pBase, Ingredient pAddition, RecipeCategory pCategory, Item pResult) {
         return new ModExtremeSmithingRecipeBuilder(pTemplate, pBase, pAddition, pCategory, pResult);
+    }
+
+    public ModExtremeSmithingRecipeBuilder potion(Potion potion) {
+        this.potion = potion;
+        return this;
     }
 
     @Override
@@ -66,7 +73,7 @@ public class ModExtremeSmithingRecipeBuilder implements RecipeBuilder {
     public void save(Consumer<FinishedRecipe> pRecipeConsumer, @NotNull ResourceLocation pLocation) {
         this.ensureValid(pLocation);
         this.advancement.parent(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT).addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(pLocation)).rewards(AdvancementRewards.Builder.recipe(pLocation)).requirements(RequirementsStrategy.OR);
-        pRecipeConsumer.accept(new ModExtremeSmithingRecipeBuilder.Result(pLocation, this.template, this.base, this.additions, this.result, this.advancement, pLocation.withPrefix("recipes/" + this.category.getFolderName() + "/")));
+        pRecipeConsumer.accept(new ModExtremeSmithingRecipeBuilder.Result(pLocation, this.template, this.base, this.additions, this.result, this.potion, this.advancement, pLocation.withPrefix("recipes/" + this.category.getFolderName() + "/")));
     }
 
     private void ensureValid(ResourceLocation pLocation) {
@@ -75,13 +82,14 @@ public class ModExtremeSmithingRecipeBuilder implements RecipeBuilder {
         }
     }
 
-    public record Result(ResourceLocation id, Ingredient template, Ingredient base, Ingredient additions, Item result,
+    public record Result(ResourceLocation id, Ingredient template, Ingredient base, Ingredient additions, Item result, @Nullable Potion potion,
                          Advancement.Builder advancement, ResourceLocation advancementId) implements FinishedRecipe {
         @Override
         public void serializeRecipeData(JsonObject pJson) {
             pJson.add("template", this.template.toJson());
             pJson.add("base", this.base.toJson());
             pJson.add("addition", this.additions.toJson());
+            if (potion != null) pJson.addProperty("potion", ForgeRegistries.POTIONS.getKey(potion).toString());
             JsonObject jsonobject = new JsonObject();
             jsonobject.addProperty("item", ForgeRegistries.ITEMS.getKey(this.result).toString());
             pJson.add("result", jsonobject);

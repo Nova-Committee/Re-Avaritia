@@ -280,7 +280,7 @@ public class ModRecipes extends RecipeProvider implements IConditionBuilder {
                 .pattern("a a")
                 .define('a', ModItems.record_fragment.get())
                 .define('b', Items.ECHO_SHARD)
-                .unlockedBy("has_item", has(ModItems.record_fragment.get())).save(consumer);
+                .unlockedBy("has_item", has(ModItems.record_fragment.get())).save(consumer, Const.rl("music_disc_5"));
         ModShapedRecipeBuilder.shaped(RecipeCategory.MISC, Items.MUSIC_DISC_RELIC, 1, 1)
                 .pattern("a a")
                 .pattern(" b ")
@@ -642,6 +642,16 @@ public class ModRecipes extends RecipeProvider implements IConditionBuilder {
                                 Ingredient.of(ModItems.enhancement_core.get()),Ingredient.of(Items.BLUE_ICE)),
                         RecipeCategory.MISC,
                         ModItems.neutron_horse_armor.get().getDefaultInstance())
+                .unlockedBy("has_item", has(ModItems.upgrade_smithing_template.get()))
+                .save(consumer);
+
+        ModExtremeSmithingRecipeBuilder.smithing(
+                        Ingredient.of(ModItems.upgrade_smithing_template.get()),
+                        Ingredient.of(Items.WOLF_ARMOR),
+                        CompoundIngredient.of(DataComponentIngredient.of(false, DataComponents.POTION_CONTENTS, new PotionContents(Potions.SWIFTNESS), Items.POTION),
+                                Ingredient.of(ModItems.enhancement_core.get()), Ingredient.of(Items.BONE_BLOCK)),
+                        RecipeCategory.MISC,
+                        ModItems.neutron_wolf_armor.get().getDefaultInstance())
                 .unlockedBy("has_item", has(ModItems.upgrade_smithing_template.get()))
                 .save(consumer);
 

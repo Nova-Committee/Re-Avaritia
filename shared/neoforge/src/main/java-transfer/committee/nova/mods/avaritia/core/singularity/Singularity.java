@@ -2,6 +2,7 @@ package committee.nova.mods.avaritia.core.singularity;
 
 import committee.nova.mods.avaritia.Const;
 
+import committee.nova.mods.avaritia.common.ingredient.TagIngredient;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -131,7 +132,12 @@ public class Singularity {
     }
 
     public boolean hasIngredient() {
-        return this.ingredient != null && !this.ingredient.isEmpty();
+        if (ingredient == null) return false;
+        // Ingredient.isEmpty() memoizes custom items even before the new tags have been bound.
+        if (ingredient.getCustomIngredient() instanceof TagIngredient tag) {
+            return tag.items().findAny().isPresent();
+        }
+        return !ingredient.isEmpty();
     }
 
     public boolean isEnabled() {

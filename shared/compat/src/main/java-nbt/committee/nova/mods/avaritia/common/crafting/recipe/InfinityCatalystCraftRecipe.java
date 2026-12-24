@@ -16,10 +16,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 //? if forge {
 /*import net.minecraftforge.common.util.RecipeMatcher;
-import net.minecraftforge.items.IItemHandler;
-*///?} else {
-import committee.nova.mods.avaritia.api.common.wrapper.ItemHandler;
-//?}
+*///?}
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -69,13 +66,12 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
 
     @Override
     public boolean matches(@NotNull Container input, @NotNull Level level) {
-        // 如果是默认组，需要特殊处理（包含所有奇点）
-        if ("default".equals(group)) {
-            return matchesSingularityRecipe(input);
-        } else {
-            // 对于非默认组，使用标准的无形合成匹配
-            return matchesStandardRecipe(input);
-        }
+        if (getTierFromSize(input.getContainerSize()) < getTier()) return false;
+        boolean matched = "default".equals(group) ? matchesSingularityRecipe(input) : matchesStandardRecipe(input);
+        if (!matched) return false;
+        // 两组都要在首次结算前填好父类配料表，供脚本余物匹配原槽。
+        getIngredients();
+        return true;
     }
 
     /**
@@ -154,31 +150,6 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
                *///?} else {
                RecipeIngredients.matches(inputs, this.originalInputs);
                //?}
-    }
-
-    @Override
-    //? if forge {
-    /*public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull IItemHandler inv) {
-    *///?} else {
-    public @NotNull NonNullList<ItemStack> getRemainingItems(@NotNull ItemHandler inv) {
-    //?}
-        var remaining = super.getRemainingItems(inv);
-
-        if ("default".equals(group)) {
-            var templates = SingularityTemplates.get(singularity -> singularity.getIngredient() != Ingredient.EMPTY);
-            for (int i = 0; i < remaining.size(); i++) {
-                var stack = inv.getStackInSlot(i);
-                if (stack.isEmpty()) continue;
-                for (var template : templates) {
-                    if (ItemStack.isSameItemSameTags(stack, template)) {
-                        remaining.set(i, template.copyWithCount(1));
-                        break;
-                    }
-                }
-            }
-        }
-
-        return remaining;
     }
 
     @Override

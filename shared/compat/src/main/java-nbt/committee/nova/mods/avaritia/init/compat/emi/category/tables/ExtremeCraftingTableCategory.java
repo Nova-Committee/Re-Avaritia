@@ -3,7 +3,6 @@ package committee.nova.mods.avaritia.init.compat.emi.category.tables;
 import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.common.crafting.recipe.*;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
-import committee.nova.mods.avaritia.init.registry.ModItems;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.render.EmiTexture;
@@ -83,12 +82,6 @@ public record ExtremeCraftingTableCategory(ITierCraftingRecipe recipe) implement
         } else if (recipe instanceof ShapelessTableCraftingRecipe) {
             shapelessRecipe(widgets, inputs);
             widgets.addSlot(EmiStack.of(output), 164, 70).large(true).recipeContext(this).drawBack(false);
-        } else if (recipe instanceof InfinityCatalystCraftRecipe) {
-            shapelessRecipe(widgets, inputs);
-            widgets.addSlot(EmiStack.of(ModItems.infinity_catalyst.get()), 164, 70).large(true).recipeContext(this).drawBack(false);
-        } else if (recipe instanceof EternalSingularityCraftRecipe) {
-            shapelessRecipe(widgets, inputs);
-            widgets.addSlot(EmiStack.of(ModItems.eternal_singularity.get()), 164, 70).large(true).recipeContext(this).drawBack(false);
         }
     }
 
@@ -96,8 +89,9 @@ public record ExtremeCraftingTableCategory(ITierCraftingRecipe recipe) implement
         for (int i = 0; i < 9; i++) {
             for (int j = 0; j < 9; j++) {
                 int index = j + (i * 9);
-                if (index < inputs.size())
+                if (index < inputs.size()) {
                     widgetHolder.addSlot(EmiIngredient.of(inputs.get(index)), j * 18 + 2, i * 18 + 2).drawBack(false);
+                }
             }
         }
         widgetHolder.addTexture(EmiTexture.SHAPELESS, 166, 150);

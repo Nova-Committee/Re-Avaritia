@@ -55,6 +55,11 @@ public final class TierCraftGameTests {
     }
 
     @GameTest(template = "portable_ui_empty")
+    public static void tier_craft_catalyst(GameTestHelper helper) {
+        CatalystRemainderChecks.check(helper);
+    }
+
+    @GameTest(template = "portable_ui_empty")
     public static void tier_craft_buckets(GameTestHelper helper) {
         TierCraftScenario.buckets(helper);
     }

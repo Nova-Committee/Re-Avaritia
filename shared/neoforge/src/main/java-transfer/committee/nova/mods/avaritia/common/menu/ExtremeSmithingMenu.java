@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.NonNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +39,7 @@ public class ExtremeSmithingMenu extends ItemCombinerMenu {
     public static final int PLAYER_INVENTORY_SLOT_COUNT = 36;
 
     private final Level level;
+    private Object recipeSource;
     private final List<ExtremeSmithingRecipe> recipes;
     private final DataSlot hasRecipeError = DataSlot.standalone();
 
@@ -48,7 +50,7 @@ public class ExtremeSmithingMenu extends ItemCombinerMenu {
     }
 
     public ExtremeSmithingMenu(int pContainerId, Inventory pPlayerInventory, ContainerLevelAccess access) {
-        this(pContainerId, pPlayerInventory, access, findRecipes(pPlayerInventory.player.level()));
+        this(pContainerId, pPlayerInventory, access, new ArrayList<>(findRecipes(pPlayerInventory.player.level())));
     }
 
     private ExtremeSmithingMenu(int containerId, Inventory playerInventory, ContainerLevelAccess access,
@@ -56,6 +58,8 @@ public class ExtremeSmithingMenu extends ItemCombinerMenu {
         super(ModMenus.extreme_smithing_table.get(), containerId, playerInventory, access, createInputSlotDefinitions(recipes));
         this.level = playerInventory.player.level();
         this.recipes = recipes;
+        this.recipeSource = currentSource();
+        this.addDataSlot(this.hasRecipeError);
     }
 
     private static List<ExtremeSmithingRecipe> findRecipes(Level level) {
@@ -97,6 +101,35 @@ public class ExtremeSmithingMenu extends ItemCombinerMenu {
     @Override
     protected boolean isValidBlock(@NonNull BlockState pState) {
         return pState.is(ModBlocks.extreme_smithing_table.get());
+    }
+
+    private Object currentSource() {
+        return level instanceof ServerLevel serverLevel ? serverLevel.recipeAccess().recipeMap() : null;
+    }
+
+    // The slot predicates close over this list. Refresh it in place on datapack reload.
+    private boolean refreshRecipes() {
+        Object current = currentSource();
+        if (current == recipeSource) return false;
+        recipes.clear();
+        recipes.addAll(findRecipes(level));
+        recipeSource = current;
+        slotsChanged(inputSlots);
+        return true;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (level != null) refreshRecipes();
+        super.broadcastChanges();
+    }
+
+    @Override
+    protected boolean mayPickup(Player player, boolean hasStack) {
+        if (!(level instanceof ServerLevel)) return hasStack;
+        ItemStack preview = resultSlots.getItem(0);
+        if (!refreshRecipes()) createResult();
+        return hasStack && !preview.isEmpty() && ItemStack.matches(preview, resultSlots.getItem(0));
     }
 
     @Override

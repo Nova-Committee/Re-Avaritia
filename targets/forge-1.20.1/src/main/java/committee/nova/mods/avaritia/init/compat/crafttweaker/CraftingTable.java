@@ -14,6 +14,7 @@ import committee.nova.mods.avaritia.common.crafting.recipe.*;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.openzen.zencode.java.ZenCodeType;
@@ -84,12 +85,7 @@ public class CraftingTable implements IRecipeManager<ITierCraftingRecipe> {
 
     @ZenCodeType.Method
     public static void addCatalyst(String name, IIngredient[] inputs, int count) {
-        var id = CraftTweakerConstants.rl(INSTANCE.fixRecipeName(name));
-        var recipe = new InfinityCatalystCraftRecipe(id, "default", toIngredientsList(inputs), count);
-
-        recipe.setTransformers((slot, stack) -> inputs[slot].getRemainingItem(new MCItemStack(stack)).getInternal());
-
-        CraftTweakerAPI.apply(new ActionAddRecipe<>(INSTANCE, recipe));
+        addCatalyst(name, "default", inputs, count);
     }
 
     @ZenCodeType.Method
@@ -97,7 +93,10 @@ public class CraftingTable implements IRecipeManager<ITierCraftingRecipe> {
         var id = CraftTweakerConstants.rl(INSTANCE.fixRecipeName(name));
         var recipe = new InfinityCatalystCraftRecipe(id, group, toIngredientsList(inputs), count);
 
-        recipe.setTransformers((slot, stack) -> inputs[slot].getRemainingItem(new MCItemStack(stack)).getInternal());
+        // Script inputs precede the automatically appended singularities.
+        recipe.setTransformers((slot, stack) -> slot < inputs.length
+                ? inputs[slot].getRemainingItem(new MCItemStack(stack)).getInternal()
+                : ItemStack.EMPTY);
 
         CraftTweakerAPI.apply(new ActionAddRecipe<>(INSTANCE, recipe));
     }

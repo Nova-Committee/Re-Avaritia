@@ -26,7 +26,7 @@ Status: implemented
 
 ## Consequences
 
-八个目标都能用数据包。Forge 与 Fabric 1.20.1 的 KubeJS 6、NeoForge 1.21.1 的 KubeJS 7 和 NeoForge 26.1.2 的 KubeJS 8 可沿用 `keepIngredient()`、`damageIngredient()` 和 `replaceIngredient()`。NeoForge 26.3 当前脚本依赖单独启动就报混入错误，NeoForge 1.21.11 和 Fabric 26.3、26.4 没有启用脚本集成。额外成本是带动作的配方需同步规则，快捷取件需临时保存输入。不会执行脚本的自定义回调。专用催化剂配方、采收、挖掘属性和测试场隔离各自沿用原逻辑。
+八个目标都能用数据包。Forge 与 Fabric 1.20.1 的 KubeJS 6、NeoForge 1.21.1 的 KubeJS 7 和 NeoForge 26.1.2 的 KubeJS 8 可沿用 `keepIngredient()`、`damageIngredient()` 和 `replaceIngredient()`。NeoForge 26.3 当前脚本依赖单独启动就报混入错误，NeoForge 1.21.11 和 Fabric 26.3、26.4 没有启用脚本集成。额外成本是带动作的配方需同步规则，快捷取件需临时保存输入。不会执行脚本的自定义回调。[专用催化剂配方](../bug-fix/2026-12-24-catalyst-consumption.md)单独决定余物。采收、挖掘属性和测试场隔离各自沿用原逻辑。
 
 执行 `./gradlew -Ptarget=neoforge-1.21.1 :neoforge-1.21.1:test`。[配方测试](../../../../targets/neoforge-1.21.1/src/test/java/committee/nova/mods/avaritia/common/crafting/recipe/TierIngredientActionsTest.java)以有序和无序连续写入，交叉四种动作有无组合，逐条核对读指针和原格式字节。另验非法等级、越界与空位早拒、偏移镜像、损坏、替换、重复材料和重叠匹配。脚本引擎需单独在专服加载有序和无序配方，分别手动和红石取件，重载后重复对照。
 

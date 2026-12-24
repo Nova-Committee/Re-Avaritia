@@ -1,5 +1,7 @@
 package committee.nova.mods.avaritia.common.crafting.recipe;
 
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import committee.nova.mods.avaritia.common.crafting.input.ExtremeSmithingRecipeInput;
@@ -17,9 +19,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
  * @Project: Avaritia
@@ -30,21 +30,29 @@ import java.util.stream.Stream;
 public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput> {
     public final Ingredient template;
     public final Ingredient base;
-    public final Ingredient additions;
+    private final List<Ingredient> additions;
     public final ItemStack result;
 
     public ExtremeSmithingRecipe(Ingredient pTemplate, Ingredient pBase, Ingredient additions, ItemStack pResult) {
+        this(pTemplate, pBase, java.util.Collections.nCopies(3, additions), pResult);
+    }
+
+    public ExtremeSmithingRecipe(Ingredient pTemplate, Ingredient pBase, List<Ingredient> additions, ItemStack pResult) {
+        if (additions.size() != 3) throw new IllegalArgumentException("Expected three smithing additions");
         this.template = pTemplate;
         this.base = pBase;
-        this.additions = additions;
+        this.additions = List.copyOf(additions);
         this.result = pResult;
     }
+    public List<Ingredient> getAdditionIngredients() {
+        return additions;
+    }
+
     @Override
     public boolean matches(@NotNull ExtremeSmithingRecipeInput input, @NotNull Level level) {
         return this.template.test(input.getItem(0)) && this.base.test(input.getItem(1))
-                && this.additions.test(input.getItem(2))
-                && this.additions.test(input.getItem(3))
-                && this.additions.test(input.getItem(4));
+                && IngredientAssignment.matches(getAdditionIngredients(),
+                        List.of(input.getItem(2), input.getItem(3), input.getItem(4)), Ingredient::test);
     }
 
     @Override
@@ -70,20 +78,15 @@ public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput>
         return this.base.test(pStack);
     }
     public boolean isAdditionIngredient(@NotNull ItemStack pStack) {
-        return this.additions.test(pStack);
+        return getAdditionIngredients().stream().anyMatch(ingredient -> ingredient.test(pStack));
     }
 
     @Override
     public @NotNull NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
-
         ingredients.add(this.template);
         ingredients.add(this.base);
-
-        ingredients.add(Ingredient.of(Arrays.asList(this.additions.getItems()).get(0)));
-        ingredients.add(Ingredient.of(Arrays.asList(this.additions.getItems()).get(1)));
-        ingredients.add(Ingredient.of(Arrays.asList(this.additions.getItems()).get(2)));
-
+        ingredients.addAll(getAdditionIngredients());
         return ingredients;
     }
 
@@ -99,15 +102,22 @@ public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput>
 
     @Override
     public boolean isIncomplete() {
-        return Stream.of(this.template, this.base, this.additions).anyMatch(Ingredient::hasNoItems);
+        return getIngredients().stream().anyMatch(Ingredient::hasNoItems);
     }
+
+    // Read the three declarations before vanilla can flatten alternatives or expand a tag.
+    private static final Codec<List<Ingredient>> ADDITIONS = Codec.either(
+            Ingredient.CODEC.listOf(3, 3), Ingredient.CODEC).xmap(
+            value -> value.map(list -> list, single -> java.util.Collections.nCopies(3, single)),
+            list -> list.get(0) == list.get(1) && list.get(1) == list.get(2)
+                    ? Either.right(list.get(0)) : Either.left(list));
 
     public static class Serializer implements RecipeSerializer<ExtremeSmithingRecipe> {
         private static final MapCodec<ExtremeSmithingRecipe> CODEC = RecordCodecBuilder.mapCodec(
                 p_340782_ -> p_340782_.group(
                                 Ingredient.CODEC.fieldOf("template").forGetter(recipe -> recipe.template),
                                 Ingredient.CODEC.fieldOf("base").forGetter(recipe -> recipe.base),
-                                Ingredient.CODEC.fieldOf("addition").forGetter(recipe -> recipe.additions),
+                                ADDITIONS.fieldOf("addition").forGetter(recipe -> recipe.additions),
                                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result)
                         )
                         .apply(p_340782_, ExtremeSmithingRecipe::new)
@@ -129,15 +139,16 @@ public class ExtremeSmithingRecipe implements Recipe<ExtremeSmithingRecipeInput>
         private static ExtremeSmithingRecipe fromNetwork(RegistryFriendlyByteBuf buffer) {
             Ingredient ingredient = Ingredient.CONTENTS_STREAM_CODEC.decode(buffer);
             Ingredient ingredient1 = Ingredient.CONTENTS_STREAM_CODEC.decode(buffer);
-            Ingredient ingredient2 = Ingredient.CONTENTS_STREAM_CODEC.decode(buffer);
+            var requirements = List.of(Ingredient.CONTENTS_STREAM_CODEC.decode(buffer),
+                    Ingredient.CONTENTS_STREAM_CODEC.decode(buffer), Ingredient.CONTENTS_STREAM_CODEC.decode(buffer));
             ItemStack itemstack = ItemStack.STREAM_CODEC.decode(buffer);
-            return new ExtremeSmithingRecipe(ingredient, ingredient1, ingredient2, itemstack);
+            return new ExtremeSmithingRecipe(ingredient, ingredient1, requirements, itemstack);
         }
 
         private static void toNetwork(RegistryFriendlyByteBuf buffer, ExtremeSmithingRecipe recipe) {
             Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, recipe.template);
             Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, recipe.base);
-            Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, recipe.additions);
+            recipe.additions.forEach(ingredient -> Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, ingredient));
             ItemStack.STREAM_CODEC.encode(buffer, recipe.result);
         }
     }
