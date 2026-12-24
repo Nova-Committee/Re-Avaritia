@@ -33,7 +33,7 @@ public final class ClientEventHandler {
         return player != null && ToolUtils.isInfinite(player);
     }
 
-    /** 无尽头盔视野：熔岩/细雪中是否扩展雾平面；由 ClientFogMixin 调用。 */
+    /** 无尽头盔视野：熔岩/细雪中是否扩展雾平面。 */
     public static boolean isInfiniteFogView(Camera camera) {
         Entity entity = camera.entity();
         if (!(entity instanceof Player player)) return false;

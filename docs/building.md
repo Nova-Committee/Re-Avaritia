@@ -51,7 +51,7 @@ Column two of the [target list](../gradle/targets.tsv) gives the game version. C
 
 | Scope | Location and examples |
 | --- | --- |
-| All nine targets | [common](../shared/common/src/main/java/) holds plain Java and templates together. Keep one copy of identical code such as [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java). [BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/mixin/BlackHoleDisplayAccess.java) switches only the two `@Invoker` names. |
+| All nine targets | [common](../shared/common/src/main/java/) holds plain Java and templates together. Keep one copy of identical code such as [IFilterItem](../shared/common/src/main/java/committee/nova/mods/avaritia/api/iface/IFilterItem.java). [BlackHoleDisplayAccess](../shared/common/src/main/java/committee/nova/mods/avaritia/init/mixins/BlackHoleDisplayAccess.java) switches only the two `@Invoker` names. |
 | Multiple targets on one loader | The standard [fabric](../shared/fabric/src/) root covers three targets. `java-components` covers the two with item components. The standard [neoforge](../shared/neoforge/src/) root covers five targets. `java-transfer` serves the four with transactional transfers. `java-pipeline` covers 26.3 and 26.4. `java-transfer-classic` defaults to 1.21.11 and 26.1.2, with `only` rules for classes that still use the older APIs on 26.3. |
 | A subset spanning loaders | [compat](../shared/compat/src/) separates implementations for item NBT, components, rendering, Forge APIs and older shared APIs. An `only` rule changes membership for named files within a root. Each name must be unique in that root. |
 | One target | [targets](../targets/) keeps the local implementation, build script, metadata, resources and specific tests together. Keep directives out of directly compiled local code and tests. |
@@ -61,6 +61,12 @@ Stonecutter 0.9.5 processes all shared main Java. Use local conditions for small
 Run `./gradlew -Ptarget=fabric-26.4 :fabric-26.4:validateSharedSources` to check the generated files. `stageSharedJava` syncs selected inputs into the target's `build/shared-input/main/java/`. `stonecutterPrepare` caches only transformed files. `stonecutterGenerate` combines them with unchanged files. The compiler, IDE and source archives consume shared Java from `build/generated/stonecutter/main/java/`. Disabled branches can remain in comments. Edit the originals, regenerate and refresh the Gradle project. Leave source root marking to Gradle. Use the generated file for the target when tracing line numbers.
 
 Resources, unit tests and game tests have separate roots. [Common resources](../shared/common/src/main/resources/) preserve the runtime paths of embedded packs. Shared AE2 game tests run on Forge 1.20.1 and NeoForge 1.21.1. Fabric 26.x uses `-ParmorTests` to enable `armorTest`. Fabric 26.x retains EMI, KubeJS and CraftTweaker sources outside compilation. NeoForge 1.21.11 does the same for KubeJS and Equivox. NeoForge source assertions use `collectContractSources` to inspect target-local and generated files including retained integrations. It removes comments to keep inactive branches out of assertions.
+
+## Mixin registration
+
+Register hooks in the [ordered list](../gradle/mixins.gradle) by target and side. Keep Mixins under `committee.nova.mods.avaritia.init.mixins` and the plugin and game logic outside that package. Each target's `generateMixinConfig` writes one `avaritia.mixins.json` shared by development runs and the release JAR. `check` runs `verifyMixins` to compare main output, release contents, loader metadata and class names. Fabric uses a separate [test configuration](../shared/fabric/src/gameTest/resources/avaritia.gametest.mixins.json) only in `gameTest`.
+
+For third-party hooks, check the side, installed mods and target signatures in the plugin. Gate related registrations on the same decision. Test upgrades with minimal dependencies, supported versions and an incompatible signature fixture. Trigger the target class, for example by creating an AE2 storage network.
 
 ## Data generation
 

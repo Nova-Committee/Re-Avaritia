@@ -1,8 +1,8 @@
 package committee.nova.mods.avaritia.common.entity;
 
 import com.mojang.math.Transformation;
-import committee.nova.mods.avaritia.mixin.BlackHoleBlockDisplayAccess;
-import committee.nova.mods.avaritia.mixin.BlackHoleDisplayAccess;
+import committee.nova.mods.avaritia.init.mixins.BlackHoleBlockDisplayAccess;
+import committee.nova.mods.avaritia.init.mixins.BlackHoleDisplayAccess;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;

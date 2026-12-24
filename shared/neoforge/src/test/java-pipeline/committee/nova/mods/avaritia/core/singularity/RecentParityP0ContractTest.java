@@ -15,7 +15,7 @@ class RecentParityP0ContractTest {
     private static final Path ANVIL = MAIN_SOURCES.resolve("common/menu/ExtremeAnvilMenu.java");
     private static final Path CATALYST_RECIPE = MAIN_SOURCES.resolve("common/crafting/recipe/NoConsumeCatalystShapedRecipe.java");
     private static final Path LISTENER = MAIN_SOURCES.resolve("core/singularity/SingularityReloadListener.java");
-    private static final Path RECIPE_MIXIN = MAIN_SOURCES.resolve("mixin/RecipeManagerMixin.java");
+    private static final Path RECIPE_MIXIN = MAIN_SOURCES.resolve("init/mixins/RecipeManagerMixin.java");
     private static final Path RELOAD_HANDLER = MAIN_SOURCES.resolve("init/handler/ResourceReloadHandler.java");
     private static final Path KUBE_PLUGIN = MAIN_SOURCES.resolve("compat/kubejs/AvaritiaKubeJSPlugin.java");
 

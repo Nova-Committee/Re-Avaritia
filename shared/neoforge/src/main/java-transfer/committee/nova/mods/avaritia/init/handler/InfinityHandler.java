@@ -7,7 +7,7 @@ import committee.nova.mods.avaritia.common.item.resources.MatterClusterItem;
 import committee.nova.mods.avaritia.common.net.S2CTotemPacket;
 import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.*;
-import committee.nova.mods.avaritia.mixin.accessor.ServerPlayerGameModeAccessor;
+import committee.nova.mods.avaritia.init.mixins.accessor.ServerPlayerGameModeAccessor;
 import committee.nova.mods.avaritia.util.InfinityElytraUtils;
 import committee.nova.mods.avaritia.util.ToolUtils;
 import net.minecraft.core.BlockPos;

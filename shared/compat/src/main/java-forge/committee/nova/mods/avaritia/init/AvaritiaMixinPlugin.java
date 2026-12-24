@@ -75,16 +75,7 @@ public final class AvaritiaMixinPlugin implements IMixinConfigPlugin {
         return true;
     }
 
-    @Override
-    public List<String> getMixins() {
-        //? if 26.1.2 {
-        /*if (!supportsStorage()) return List.of();
-        return List.of("compat.ae2.DelegatingMEInventoryAccess", "compat.ae2.MEInventoryHandlerAccess",
-                "compat.ae2.NetworkStorageMixin");
-        *///?} else {
-        return null;
-        //?}
-    }
+    @Override public List<String> getMixins() { return null; }
 
     @Override public void onLoad(String mixinPackage) {}
     @Override public String getRefMapperConfig() { return null; }

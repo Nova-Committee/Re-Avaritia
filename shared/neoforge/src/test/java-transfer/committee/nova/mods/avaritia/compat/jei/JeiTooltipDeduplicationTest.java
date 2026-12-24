@@ -23,7 +23,7 @@ class JeiTooltipDeduplicationTest {
 
     @Test
     void deduplicationRequiresBothItemStackAndEnabledJadeSetting() throws IOException {
-        var hook = Files.readString(MAIN_SOURCES.resolve("mixin/compat/JeiModIdHelperMixin.java"));
+        var hook = Files.readString(MAIN_SOURCES.resolve("init/mixins/compat/JeiModIdHelperMixin.java"));
         assertTrue(hook.contains("getModNameForTooltip(Lmezz/jei/api/ingredients/ITypedIngredient;)Ljava/util/Optional;"));
         assertTrue(hook.contains("JeiTooltipDeduplication.shouldSuppressItemModNameTooltip(typedIngredient)"));
         var helper = MAIN_SOURCES.resolve("compat/jei/JeiTooltipDeduplication.java");

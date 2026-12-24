@@ -2,7 +2,7 @@ package committee.nova.mods.avaritia.common.ingredient;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import committee.nova.mods.avaritia.mixin.accessor.MappedRegistryAccessor;
+import committee.nova.mods.avaritia.init.mixins.accessor.MappedRegistryAccessor;
 import committee.nova.mods.avaritia.init.registry.enums.Mods;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
