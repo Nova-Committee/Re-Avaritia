@@ -4,7 +4,6 @@ import committee.nova.mods.avaritia.Const;
 import committee.nova.mods.avaritia.api.util.lang.Localizable;
 import committee.nova.mods.avaritia.common.crafting.recipe.*;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
-import committee.nova.mods.avaritia.init.registry.ModItems;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -95,25 +94,26 @@ public class ExtremeCraftingTableCategory implements IRecipeCategory<ITierCrafti
             }
             builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(output);
         } else if (recipe instanceof ShapelessTableCraftingRecipe) {
-            shapelessRecipe(builder, inputs);
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(output);
-        } else if (recipe instanceof InfinityCatalystCraftRecipe) {
-            shapelessRecipe(builder, inputs);
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(new ItemStack(ModItems.infinity_catalyst.get()));
-        } else if (recipe instanceof EternalSingularityCraftRecipe) {
-            shapelessRecipe(builder, inputs);
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(new ItemStack(ModItems.eternal_singularity.get()));
+            var catalyst = recipe instanceof InfinityCatalystCraftRecipe value ? value : null;
+            shapelessRecipe(builder, inputs, catalyst);
+            var result = builder.addSlot(RecipeIngredientRole.OUTPUT, 167, 73).addItemStack(output);
+            if (catalyst != null && "default".equals(catalyst.getGroup())) {
+                result.addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.translatable("recipe.avaritia.return_singularities")));
+            }
         }
         builder.moveRecipeTransferButton(170, 120);
     }
 
-    private void shapelessRecipe(@NotNull IRecipeLayoutBuilder builder, NonNullList<Ingredient> inputs) {
+    private void shapelessRecipe(@NotNull IRecipeLayoutBuilder builder, NonNullList<Ingredient> inputs, InfinityCatalystCraftRecipe catalyst) {
         for (int i = 0; i < 9; i++) {
             for (int j = 0; j < 9; j++) {
                 int index = j + (i * 9);
 
                 if (index < inputs.size()) {
-                    builder.addSlot(RecipeIngredientRole.INPUT, j * 18 + 2, i * 18 + 2).addIngredients(inputs.get(index));
+                    var input = builder.addSlot(RecipeIngredientRole.INPUT, j * 18 + 2, i * 18 + 2).addIngredients(inputs.get(index));
+                    if (catalyst != null && catalyst.returnsSingularity(index)) {
+                        input.addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.translatable("recipe.avaritia.return_singularities")));
+                    }
                 }
             }
         }

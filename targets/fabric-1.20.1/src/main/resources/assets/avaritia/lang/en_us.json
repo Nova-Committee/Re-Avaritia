@@ -457,6 +457,7 @@
   "jei.tooltip.avaritia.crystal_pickaxe": "This tool can mine Bedrock",
   "jei.tooltip.avaritia.end_portal_frame": "Obtain using Crystal Pickaxe or World Breaker(Infinity Pickaxe)",
   "jei.tooltip.avaritia.full_matter_cluster": "Use an internal Matter Cluster with 4096 items to craft",
+  "recipe.avaritia.return_singularities": "All singularities are returned after crafting.",
   "jei.tooltip.avaritia.neutron_collector": "Collect Neutron Pile",
   "jei.tooltip.avaritia.neutron_pile": "By neutron collector, you can get a neutron pile after a while",
   "jei.tooltip.avaritia.refined_coal": "Use Blaze Bush Axe to chop logs and obtain",

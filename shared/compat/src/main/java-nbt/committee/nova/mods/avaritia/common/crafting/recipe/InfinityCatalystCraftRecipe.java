@@ -62,6 +62,10 @@ public class InfinityCatalystCraftRecipe extends ShapelessTableCraftingRecipe {
         return super.getIngredients();
     }
 
+    public boolean returnsSingularity(int inputIndex) {
+        return "default".equals(group) && inputIndex >= originalInputs.size();
+    }
+
     @Override
     public @NotNull String getGroup() {
         return this.group;
