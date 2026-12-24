@@ -647,6 +647,16 @@ public class ModRecipes extends RecipeProvider implements IConditionBuilder {
 
         ModExtremeSmithingRecipeBuilder.smithing(
                         Ingredient.of(ModItems.upgrade_smithing_template.get()),
+                        Ingredient.of(Items.WOLF_ARMOR),
+                        CompoundIngredient.of(DataComponentIngredient.of(false, DataComponents.POTION_CONTENTS, new PotionContents(Potions.SWIFTNESS), Items.POTION),
+                                Ingredient.of(ModItems.enhancement_core.get()), Ingredient.of(Items.BONE_BLOCK)),
+                        RecipeCategory.MISC,
+                        ModItems.neutron_wolf_armor.get().getDefaultInstance())
+                .unlockedBy("has_item", has(ModItems.upgrade_smithing_template.get()))
+                .save(consumer);
+
+        ModExtremeSmithingRecipeBuilder.smithing(
+                        Ingredient.of(ModItems.upgrade_smithing_template.get()),
                         Ingredient.of(Items.BUCKET),
                         CompoundIngredient.of(Ingredient.of(Items.LAVA_BUCKET), Ingredient.of(ModItems.enhancement_core.get()), Ingredient.of(Items.POWDER_SNOW_BUCKET)),
                         RecipeCategory.MISC,
