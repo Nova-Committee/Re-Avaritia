@@ -6,7 +6,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 //? if <26.3 {
-/*import net.neoforged.neoforge.resource.VanillaServerListeners;
+/*import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.resource.VanillaServerListeners;
 *///?}
 
 import static committee.nova.mods.avaritia.core.singularity.SingularityReloadListener.RELOAD_LISTENER_ID;
@@ -19,6 +20,14 @@ import static committee.nova.mods.avaritia.core.singularity.SingularityReloadLis
  */
 @EventBusSubscriber(modid = Const.MOD_ID)
 public class ResourceReloadHandler {
+    //? if <26.3 {
+    /*@SubscribeEvent
+    public static void onTagsUpdated(TagsUpdatedEvent event) {
+        // Recipes can query ingredients before pending tags replace the previous bindings.
+        if (event.shouldUpdateStaticData()) SingularityReloadListener.invalidateRecipeCaches();
+    }
+    *///?}
+
     @SubscribeEvent
     public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
         /**
