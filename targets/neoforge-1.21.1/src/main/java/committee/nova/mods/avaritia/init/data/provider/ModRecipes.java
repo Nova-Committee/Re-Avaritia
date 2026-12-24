@@ -280,7 +280,7 @@ public class ModRecipes extends RecipeProvider implements IConditionBuilder {
                 .pattern("a a")
                 .define('a', ModItems.record_fragment.get())
                 .define('b', Items.ECHO_SHARD)
-                .unlockedBy("has_item", has(ModItems.record_fragment.get())).save(consumer);
+                .unlockedBy("has_item", has(ModItems.record_fragment.get())).save(consumer, Const.rl("music_disc_5"));
         ModShapedRecipeBuilder.shaped(RecipeCategory.MISC, Items.MUSIC_DISC_RELIC, 1, 1)
                 .pattern("a a")
                 .pattern(" b ")

@@ -1085,7 +1085,9 @@ public class AvaritiaRecipeProvider extends RecipeProvider {
     }
 
     private void musicDisc(RecipeOutput output, ItemLike result, ItemLike center, String name) {
-        extremeShaped(output, minecraftKey(name), RecipeCategory.MISC, result, 1,
+        // Keep vanilla's nine-fragment recipe and its advancement.
+        var discKey = result == Items.MUSIC_DISC_5 ? key(name) : minecraftKey(name);
+        extremeShaped(output, discKey, RecipeCategory.MISC, result, 1,
                 new String[]{"a a", " b ", "a a"},
                 keyMap().put('a', ModItems.record_fragment.get()).put('b', center),
                 "has_record_fragment", has(ModItems.record_fragment.get()));
