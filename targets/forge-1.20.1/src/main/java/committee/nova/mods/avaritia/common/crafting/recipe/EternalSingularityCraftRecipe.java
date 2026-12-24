@@ -40,6 +40,7 @@ public class EternalSingularityCraftRecipe extends ShapelessTableCraftingRecipe 
 
     @Override
     public boolean matches(@NotNull Container input, @NotNull Level level) {
+        if (getTierFromSize(input.getContainerSize()) < getTier()) return false;
         var templates = SingularityTemplates.get(singularity -> singularity.getIngredient() != Ingredient.EMPTY);
         if (templates.isEmpty() || !SingularityTemplates.hasExactCount(input.getContainerSize(), input::getItem, templates.size())) {
             return false;

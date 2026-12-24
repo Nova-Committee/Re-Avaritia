@@ -55,7 +55,7 @@ public class ShapelessTableCraftingRecipe implements ITierCraftingRecipe {
         this.tier = TierIngredientActions.checkedTier(tier);
     }
 
-    private static int getTierFromSize(int size) {
+    protected static int getTierFromSize(int size) {
         return size < 10 ? 1
                 : size < 26 ? 2
                 : size < 50 ? 3
