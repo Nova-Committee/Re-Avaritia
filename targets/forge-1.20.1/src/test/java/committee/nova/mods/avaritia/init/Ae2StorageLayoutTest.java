@@ -12,8 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class Ae2StorageLayoutTest {
     private static ClassNode network() throws IOException {
+        return read("appeng.me.storage.NetworkStorage");
+    }
+
+    private static ClassNode read(String name) throws IOException {
         var node = new ClassNode();
-        try (var in = Ae2StorageLayoutTest.class.getResourceAsStream("/appeng/me/storage/NetworkStorage.class")) {
+        try (var in = Ae2StorageLayoutTest.class.getResourceAsStream("/" + name.replace('.', '/') + ".class")) {
             assertNotNull(in);
             new ClassReader(in).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
@@ -21,11 +25,29 @@ class Ae2StorageLayoutTest {
     }
 
     @Test
+    void allStorageHooksAreRequiredTogether() throws Exception {
+        assertEquals(Ae2StorageLayout.PASS, Ae2StorageLayout.inspect(Ae2StorageLayoutTest::read));
+        for (String member : new String[]{"getDelegate", "voidOverflow", "STORAGE", "insert", "extract", "getAvailableStacks"}) {
+            assertThrows(IOException.class, () -> Ae2StorageLayout.inspect(name -> {
+                var type = read(name);
+                type.fields.removeIf(field -> field.name.equals(member));
+                type.methods.removeIf(method -> method.name.equals(member));
+                return type;
+            }), member);
+        }
+        assertThrows(IOException.class, () -> Ae2StorageLayout.inspect(name -> {
+            var type = read(name);
+            type.methods.stream().filter(method -> method.name.equals("extract")).forEach(method -> method.instructions.clear());
+            return type;
+        }));
+    }
+
+    @Test
     void passBasedListingNeedsTheExactShadow() throws IOException {
         var type = network();
         assertEquals(Ae2StorageLayout.PASS, Ae2StorageLayout.detect(type));
         type.methods.stream().filter(m -> m.name.equals("diveList")).findFirst().orElseThrow().desc = "()Z";
-        assertEquals(Ae2StorageLayout.UNSUPPORTED, Ae2StorageLayout.detect(type));
+        assertThrows(IOException.class, () -> Ae2StorageLayout.detect(type));
     }
 
     @Test

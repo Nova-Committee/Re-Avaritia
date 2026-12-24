@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "committee.nova.mods.avaritia.mixin",
-  "plugin": "committee.nova.mods.avaritia.mixin.AvaritiaMixinPlugin",
+  "plugin": "committee.nova.mods.avaritia.init.AvaritiaMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "refmap": "avaritia.refmap.json",
   "mixins": [

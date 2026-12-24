@@ -12,7 +12,8 @@ import java.util.Optional;
 
 @Mixin(targets = "mezz.jei.library.helpers.ModIdHelper", remap = false)
 public abstract class JeiModIdHelperMixin {
-    @Inject(method = "getModNameForTooltip", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "getModNameForTooltip(Lmezz/jei/api/ingredients/ITypedIngredient;)Ljava/util/Optional;",
+            at = @At("HEAD"), cancellable = true, remap = false)
     private <T> void avaritia$hideDuplicateJadeItemModName(ITypedIngredient<T> typedIngredient,
                                                            CallbackInfoReturnable<Optional<Component>> cir) {
         if (JeiTooltipDeduplication.shouldSuppressItemModNameTooltip(typedIngredient)) {

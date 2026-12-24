@@ -12,6 +12,8 @@ Status: implemented
 
 Stonecutter 0.9.5 仅将实际发生转换的文件写入缓存。生成任务先取缓存结果，再从当前目标的输入补上其余文件。编译、源码包和 IDE 都读取生成目录与目标本地根。校验拒绝来源重复、本地遮蔽、例外规则歧义、陈旧结果和直接编译根内的条件指令。测试与资源继续单独选取。NeoForge 的源码断言读取目标声明的整棵 Java 树，包括未编译的可选联动。测试副本过滤注释，避免未启用的分支满足断言。
 
+可选 Mixin 在加载前按模组列表与运行侧选择。[加载插件](../../../../shared/compat/src/main/java-forge/committee/nova/mods/avaritia/init/AvaritiaMixinPlugin.java)在 Mixin 包外，只读取已安装依赖的字节码。AE2 的能力注册、访问器、写入报价与枚举共用同一个判定，防止只开启部分存储操作。[JEI 和 Jade 的提示去重](../../../../shared/neoforge/src/main/java-transfer/committee/nova/mods/avaritia/init/JeiMixinTargets.java)只在客户端两者同装时检查签名。缺少依赖直接跳过，已装但签名不匹配时记录对应成员，保留其他功能。升级时要复核方法描述符、注入点数量及侧别。单靠目标类存在无法保证注入方法还在，每次展示提示再反射也晚于 Mixin 校验。
+
 ## Alternatives considered
 
 保留根目录与公共目录两份原件会让维护者修改错误的副本。直接把所有共享目录传给编译器会绕过条件处理，也会同时载入多个存档或渲染实现。把所有平台差异塞进整类分支会让每次升级都要通读大量无关代码。为每种接口组合添加目录又会让只涉及一两个类的组合不断增加。现有根只划分主要接口代际，范围特殊的文件在对应根旁显式登记。

@@ -57,8 +57,8 @@ source('compat/src/main/java-classic', classic) { only ->
     only(classic && (fabric || neo), 'NaturalSpawnerMixin')
 }
 source('compat/src/main/java-forge', forgeApi) { only ->
-    only(forgeApi || (neo && identifiers && !pipeline), 'StorageQuote')
-    only(!fabric, 'TesseractScreenLayout', 'TomlConfigMigration')
+    only(forgeApi || (neo && identifiers && !pipeline), 'StorageQuote', 'Ae2StorageLayout')
+    only(!fabric, 'TesseractScreenLayout', 'TomlConfigMigration', 'AvaritiaMixinPlugin', 'MixinTargets')
 }
 source('compat/src/main/java-legacy-api', !neo) { only ->
     only(!transfer, 'AvaritiaEvents', 'BaseTileMenu', 'CanExtractFunction', 'CanInsertFunction',
