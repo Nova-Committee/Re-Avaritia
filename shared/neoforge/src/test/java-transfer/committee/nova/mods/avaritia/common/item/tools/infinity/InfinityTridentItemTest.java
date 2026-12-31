@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InfinityTridentItemTest {
     private static final Path ITEM_SOURCE = MAIN_SOURCES.resolve("common/item/tools/infinity/InfinityTridentItem.java");
     private static final Path ENTITY_SOURCE = MAIN_SOURCES.resolve("common/entity/InfinityThrownTrident.java");
+    private static final Path MIXIN_CONFIG = Path.of(System.getProperty("avaritia.test.resources"),
+            "avaritia.mixins.json");
     private static final Path MODEL_JSON = Path.of("src/generated/resources/assets/avaritia/items/infinity_trident.json");
 
     @Test
@@ -42,6 +44,18 @@ class InfinityTridentItemTest {
                 () -> assertTrue(entitySource.contains("returnSlot=input.getIntOr(\"ReturnSlot\",NO_RETURN_SLOT)")),
                 () -> assertTrue(entitySource.contains("output.putInt(\"ReturnSlot\",returnSlot)")),
                 () -> assertTrue(entitySource.contains("player.getInventory().setItem(returnSlot,stack)"))
+        );
+    }
+
+    @Test
+    void thrownTridentUsesFiniteDamageAndRegistersDamageSanitizerMixin() throws IOException {
+        String entitySource = compact(Files.readString(ENTITY_SOURCE));
+        String mixinConfig = compact(Files.readString(MIXIN_CONFIG));
+
+        assertAll(
+                () -> assertTrue(entitySource.contains("floatdamage=DamageSanitizer.TRIDENT_DAMAGE;")),
+                () -> assertFalse(entitySource.contains("floatdamage=Float.MAX_VALUE;")),
+                () -> assertTrue(mixinConfig.contains("\"LivingEntityDamageMixin\""))
         );
     }
 

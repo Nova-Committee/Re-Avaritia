@@ -3,6 +3,7 @@ package committee.nova.mods.avaritia.common.entity;
 import committee.nova.mods.avaritia.common.item.tools.infinity.InfinityTridentItem;
 import committee.nova.mods.avaritia.init.registry.ModEntities;
 import committee.nova.mods.avaritia.init.registry.ModItems;
+import committee.nova.mods.avaritia.util.DamageSanitizer;
 import committee.nova.mods.avaritia.util.ToolUtils;
 import lombok.Setter;
 import net.minecraft.core.BlockPos;
@@ -135,7 +136,7 @@ public class InfinityThrownTrident extends AbstractArrow implements IEntityWithC
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity hitEntity = result.getEntity();
-        float damage = Float.MAX_VALUE;
+        float damage = DamageSanitizer.TRIDENT_DAMAGE;
         Entity thrower = getOwner();
         DamageSource damagesource = damageSources().trident(this, thrower == null ? this : thrower);
         var blockPos = result.getEntity().blockPosition();
