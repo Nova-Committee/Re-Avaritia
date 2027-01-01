@@ -87,7 +87,7 @@ if (fabric) {
     }
     client += ['ItemRendererMixin', 'LocalPlayerMixin', 'PlayerRendererMixin']
 }
-common += ['BlackHoleDisplayAccess', 'BlackHoleBlockDisplayAccess']
+common += ['BlackHoleDisplayAccess', 'BlackHoleBlockDisplayAccess', 'LivingEntityDamageMixin']
 // Previously appended by getMixins() after the static lists were prepared.
 if (project.name == 'neoforge-26.1.2') common += storage
 

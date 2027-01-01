@@ -6,6 +6,7 @@ import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.ModDamageTypes;
 import committee.nova.mods.avaritia.init.registry.ModDataAttachments;
 import committee.nova.mods.avaritia.init.registry.ModItems;
+import committee.nova.mods.avaritia.util.DamageSanitizer;
 import committee.nova.mods.avaritia.util.ToolUtils;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
@@ -104,12 +105,13 @@ public final class NeutronWolfArmorHandler {
         if (isHaxDamage(source)) {
             reduction = Math.min(reduction, ModConfig.neutronWolfHaxReduction.get());
         }
-        double remaining = event.getNewDamage() * Math.max(0.0D, 1.0D - reduction);
+        float incoming = DamageSanitizer.sanitizeDamage(event.getNewDamage());
+        double remaining = incoming * Math.max(0.0D, 1.0D - reduction);
         if (remaining >= victim.getHealth() - EPSILON && tryTotem(victim)) {
             event.setNewDamage(0.0F);
             return;
         }
-        event.setNewDamage((float) Math.max(0.0D, remaining));
+        event.setNewDamage(DamageSanitizer.sanitizeDamage((float) Math.max(0.0D, remaining)));
     }
 
     @SubscribeEvent

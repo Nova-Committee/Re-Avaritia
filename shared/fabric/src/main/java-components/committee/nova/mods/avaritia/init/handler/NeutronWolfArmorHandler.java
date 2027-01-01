@@ -6,6 +6,7 @@ import committee.nova.mods.avaritia.init.config.ModConfig;
 import committee.nova.mods.avaritia.init.registry.ModDamageTypes;
 import committee.nova.mods.avaritia.init.registry.ModDataAttachments;
 import committee.nova.mods.avaritia.init.registry.ModItems;
+import committee.nova.mods.avaritia.util.DamageSanitizer;
 import committee.nova.mods.avaritia.util.ToolUtils;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
@@ -73,9 +74,10 @@ public final class NeutronWolfArmorHandler {
         if (!isArmoredWolf(victim)) return amount;
         double reduction = reductionAt(ownerDistance(victim));
         if (isHaxDamage(source)) reduction = Math.min(reduction, ModConfig.neutronWolfHaxReduction.get());
-        double remaining = amount * Math.max(0.0D, 1.0D - reduction);
+        float incoming = DamageSanitizer.sanitizeDamage(amount);
+        double remaining = incoming * Math.max(0.0D, 1.0D - reduction);
         if (remaining >= victim.getHealth() - EPSILON && tryTotem(victim)) return 0;
-        return (float) Math.max(0.0D, remaining);
+        return DamageSanitizer.sanitizeDamage((float) Math.max(0.0D, remaining));
     }
 
     /** Every 20 server ticks, add or remove the transient max-health modifier. */
